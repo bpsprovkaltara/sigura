@@ -1,0 +1,35 @@
+import Dexie, { Table } from "dexie";
+
+export type Category = "UMK" | "UMB";
+export type BusinessStatus = "ACTIVE" | "INACTIVE" | "CLOSED";
+
+export interface Business {
+    id?: number;
+    name: string;
+    ownerName: string;
+    address: string;
+    category: Category;
+    kbli: string;
+    status: BusinessStatus;
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    photo: string; // base64 or blob URL
+    slsCode?: string; // SLS code auto-detected from coordinates
+    createdAt: Date;
+    syncedAt?: Date;
+    isSynced: boolean;
+}
+
+export class AppDatabase extends Dexie {
+    businesses!: Table<Business>;
+
+    constructor() {
+        super("SiguraDB");
+        this.version(1).stores({
+            businesses: "++id, name, category, status, isSynced, createdAt",
+        });
+    }
+}
+
+export const db = new AppDatabase();

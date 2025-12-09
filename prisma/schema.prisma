@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  password      String
+  role          Role      @default(ENUMERATOR)
+  phone         String?
+  nip           String?   @unique
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  businesses    Business[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Business {
+  id            String    @id @default(cuid())
+  name          String
+  ownerName     String
+  address       String
+  category      Category
+  kbli          String
+  status        BusinessStatus
+  latitude      Float
+  longitude     Float
+  accuracy      Float
+  photoUrl      String?
+  photoBlob     String?   @db.Text
+  slsCode       String?
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  syncedAt      DateTime?
+
+  @@index([userId])
+  @@index([category])
+  @@index([status])
+  @@index([slsCode])
+  @@index([createdAt])
+}
+
+model SLSBoundary {
+  id            String    @id @default(cuid())
+  slsCode       String    @unique
+  slsName       String
+  kecamatan     String
+  kabupaten     String
+  provinsi      String    @default("Kalimantan Utara")
+  geojson       Json
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([slsCode])
+  @@index([kecamatan])
+  @@index([kabupaten])
+}
+
+enum Role {
+  ADMIN
+  ENUMERATOR
+  SUPERVISOR
+}
+
+enum Category {
+  UMK
+  UMB
+}
+
+enum BusinessStatus {
+  ACTIVE
+  INACTIVE
+  CLOSED
+}
