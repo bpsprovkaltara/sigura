@@ -116,17 +116,30 @@ export default function Map() {
 
     const loadSLSBoundaries = async () => {
         try {
+            console.log("📍 Loading SLS boundaries...");
             const response = await fetch("/api/sls-boundaries");
-            if (response.ok) {
-                const geojsonData = await response.json();
-                if (map.current?.getSource("sls-boundaries")) {
-                    (map.current.getSource("sls-boundaries") as maplibregl.GeoJSONSource).setData(
-                        geojsonData
-                    );
+
+            if (!response.ok) {
+                const error = await response.json();
+                console.error("❌ Failed to load SLS boundaries:", response.status, error);
+                if (response.status === 401) {
+                    console.warn("⚠️ Not logged in. SLS boundaries require authentication.");
                 }
+                return;
+            }
+
+            const geojsonData = await response.json();
+            const featureCount = geojsonData.features?.length || 0;
+            console.log(`✅ Loaded ${featureCount} SLS boundaries`);
+
+            if (map.current?.getSource("sls-boundaries")) {
+                (map.current.getSource("sls-boundaries") as maplibregl.GeoJSONSource).setData(
+                    geojsonData
+                );
+                console.log("✅ SLS boundaries added to map");
             }
         } catch (error) {
-            console.error("Error loading SLS boundaries:", error);
+            console.error("❌ Error loading SLS boundaries:", error);
         }
     };
 

@@ -41,6 +41,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-teal-900: #022C22;
+  --color-lime-500: #BEF264;
+  --color-orange-50: #FFF7ED;
 }
 
 :root {

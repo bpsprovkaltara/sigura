@@ -91,8 +91,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       name,
+      commercialName,
       ownerName,
       address,
+      phone,
+      whatsapp,
+      email,
+      website,
+      businessActivity,
+      products,
+      nib,
       category,
       kbli,
       status,
@@ -104,7 +112,8 @@ export async function POST(req: NextRequest) {
       slsCode,
     } = body;
 
-    if (!name || !ownerName || !address || !category || !kbli || !status) {
+    // validation for required fields
+    if (!name || !commercialName || !ownerName || !address || !businessActivity || !products || !status) {
       return NextResponse.json(
         { error: "Data tidak lengkap" },
         { status: 400 }
@@ -116,8 +125,16 @@ export async function POST(req: NextRequest) {
       const mockBusiness = {
         id: `mock-biz-${Date.now()}`,
         name,
+        commercialName,
         ownerName,
         address,
+        phone,
+        whatsapp,
+        email,
+        website,
+        businessActivity,
+        products,
+        nib,
         category,
         kbli,
         status,
@@ -147,8 +164,16 @@ export async function POST(req: NextRequest) {
     const business = await prisma.business.create({
       data: {
         name,
+        commercialName,
         ownerName,
         address,
+        phone,
+        whatsapp,
+        email,
+        website,
+        businessActivity,
+        products,
+        nib,
         category,
         kbli,
         status,

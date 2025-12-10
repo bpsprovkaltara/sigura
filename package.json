@@ -14,7 +14,10 @@
     "import:sls": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/import-sls.ts",
     "test:db": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/test-db.ts",
     "test:sls": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/test-sls-detection.ts",
-    "create:admin": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/create-admin.ts"
+    "test:sync": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/test-sync.ts",
+    "simulate:sync": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/simulate-sync.ts",
+    "create:admin": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/create-admin.ts",
+    "create:offline-data": "DATABASE_URL=\"postgresql://fachri@localhost:5432/sigura_dev\" tsx scripts/create-offline-data.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

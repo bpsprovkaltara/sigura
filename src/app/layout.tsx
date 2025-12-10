@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 
-const inter = Inter({ subsets: ["latin"] });
+const figtree = Figtree({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "SIGURA - Sistem Geotagging Usaha Kalimantan Utara",
@@ -31,7 +31,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="icon" type="image/png" href="/favicon.png" />
       </head>
-      <body className={`${inter.className} antialiased`}>
+      <body className={`${figtree.className} antialiased`}>
         <SessionProvider>
           <div className="relative flex min-h-screen flex-col">
             <Header />

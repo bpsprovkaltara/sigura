@@ -7,11 +7,12 @@ const isDemoMode = process.env.DEMO_MODE === "true";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    // NOTE: Authentication removed - SLS boundaries are public data
+    // Anyone can view the polygon boundaries on the map
+    // const session = await getServerSession(authOptions);
+    // if (!session) {
+    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // }
 
     // Demo mode - return mock boundaries
     if (isDemoMode) {
@@ -25,6 +26,7 @@ export async function GET(req: NextRequest) {
       select: {
         slsCode: true,
         slsName: true,
+        desa: true,
         kecamatan: true,
         kabupaten: true,
         provinsi: true,
@@ -40,6 +42,7 @@ export async function GET(req: NextRequest) {
         properties: {
           slsCode: boundary.slsCode,
           slsName: boundary.slsName,
+          desa: boundary.desa,
           kecamatan: boundary.kecamatan,
           kabupaten: boundary.kabupaten,
           provinsi: boundary.provinsi,
@@ -67,7 +70,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { slsCode, slsName, kecamatan, kabupaten, provinsi, geojson } = body;
+    const { slsCode, slsName, desa, kecamatan, kabupaten, provinsi, geojson } = body;
 
     if (!slsCode || !slsName || !geojson) {
       return NextResponse.json(
@@ -82,6 +85,7 @@ export async function POST(req: NextRequest) {
       where: { slsCode },
       update: {
         slsName,
+        desa,
         kecamatan,
         kabupaten,
         provinsi,
@@ -90,6 +94,7 @@ export async function POST(req: NextRequest) {
       create: {
         slsCode,
         slsName,
+        desa: desa || "",
         kecamatan,
         kabupaten,
         provinsi: provinsi || "Kalimantan Utara",

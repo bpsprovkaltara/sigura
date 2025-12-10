@@ -42,8 +42,16 @@ export function SyncButton() {
           businesses: unsyncedBusinesses.map((business) => ({
             id: business.id,
             name: business.name,
+            commercialName: business.commercialName,
             ownerName: business.ownerName,
             address: business.address,
+            phone: business.phone,
+            whatsapp: business.whatsapp,
+            email: business.email,
+            website: business.website,
+            businessActivity: business.businessActivity,
+            products: business.products,
+            nib: business.nib,
             category: business.category,
             kbli: business.kbli,
             status: business.status,
@@ -73,8 +81,7 @@ export function SyncButton() {
 
       setSyncStatus("success");
       alert(
-        `Berhasil sinkronisasi ${result.synced} data${
-          result.errors > 0 ? `, ${result.errors} error` : ""
+        `Berhasil sinkronisasi ${result.synced} data${result.errors > 0 ? `, ${result.errors} error` : ""
         }`
       );
     } catch (error) {
@@ -89,19 +96,20 @@ export function SyncButton() {
   return (
     <Button
       size="sm"
-      variant={syncStatus === "success" ? "default" : "outline"}
+      variant="ghost"
       onClick={handleSync}
       disabled={isSyncing}
-      className="shadow-lg"
+      className={`shadow-lg bg-white/90 backdrop-blur text-teal-900 border border-teal-100 hover:bg-lime-500 hover:text-white transition-all duration-300 rounded-full px-4 ${syncStatus === "success" ? "ring-2 ring-lime-500" : ""
+        }`}
     >
       {isSyncing ? (
         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
       ) : syncStatus === "error" ? (
-        <CloudOff className="h-4 w-4 mr-2" />
+        <CloudOff className="h-4 w-4 mr-2 text-red-500" />
       ) : (
         <Cloud className="h-4 w-4 mr-2" />
       )}
-      {isSyncing ? "Syncing..." : "Sync"}
+      {isSyncing ? "Syncing..." : "Sync Data"}
     </Button>
   );
 }

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 interface SLSInfo {
   slsCode: string;
   slsName: string;
+  desa: string;
   kecamatan: string;
   kabupaten: string;
   provinsi: string;
@@ -23,16 +24,20 @@ export function useSLSDetection(
       longitude === null ||
       longitude === undefined
     ) {
+      console.log("⏳ SLS Detection: Waiting for coordinates...");
       setSlsInfo(null);
       setError(null);
       return;
     }
 
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      console.error("❌ SLS Detection: Invalid coordinates", { latitude, longitude });
       setSlsInfo(null);
       setError("Koordinat tidak valid");
       return;
     }
+
+    console.log(`📍 SLS Detection: Checking (${latitude.toFixed(6)}, ${longitude.toFixed(6)})`);
 
     const detectSLS = async () => {
       setLoading(true);
@@ -50,16 +55,19 @@ export function useSLSDetection(
         }
 
         const data = await response.json();
+        console.log("🔍 SLS Detection result:", data);
 
         if (data.found) {
           setSlsInfo(data.sls);
           setError(null);
+          console.log("✅ SLS Found:", data.sls.slsCode, "-", data.sls.slsName);
         } else {
           setSlsInfo(null);
           setError(data.message || "Koordinat tidak berada dalam wilayah SLS");
+          console.warn("⚠️ SLS Not found:", data.message);
         }
       } catch (err) {
-        console.error("Error detecting SLS:", err);
+        console.error("❌ SLS Detection error:", err);
         setError("Gagal mendeteksi wilayah SLS");
         setSlsInfo(null);
       } finally {

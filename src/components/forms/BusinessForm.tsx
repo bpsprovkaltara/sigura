@@ -31,16 +31,30 @@ import {
 import { db } from "@/lib/db";
 import { useMapStore } from "@/store/useMapStore";
 import { useSLSDetection } from "@/hooks/useSLSDetection";
-import { MapPin, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { MapPin, CheckCircle2, Loader2, AlertCircle, Save, X } from "lucide-react";
 
+// Updated Schema based on new requirements
 const formSchema = z.object({
     name: z.string().min(1, "Nama usaha wajib diisi"),
+    commercialName: z.string().min(1, "Nama komersial wajib diisi"),
     ownerName: z.string().min(1, "Nama pemilik wajib diisi"),
     address: z.string().min(1, "Alamat wajib diisi"),
-    category: z.enum(["UMK", "UMB"], {
-        message: "Kategori wajib dipilih",
-    }),
-    kbli: z.string().min(1, "Kode KBLI wajib diisi"),
+
+    // Optional contact fields
+    phone: z.string().optional(),
+    whatsapp: z.string().optional(),
+    email: z.string().email("Format email tidak valid").optional().or(z.literal("")),
+    website: z.string().optional(),
+
+    // Business details
+    businessActivity: z.string().min(1, "Kegiatan usaha wajib diisi"),
+    products: z.string().min(1, "Produk utama wajib diisi"),
+    nib: z.string().optional(),
+
+    // Optional category and KBLI
+    category: z.enum(["UMK", "UMB"]).optional(),
+    kbli: z.string().optional(),
+
     status: z.enum(["ACTIVE", "INACTIVE", "CLOSED"], {
         message: "Status wajib dipilih",
     }),
@@ -65,9 +79,17 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
         resolver: zodResolver(formSchema),
         defaultValues: {
             name: "",
+            commercialName: "",
             ownerName: "",
             address: "",
-            category: "UMK",
+            phone: "",
+            whatsapp: "",
+            email: "",
+            website: "",
+            businessActivity: "",
+            products: "",
+            nib: "",
+            category: undefined,
             kbli: "",
             status: "ACTIVE",
         },
@@ -79,15 +101,13 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
             return;
         }
 
-        const business = {
+        const businessData = {
             ...values,
             latitude: currentLocation.lat,
             longitude: currentLocation.lng,
             accuracy: currentAccuracy || 0,
-            photo: photoData,
-            slsCode: slsInfo?.slsCode, // Auto-populate SLS code
-            createdAt: new Date(),
-            isSynced: false,
+            photoBlob: photoData,
+            slsCode: slsInfo?.slsCode,
         };
 
         try {
@@ -97,19 +117,7 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({
-                    name: values.name,
-                    ownerName: values.ownerName,
-                    address: values.address,
-                    category: values.category,
-                    kbli: values.kbli,
-                    status: values.status,
-                    latitude: currentLocation.lat,
-                    longitude: currentLocation.lng,
-                    accuracy: currentAccuracy || 0,
-                    photoBlob: photoData, // base64 image
-                    slsCode: slsInfo?.slsCode,
-                }),
+                body: JSON.stringify(businessData),
             });
 
             if (!response.ok) {
@@ -123,10 +131,14 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
 
             // 2. Save to IndexedDB (local storage) with synced flag
             const localBusiness = {
-                ...business,
-                isSynced: true, // Mark as synced since we saved to backend
+                ...businessData,
+                photo: photoData, // Dexie uses 'photo' field
+                createdAt: new Date(),
+                isSynced: true,
             };
+
             const id = await db.businesses.add(localBusiness);
+            // @ts-ignore - id is number/string mismatch in types sometimes
             addBusiness({ ...localBusiness, id: Number(id) });
 
             form.reset();
@@ -139,8 +151,17 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
 
             // If backend save fails, save to IndexedDB only (offline mode)
             try {
-                const id = await db.businesses.add(business);
-                addBusiness({ ...business, id: Number(id) });
+                const localBusiness = {
+                    ...businessData,
+                    photo: photoData,
+                    createdAt: new Date(),
+                    isSynced: false,
+                };
+
+                const id = await db.businesses.add(localBusiness);
+                // @ts-ignore
+                addBusiness({ ...localBusiness, id: Number(id) });
+
                 form.reset();
                 onOpenChange(false);
                 alert("⚠️ Tersimpan secara lokal. Data akan disinkronkan saat online.");
@@ -153,69 +174,62 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="bottom" className="h-[95vh] sm:h-[90vh] overflow-y-auto rounded-t-2xl p-0">
-                <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b px-6 py-4 flex items-center justify-between">
+            <SheetContent side="bottom" className="h-[95vh] sm:h-[90vh] overflow-y-auto rounded-t-3xl p-0 border-0 shadow-2xl">
+                {/* Header */}
+                <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-gray-100 px-6 py-4 flex items-center justify-between">
                     <div>
-                        <SheetTitle className="text-xl font-bold text-slate-800">Data Usaha</SheetTitle>
-                        <SheetDescription className="text-slate-500 text-xs">
-                            Lengkapi informasi usaha yang telah difoto
+                        <SheetTitle className="text-xl font-heading font-bold text-teal-900">Data Usaha</SheetTitle>
+                        <SheetDescription className="text-gray-500 text-xs">
+                            Lengkapi informasi detail usaha
                         </SheetDescription>
                     </div>
-                    <div className="h-1 w-12 bg-slate-200 rounded-full absolute top-2 left-1/2 -translate-x-1/2 sm:hidden"></div>
+                    <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="rounded-full hover:bg-gray-100">
+                        <X className="w-5 h-5 text-gray-500" />
+                    </Button>
                 </div>
 
-                <div className="p-6 space-y-6 pb-24">
-                    <div className="relative rounded-xl overflow-hidden shadow-md group">
+                <div className="p-6 pb-32 bg-gray-50 min-h-full">
+                    {/* Photo Preview */}
+                    <div className="relative rounded-2xl overflow-hidden shadow-lg mb-8 group ring-4 ring-white">
                         <img
                             src={photoData}
                             alt="Business"
-                            className="w-full h-56 object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="w-full h-48 object-cover"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-teal-900/80 to-transparent"></div>
 
                         {currentLocation && (
-                            <div className="absolute bottom-3 left-3 right-3 space-y-2">
-                                <div className="flex items-center justify-between text-white">
-                                    <div className="flex items-center gap-2 text-xs font-medium bg-black/30 backdrop-blur-sm px-2 py-1 rounded-lg border border-white/10">
-                                        <MapPin className="h-3.5 w-3.5 text-blue-400" />
-                                        <span>
+                            <div className="absolute bottom-4 left-4 right-4 text-white">
+                                <div className="flex items-center justify-between mb-2">
+                                    <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
+                                        <MapPin className="h-4 w-4 text-lime-400" />
+                                        <span className="text-xs font-mono">
                                             {currentLocation.lat.toFixed(6)}, {currentLocation.lng.toFixed(6)}
                                         </span>
                                     </div>
-                                    {currentAccuracy && (
-                                        <div className="text-[10px] bg-green-500/80 px-2 py-1 rounded-full font-bold">
-                                            ±{currentAccuracy.toFixed(0)}m
-                                        </div>
-                                    )}
+                                    <div className="flex items-center gap-1 bg-lime-500 text-teal-900 px-2 py-1 rounded-md text-[10px] font-bold shadow-sm">
+                                        <span>±{currentAccuracy?.toFixed(0)}m</span>
+                                    </div>
                                 </div>
 
                                 {/* SLS Detection Status */}
-                                {slsLoading && (
-                                    <div className="flex items-center gap-2 text-xs bg-blue-500/90 backdrop-blur-sm px-3 py-2 rounded-lg">
+                                {slsInfo ? (
+                                    <div className="flex items-start gap-2 text-xs opacity-90">
+                                        <CheckCircle2 className="h-4 w-4 text-lime-400 mt-0.5" />
+                                        <div>
+                                            <p className="font-bold">{slsInfo.slsName}</p>
+                                            <p className="font-light opacity-80">{slsInfo.desa}, {slsInfo.kecamatan}, {slsInfo.kabupaten}</p>
+                                        </div>
+                                    </div>
+                                ) : slsLoading ? (
+                                    <div className="flex items-center gap-2 text-xs">
                                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        <span className="text-white font-medium">Mendeteksi wilayah SLS...</span>
+                                        <span>Mendeteksi wilayah...</span>
                                     </div>
-                                )}
-
-                                {slsInfo && !slsLoading && (
-                                    <div className="bg-green-500/90 backdrop-blur-sm px-3 py-2 rounded-lg border border-green-400/20">
-                                        <div className="flex items-center gap-2 mb-1">
-                                            <CheckCircle2 className="h-3.5 w-3.5 text-white" />
-                                            <span className="text-white font-bold text-xs">SLS Terdeteksi</span>
-                                        </div>
-                                        <div className="text-white text-[10px] space-y-0.5">
-                                            <div className="font-bold">{slsInfo.slsCode} - {slsInfo.slsName}</div>
-                                            <div>{slsInfo.kecamatan}, {slsInfo.kabupaten}</div>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {slsError && !slsLoading && (
-                                    <div className="bg-yellow-500/90 backdrop-blur-sm px-3 py-2 rounded-lg border border-yellow-400/20">
-                                        <div className="flex items-center gap-2">
-                                            <AlertCircle className="h-3.5 w-3.5 text-white" />
-                                            <span className="text-white text-[10px] font-medium">{slsError}</span>
-                                        </div>
+                                ) : (
+                                    <div className="flex items-center gap-2 text-xs text-yellow-200">
+                                        <AlertCircle className="h-3.5 w-3.5" />
+                                        <span>Wilayah SLS tidak terdeteksi</span>
                                     </div>
                                 )}
                             </div>
@@ -223,139 +237,211 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
                     </div>
 
                     <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <FormField
-                                    control={form.control}
-                                    name="name"
-                                    render={({ field }) => (
-                                        <FormItem className="col-span-1 sm:col-span-2">
-                                            <FormLabel className="text-slate-700 font-semibold">Nama Usaha/Perusahaan</FormLabel>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+                            {/* Identitas Usaha Section */}
+                            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-teal-900 mb-4 flex items-center gap-2">
+                                    <div className="w-1 h-4 bg-lime-500 rounded-full"></div>
+                                    Identitas Usaha
+                                </h3>
+                                <div className="grid grid-cols-1 gap-4">
+                                    <FormField control={form.control} name="name" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Nama Usaha</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Contoh: Toko Sari Rasa" {...field} className="h-11 bg-slate-50 border-slate-200 focus:bg-white transition-colors" />
+                                                <Input placeholder="Nama usaha di plang/spanduk" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
-                                    )}
-                                />
+                                    )} />
 
-                                <FormField
-                                    control={form.control}
-                                    name="ownerName"
-                                    render={({ field }) => (
+                                    <FormField control={form.control} name="commercialName" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className="text-slate-700 font-semibold">Nama Pemilik</FormLabel>
+                                            <FormLabel>Nama Komersial</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Nama lengkap pemilik" {...field} className="h-11 bg-slate-50 border-slate-200 focus:bg-white transition-colors" />
+                                                <Input placeholder="Nama komersial/brand popular" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
-                                    )}
-                                />
+                                    )} />
 
-                                <FormField
-                                    control={form.control}
-                                    name="kbli"
-                                    render={({ field }) => (
+                                    <FormField control={form.control} name="ownerName" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className="text-slate-700 font-semibold">Kode KBLI</FormLabel>
+                                            <FormLabel>Nama Pemilik</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Contoh: 47111" {...field} className="h-11 bg-slate-50 border-slate-200 focus:bg-white transition-colors" />
+                                                <Input placeholder="Nama lengkap pemilik" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
-                                    )}
-                                />
+                                    )} />
 
-                                <FormField
-                                    control={form.control}
-                                    name="category"
-                                    render={({ field }) => (
+                                    <FormField control={form.control} name="address" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className="text-slate-700 font-semibold">Kategori</FormLabel>
-                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger className="h-11 bg-slate-50 border-slate-200 focus:bg-white transition-colors">
-                                                        <SelectValue placeholder="Pilih kategori" />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value="UMK">UMK (Usaha Mikro Kecil)</SelectItem>
-                                                    <SelectItem value="UMB">UMB (Usaha Menengah Besar)</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-
-                                <FormField
-                                    control={form.control}
-                                    name="status"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel className="text-slate-700 font-semibold">Status Keaktifan</FormLabel>
-                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger className="h-11 bg-slate-50 border-slate-200 focus:bg-white transition-colors">
-                                                        <SelectValue placeholder="Pilih status" />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value="ACTIVE">
-                                                        <span className="flex items-center gap-2">
-                                                            <span className="h-2 w-2 rounded-full bg-green-500"></span>
-                                                            Aktif
-                                                        </span>
-                                                    </SelectItem>
-                                                    <SelectItem value="INACTIVE">
-                                                        <span className="flex items-center gap-2">
-                                                            <span className="h-2 w-2 rounded-full bg-yellow-500"></span>
-                                                            Tidak Aktif
-                                                        </span>
-                                                    </SelectItem>
-                                                    <SelectItem value="CLOSED">
-                                                        <span className="flex items-center gap-2">
-                                                            <span className="h-2 w-2 rounded-full bg-red-500"></span>
-                                                            Tutup
-                                                        </span>
-                                                    </SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-
-                                <FormField
-                                    control={form.control}
-                                    name="address"
-                                    render={({ field }) => (
-                                        <FormItem className="col-span-1 sm:col-span-2">
-                                            <FormLabel className="text-slate-700 font-semibold">Alamat Lengkap</FormLabel>
+                                            <FormLabel>Alamat Lengkap</FormLabel>
                                             <FormControl>
-                                                <Textarea
-                                                    placeholder="Alamat lengkap usaha"
-                                                    className="resize-none min-h-[100px] bg-slate-50 border-slate-200 focus:bg-white transition-colors"
-                                                    {...field}
-                                                />
+                                                <Textarea placeholder="Nama jalan, RT/RW, No. Rumah" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50 resize-none" />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
-                                    )}
-                                />
+                                    )} />
+                                </div>
                             </div>
 
-                            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t flex gap-3 sm:static sm:bg-transparent sm:border-0 sm:p-0 sm:pt-4">
+                            {/* Kontak Section */}
+                            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-teal-900 mb-4 flex items-center gap-2">
+                                    <div className="w-1 h-4 bg-lime-500 rounded-full"></div>
+                                    Kontak (Opsional)
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <FormField control={form.control} name="phone" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>No. Telepon</FormLabel>
+                                            <FormControl>
+                                                <Input type="tel" placeholder="08..." {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+
+                                    <FormField control={form.control} name="whatsapp" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>WhatsApp</FormLabel>
+                                            <FormControl>
+                                                <Input type="tel" placeholder="08..." {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+
+                                    <FormField control={form.control} name="email" render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel>Email</FormLabel>
+                                            <FormControl>
+                                                <Input type="email" placeholder="contoh@email.com" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+
+                                    <FormField control={form.control} name="website" render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel>Website/Sosmed</FormLabel>
+                                            <FormControl>
+                                                <Input placeholder="facebook.com/toko atau website" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                </div>
+                            </div>
+
+                            {/* Detail Kegiatan Section */}
+                            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-teal-900 mb-4 flex items-center gap-2">
+                                    <div className="w-1 h-4 bg-lime-500 rounded-full"></div>
+                                    Detail Kegiatan
+                                </h3>
+                                <div className="grid grid-cols-1 gap-4">
+                                    <FormField control={form.control} name="businessActivity" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Kegiatan Usaha Utama</FormLabel>
+                                            <FormControl>
+                                                <Textarea placeholder="Jelaskan kegiatan utama usaha ini..." {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+
+                                    <FormField control={form.control} name="products" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Produk Utama</FormLabel>
+                                            <FormControl>
+                                                <Input placeholder="Barang/Jasa yang dijual" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <FormField control={form.control} name="category" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Kategori</FormLabel>
+                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50">
+                                                            <SelectValue placeholder="Pilih..." />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="UMK">UMK</SelectItem>
+                                                        <SelectItem value="UMB">UMB</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )} />
+
+                                        <FormField control={form.control} name="status" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Status</FormLabel>
+                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50">
+                                                            <SelectValue placeholder="Pilih..." />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="ACTIVE">Aktif</SelectItem>
+                                                        <SelectItem value="INACTIVE">Tidak Aktif</SelectItem>
+                                                        <SelectItem value="CLOSED">Tutup</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )} />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <FormField control={form.control} name="kbli" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>KBLI (Opsional)</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="Kode KBLI" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )} />
+
+                                        <FormField control={form.control} name="nib" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>NIB (Opsional)</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="Nomor Induk Berusaha" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500/50" />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-100 flex gap-3 sm:static sm:border-0 sm:p-0 sm:pt-4 z-30">
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="flex-1 h-12 border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
+                                    className="flex-1 h-12 rounded-full border-gray-300 text-gray-700 hover:bg-gray-50 font-medium"
                                     onClick={() => onOpenChange(false)}
                                 >
                                     Batal
                                 </Button>
-                                <Button type="submit" className="flex-1 h-12 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20">
+                                <Button
+                                    type="submit"
+                                    className="flex-1 h-12 rounded-full bg-teal-900 hover:bg-teal-800 text-white shadow-lg shadow-teal-900/20 font-bold flex items-center gap-2 justify-center"
+                                >
+                                    <Save className="w-5 h-5" />
                                     Simpan Data
                                 </Button>
                             </div>
@@ -366,3 +452,4 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
         </Sheet>
     );
 }
+

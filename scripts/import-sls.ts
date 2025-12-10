@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 async function main() {
   try {
     // Read GeoJSON file
-    const geojsonPath = path.join(process.cwd(), "final_provbysls_20241.geojson");
+    const geojsonPath = path.join(process.cwd(), "data", "final_provbysls_20241.geojson");
 
     console.log(`Reading GeoJSON file: ${geojsonPath}`);
 
@@ -37,6 +37,7 @@ async function main() {
       // Extract properties
       const slsCode = props.idsls; // Using idsls as unique identifier
       const slsName = props.nmsls || "Unknown";
+      const desa = props.nmdesa || "";
       const kecamatan = props.nmkec || "";
       const kabupaten = props.nmkab || "";
       const provinsi = props.nmprov || "Kalimantan Utara";
@@ -53,6 +54,7 @@ async function main() {
           where: { slsCode },
           update: {
             slsName,
+            desa,
             kecamatan,
             kabupaten,
             provinsi,
@@ -61,6 +63,7 @@ async function main() {
           create: {
             slsCode,
             slsName,
+            desa,
             kecamatan,
             kabupaten,
             provinsi,
@@ -100,13 +103,14 @@ async function main() {
       select: {
         slsCode: true,
         slsName: true,
+        desa: true,
         kecamatan: true,
         kabupaten: true,
       },
     });
 
     samples.forEach((record, idx) => {
-      console.log(`  ${idx + 1}. ${record.slsCode} - ${record.slsName} (${record.kecamatan}, ${record.kabupaten})`);
+      console.log(`  ${idx + 1}. ${record.slsCode} - ${record.slsName} (Desa ${record.desa}, ${record.kecamatan}, ${record.kabupaten})`);
     });
 
     console.log("\n✨ Import completed successfully!");

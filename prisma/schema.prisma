@@ -28,10 +28,22 @@ model User {
 model Business {
   id            String    @id @default(cuid())
   name          String
-  ownerName     String
+  commercialName String   // Nama Komersial (Wajib)
+  ownerName     String    // Nama Usaha (Wajib - existing matches "Nama usaha/pemilik" context usually, but here name is Nama Usaha, ownerName is Pemilik)
+  
   address       String
-  category      Category
-  kbli          String
+  phone         String?   // Nomor Telepon (Opsional)
+  whatsapp      String?   // Nomor WhatsApp (Opsional)
+  email         String?   // Email (Opsional)
+  website       String?   // Website (Opsional)
+  
+  category      Category? // Kategori (Opsional)
+  kbli          String?   // KBLI (Opsional)
+  
+  businessActivity String // Kegiatan Usaha (Wajib)
+  products      String    // Produk Utama (Wajib)
+  nib           String?   // NIB (Opsional)
+
   status        BusinessStatus
   latitude      Float
   longitude     Float
@@ -58,6 +70,7 @@ model SLSBoundary {
   id            String    @id @default(cuid())
   slsCode       String    @unique
   slsName       String
+  desa          String
   kecamatan     String
   kabupaten     String
   provinsi      String    @default("Kalimantan Utara")
@@ -67,6 +80,7 @@ model SLSBoundary {
   updatedAt     DateTime  @updatedAt
 
   @@index([slsCode])
+  @@index([desa])
   @@index([kecamatan])
   @@index([kabupaten])
 }

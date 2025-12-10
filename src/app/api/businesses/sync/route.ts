@@ -28,8 +28,16 @@ export async function POST(req: NextRequest) {
       try {
         const {
           name,
+          commercialName,
           ownerName,
           address,
+          phone,
+          whatsapp,
+          email,
+          website,
+          businessActivity,
+          products,
+          nib,
           category,
           kbli,
           status,
@@ -45,8 +53,16 @@ export async function POST(req: NextRequest) {
         const created = await prisma.business.create({
           data: {
             name,
+            commercialName,
             ownerName,
             address,
+            phone,
+            whatsapp,
+            email,
+            website,
+            businessActivity,
+            products,
+            nib,
             category,
             kbli,
             status,

@@ -23,6 +23,7 @@ export async function POST(request: NextRequest) {
       select: {
         slsCode: true,
         slsName: true,
+        desa: true,
         kecamatan: true,
         kabupaten: true,
         provinsi: true,
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
         // Check if point is inside polygon
         const isInside = turf.booleanPointInPolygon(
           point,
-          boundary.geojson as turf.helpers.Feature<turf.helpers.Polygon | turf.helpers.MultiPolygon>
+          boundary.geojson as any
         );
 
         if (isInside) {
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
             sls: {
               slsCode: boundary.slsCode,
               slsName: boundary.slsName,
+              desa: boundary.desa,
               kecamatan: boundary.kecamatan,
               kabupaten: boundary.kabupaten,
               provinsi: boundary.provinsi,
