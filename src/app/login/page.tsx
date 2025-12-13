@@ -3,7 +3,10 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, Eye, EyeOff } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -56,39 +59,42 @@ export default function LoginPage() {
               <p className="text-gray-600">Sensus Ekonomi 2026</p>
             </div>
 
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="email" className="block pl-4 mb-1 text-sm font-medium text-gray-700">Email</label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 mb-6 outline-none ring-offset-0 focus:ring-2 focus:ring-lime-500 shadow rounded-full border border-gray-100 bg-white"
-                placeholder="nama@email.com"
-                required
-              />
-
-              <label htmlFor="password" className="block pl-4 mb-1 text-sm font-medium text-gray-700">Password</label>
-              <div className="relative mb-6">
-                <input
-                  id="password"
-                  type={passwordVisible ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="relative w-full px-4 py-3 outline-none ring-offset-0 focus:ring-2 focus:ring-lime-500 shadow rounded-full border border-gray-100 bg-white"
-                  placeholder="••••••••"
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="email" className="pl-4 text-sm font-medium text-gray-700">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="rounded-full h-12 px-4 border-gray-100 bg-white focus:ring-2 focus:ring-lime-500 shadow-sm"
+                  placeholder="nama@email.com"
                   required
                 />
-                <button
-                  type="button"
-                  onClick={() => setPasswordVisible(!passwordVisible)}
-                  className="absolute top-1/2 right-0 transform -translate-y-1/2 mr-4 text-gray-400 hover:text-gray-600"
-                >
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M1.75 10C1.75 10 4.75 4 10 4C15.25 4 18.25 10 18.25 10C18.25 10 15.25 16 10 16C4.75 16 1.75 10 1.75 10Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M10 12.25C11.2426 12.25 12.25 11.2426 12.25 10C12.25 8.75736 11.2426 7.75 10 7.75C8.75736 7.75 7.75 8.75736 7.75 10C7.75 11.2426 8.75736 12.25 10 12.25Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password" className="pl-4 text-sm font-medium text-gray-700">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={passwordVisible ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="rounded-full h-12 px-4 pr-12 border-gray-100 bg-white focus:ring-2 focus:ring-lime-500 shadow-sm"
+                    placeholder="••••••••"
+                    required
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setPasswordVisible(!passwordVisible)}
+                    className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 hover:bg-transparent"
+                  >
+                    {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </Button>
+                </div>
               </div>
 
               {error && (
@@ -98,13 +104,13 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={isLoading}
-                className="inline-flex w-full py-3 px-6 items-center justify-center text-lg font-medium text-white hover:text-teal-900 border border-teal-900 hover:border-lime-500 bg-teal-900 hover:bg-lime-500 rounded-full transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-12 text-lg font-medium text-white hover:text-teal-900 bg-teal-900 hover:bg-lime-500 rounded-full transition duration-200"
               >
                 {isLoading ? "Memproses..." : "Masuk Aplikasi"}
-              </button>
+              </Button>
             </form>
           </div>
         </div>

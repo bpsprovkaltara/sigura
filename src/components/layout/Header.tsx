@@ -1,18 +1,18 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useSession, signOut } from "next-auth/react";
+import { Bell, Search, LogOut, User, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { signOut, useSession } from "next-auth/react";
-import { LogOut, MapPin, User, Users } from "lucide-react";
-import Link from "next/link";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Header() {
   const { data: session } = useSession();
@@ -30,102 +30,77 @@ export function Header() {
     await signOut({ callbackUrl: "/login" });
   };
 
-  if (!session) {
-    return null;
-  }
+  const userName = session?.user?.name || "Guest";
+  const userEmail = session?.user?.email || "";
+  const userRole = session?.user?.role || "";
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center px-4 mx-auto">
-        <Link href="/" className="flex items-center space-x-2">
-          <MapPin className="h-6 w-6 text-primary" />
-          <span className="font-bold text-lg">Updating Usaha</span>
-        </Link>
-
-        <div className="flex flex-1 items-center justify-end space-x-4">
-          {session.user.role === "ADMIN" && (
-            <Link href="/admin">
-              <Button variant="ghost" size="sm">
-                <Users className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Admin</span>
-              </Button>
-            </Link>
-          )}
-
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <Avatar>
-                  <AvatarImage src="" alt={session.user.name || "User"} />
-                  <AvatarFallback>
-                    {getInitials(session.user.name || "User")}
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] sm:w-[350px] p-0 border-l-0">
-              <div className="h-full flex flex-col bg-white">
-                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-white">
-                  <SheetHeader className="text-left mb-6">
-                    <SheetTitle className="text-white text-xl">Profil Pengguna</SheetTitle>
-                    <SheetDescription className="text-blue-100">
-                      Kelola akun dan preferensi Anda
-                    </SheetDescription>
-                  </SheetHeader>
-
-                  <div className="flex items-center space-x-4">
-                    <Avatar className="h-16 w-16 border-4 border-white/20 shadow-lg">
-                      <AvatarImage src="" alt={session.user.name || "User"} />
-                      <AvatarFallback className="text-lg bg-white text-blue-600 font-bold">
-                        {getInitials(session.user.name || "User")}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="font-bold text-lg leading-tight">{session.user.name}</p>
-                      <p className="text-sm text-blue-100 opacity-90">
-                        {session.user.email}
-                      </p>
-                      <span className="inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/20">
-                        {session.user.role}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex-1 p-6 space-y-6 bg-slate-50/50">
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider pl-1">Menu Utama</h4>
-                    <Link href="/profile" className="block">
-                      <Button variant="outline" className="w-full justify-start h-12 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all group">
-                        <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center mr-3 group-hover:bg-blue-100 transition-colors">
-                          <User className="h-4 w-4 text-slate-600 group-hover:text-blue-600" />
-                        </div>
-                        <span className="font-medium">Profil Saya</span>
-                      </Button>
-                    </Link>
-                  </div>
-
-                  <div className="pt-6 border-t border-slate-200">
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-red-600 hover:text-red-700 hover:bg-red-50 transition-all group"
-                      onClick={handleSignOut}
-                    >
-                      <div className="h-8 w-8 rounded-full bg-red-50 flex items-center justify-center mr-3 group-hover:bg-red-100 transition-colors">
-                        <LogOut className="h-4 w-4" />
-                      </div>
-                      <span className="font-medium">Keluar Aplikasi</span>
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="p-6 bg-slate-50 text-center text-xs text-slate-400 border-t">
-                  &copy; 2025 BPS Provinsi Kalimantan Utara
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
+    <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-white/80 px-6 backdrop-blur-md">
+      {/* Search / Title Area */}
+      <div className="flex flex-1 items-center gap-4">
+        <h1 className="text-xl font-bold tracking-tight text-teal-900 hidden md:block">
+          Dashboard
+        </h1>
+        <div className="relative w-full max-w-sm hidden md:block">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Input
+            placeholder="Search..."
+            className="pl-10 rounded-full border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-lime-500"
+          />
         </div>
+      </div>
+
+      {/* Right Actions */}
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" className="rounded-full relative text-gray-500 hover:text-teal-900 hover:bg-lime-50">
+          <Bell className="h-5 w-5" />
+          <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 border border-white"></span>
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+              <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                <AvatarImage src="" alt={userName} />
+                <AvatarFallback className="bg-lime-100 text-teal-900 font-bold">
+                  {getInitials(userName)}
+                </AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">{userName}</p>
+                <p className="text-xs leading-none text-muted-foreground">
+                  {userEmail}
+                </p>
+                {userRole && (
+                  <span className="text-[10px] font-bold text-teal-900 bg-lime-200 px-2 py-0.5 rounded-full w-fit">
+                    {userRole}
+                  </span>
+                )}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>
+              <User className="mr-2 h-4 w-4" />
+              Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-red-600 focus:text-red-600 cursor-pointer"
+              onClick={handleSignOut}
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

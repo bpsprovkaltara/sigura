@@ -3,6 +3,7 @@ import { Figtree } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { SessionProvider } from "@/components/providers/SessionProvider";
+import { Toaster } from "@/components/ui/sonner";
 
 const figtree = Figtree({ subsets: ["latin"] });
 
@@ -33,12 +34,12 @@ export default function RootLayout({
       </head>
       <body className={`${figtree.className} antialiased`}>
         <SessionProvider>
-          <div className="relative flex min-h-screen flex-col">
-            <Header />
+          <div className="relative flex min-h-screen flex-col bg-slate-50">
             <main className="flex-1">
               {children}
             </main>
           </div>
+          <Toaster />
         </SessionProvider>
       </body>
     </html>
