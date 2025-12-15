@@ -1,6 +1,6 @@
 # Stage 1: Dependencies
 FROM node:20-alpine AS deps
-RUN apk add --no-cache libc6-compat openssl
+RUN apk add --no-cache libc6-compat openssl compat-openssl11
 WORKDIR /app
 
 # Copy package files
@@ -30,6 +30,9 @@ WORKDIR /app
 
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1
+
+# Install dependencies including openssl compatibility
+RUN apk add --no-cache libc6-compat openssl compat-openssl11
 
 # Create non-root user
 RUN addgroup --system --gid 1001 nodejs
