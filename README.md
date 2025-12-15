@@ -14,12 +14,41 @@ Progressive Web App (PWA) untuk updating direktori usaha dalam rangka persiapan 
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### Option 1: Docker Deployment (Recommended)
+
+**Prerequisites:** Docker & Docker Compose
+
+```bash
+# Clone repository
+git clone <repo-url>
+cd pustaka
+
+# Quick deploy (automatic setup)
+./scripts/quick-deploy.sh
+
+# Or manual steps
+make build
+make up
+make import-sls
+make create-admin
+```
+
+**Access:** http://localhost:3000
+
+**Admin Login:**
+- Email: `admin@sigura.local`
+- Password: `admin123`
+
+📖 **Full Docker Guide:** [DOCKER_DEPLOYMENT.md](./DOCKER_DEPLOYMENT.md)
+
+---
+
+### Option 2: Local Development
+
+**Prerequisites:**
 - Node.js 18+ (atau Bun)
 - PostgreSQL 14+
 - mkcert (untuk HTTPS development)
-
-### Installation
 
 ```bash
 # Clone repository
@@ -47,7 +76,7 @@ npm run create:admin
 npm run dev:https
 ```
 
-Akses aplikasi di: `https://192.168.1.84:3001`
+**Access:** `https://192.168.1.84:3001`
 
 ## 📊 Tech Stack
 

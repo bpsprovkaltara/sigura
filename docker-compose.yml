@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:14-alpine
+    container_name: sigura-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sigura
+      POSTGRES_PASSWORD: sigura_password_2026
+      POSTGRES_DB: sigura_production
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - sigura-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sigura"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigura-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Database
+      DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+
+      # NextAuth
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+
+      # App Config
+      DEMO_MODE: ${DEMO_MODE:-false}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    networks:
+      - sigura-network
+    volumes:
+      # Mount data folder for SLS imports (optional)
+      - ./data:/app/data:ro
+
+  # Nginx (optional - for SSL/reverse proxy)
+  # Uncomment if you want to use Nginx for SSL termination
+  # nginx:
+  #   image: nginx:alpine
+  #   container_name: sigura-nginx
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./nginx/ssl:/etc/nginx/ssl:ro
+  #   depends_on:
+  #     - app
+  #   networks:
+  #     - sigura-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  sigura-network:
+    driver: bridge
