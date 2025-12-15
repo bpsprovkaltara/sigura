@@ -39,7 +39,8 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 # Install tsx globally for running scripts
-RUN npm install -g tsx prisma@5.22.0
+RUN npm install -g tsx prisma@5.22.0 && \
+    chown -R nextjs:nodejs /usr/local/lib/node_modules
 
 
 # Copy necessary files
