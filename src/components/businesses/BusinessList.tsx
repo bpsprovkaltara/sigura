@@ -41,7 +41,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
     const filteredData = data.filter(
         (item) =>
             item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (item.ownerName || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.address.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
