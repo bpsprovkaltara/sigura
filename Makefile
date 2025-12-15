@@ -70,17 +70,17 @@ create-admin:
 # Database push
 db-push:
 	@echo "📦 Pushing database schema..."
-	docker-compose exec app npx prisma db push
+	docker-compose exec app npx prisma@5.22.0 db push
 
 # Generate Prisma client
 db-generate:
 	@echo "🔧 Generating Prisma client..."
-	docker-compose exec app npx prisma generate
+	docker-compose exec app npx prisma@5.22.0 generate
 
 # Open Prisma Studio
 db-studio:
 	@echo "🎨 Opening Prisma Studio..."
-	docker-compose exec app npx prisma studio
+	docker-compose exec app npx prisma@5.22.0 studio
 
 # Clean up everything (WARNING: removes volumes)
 clean:
