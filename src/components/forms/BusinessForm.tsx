@@ -360,55 +360,6 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
                                             <FormMessage />
                                         </FormItem>
                                     )} />
-
-                                    <FormField control={form.control} name="ownerName" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Nama Pemilik (opsional)</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Nama pemilik usaha" {...field} className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50" />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
-
-                                    <FormField control={form.control} name="category" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Kategori (opsional)</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50">
-                                                        <SelectValue placeholder="Pilih kategori usaha" />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value="UMK">UMK (Usaha Mikro dan Kecil)</SelectItem>
-                                                    <SelectItem value="UMB">UMB (Usaha Menengah dan Besar)</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
-
-                                    <FormField control={form.control} name="kbli" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>KBLI (opsional)</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50">
-                                                        <SelectValue placeholder="Pilih kategori KBLI" />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    {kbliCategories.map((category) => (
-                                                        <SelectItem key={category.code} value={category.code}>
-                                                            {category.code} - {category.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
                                 </div>
                             </div>
 

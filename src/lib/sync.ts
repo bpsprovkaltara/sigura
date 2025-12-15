@@ -19,7 +19,7 @@ interface SyncResult {
 /**
  * Upload a photo to the server
  */
-async function uploadPhoto(imageData: string): Promise<string | null> {
+async function uploadPhoto(imageData: string): Promise<string | undefined> {
     try {
         const response = await fetch("/api/upload", {
             method: "POST",
@@ -33,10 +33,10 @@ async function uploadPhoto(imageData: string): Promise<string | null> {
             const result = await response.json();
             return result.photoUrl;
         }
-        return null;
+        return undefined;
     } catch (error) {
         console.error("Photo upload failed:", error);
-        return null;
+        return undefined;
     }
 }
 
@@ -179,7 +179,7 @@ export async function cleanupSyncedPhotos(): Promise<number> {
     let cleaned = 0;
 
     const syncedWithBlobs = await db.businesses
-        .filter((b) => b.isSynced && b.photoUrl && b.photo && b.photo.length > 0)
+        .filter((b) => b.isSynced === true && !!b.photoUrl && !!b.photo && b.photo.length > 0)
         .toArray();
 
     for (const business of syncedWithBlobs) {
