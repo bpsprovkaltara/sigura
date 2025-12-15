@@ -7,7 +7,15 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Stage 2: Builder
+# Stage 2: Production Dependencies (for scripts that might be tree-shaken by Next.js)
+FROM node:20-alpine AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && \
+    # Remove large binaries if not needed or cleanup
+    rm -rf /root/.npm
+
+# Stage 3: Builder
 FROM node:20-alpine AS builder
 WORKDIR /app
 
@@ -47,9 +55,13 @@ RUN npm install -g tsx prisma@5.22.0 && \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json
 
+
 # Copy built application
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Copy production dependencies (ensures scripts work even if dependencies are tree-shaken from standalone)
+COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 # Copy Prisma schema and migrations
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
