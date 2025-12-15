@@ -147,12 +147,12 @@ export default function AdminPage() {
           <div className="max-w-7xl mx-auto space-y-8">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
-                <h1 className="text-3xl font-bold text-teal-900 tracking-tight">Admin Dashboard</h1>
+                <h1 className="text-3xl font-bold text-primary tracking-tight">Admin Dashboard</h1>
                 <p className="text-slate-500 mt-1">
                   Kelola pengguna dan monitor data usaha
                 </p>
               </div>
-              <Button onClick={() => loadStats()} variant="outline" size="sm" className="rounded-full border-teal-200 text-teal-700 hover:bg-teal-50">
+              <Button onClick={() => loadStats()} variant="outline" size="sm" className="rounded-full border-orange-200 text-primary hover:bg-orange-50">
                 Refresh Data
               </Button>
             </div>
@@ -161,8 +161,8 @@ export default function AdminPage() {
               <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-slate-500">Total Pengguna</CardTitle>
-                  <div className="h-8 w-8 rounded-full bg-blue-50 flex items-center justify-center">
-                    <Users className="h-4 w-4 text-blue-600" />
+                  <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
+                    <Users className="h-4 w-4 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -173,8 +173,8 @@ export default function AdminPage() {
               <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-slate-500">Total Usaha</CardTitle>
-                  <div className="h-8 w-8 rounded-full bg-indigo-50 flex items-center justify-center">
-                    <Building2 className="h-4 w-4 text-indigo-600" />
+                  <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
+                    <Building2 className="h-4 w-4 text-secondary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -210,7 +210,7 @@ export default function AdminPage() {
             <div className="grid gap-6 lg:grid-cols-2">
               <Card className="rounded-3xl shadow-sm border-slate-100">
                 <CardHeader>
-                  <CardTitle className="text-xl text-teal-900">Manajemen Pengguna</CardTitle>
+                  <CardTitle className="text-xl text-primary">Manajemen Pengguna</CardTitle>
                   <CardDescription>
                     Tambah dan kelola pengguna aplikasi
                   </CardDescription>
@@ -218,7 +218,7 @@ export default function AdminPage() {
                 <CardContent>
                   <Button
                     onClick={() => setShowAddUser(!showAddUser)}
-                    className="w-full bg-teal-900 hover:bg-lime-500 hover:text-teal-900 rounded-full h-12 text-base font-medium transition-colors"
+                    className="w-full bg-primary hover:bg-accent hover:text-primary-foreground rounded-full h-12 text-base font-medium transition-colors"
                   >
                     <Plus className="h-5 w-5 mr-2" />
                     Tambah Pengguna Baru
@@ -319,7 +319,7 @@ export default function AdminPage() {
                         >
                           Batal
                         </Button>
-                        <Button type="submit" disabled={isLoading} className="flex-1 rounded-full bg-teal-900 hover:bg-teal-800">
+                        <Button type="submit" disabled={isLoading} className="flex-1 rounded-full bg-primary hover:bg-primary/90">
                           {isLoading ? "Menyimpan..." : "Simpan"}
                         </Button>
                       </div>
@@ -330,13 +330,13 @@ export default function AdminPage() {
 
               <Card className="rounded-3xl shadow-sm border-slate-100 h-fit">
                 <CardHeader>
-                  <CardTitle className="text-xl text-teal-900">Export Data</CardTitle>
+                  <CardTitle className="text-xl text-primary">Export Data</CardTitle>
                   <CardDescription>
                     Download data usaha dalam format CSV
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button onClick={handleExportData} variant="outline" className="w-full h-12 rounded-full border-teal-200 text-teal-900 hover:bg-teal-50">
+                  <Button onClick={handleExportData} variant="outline" className="w-full h-12 rounded-full border-orange-200 text-primary hover:bg-orange-50">
                     <Download className="h-4 w-4 mr-2" />
                     Export ke CSV
                   </Button>

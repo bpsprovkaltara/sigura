@@ -55,7 +55,7 @@ export default function Home() {
                     <div className="absolute bottom-8 right-8 z-20">
                         <Button
                             size="icon"
-                            className="h-16 w-16 rounded-full shadow-2xl bg-teal-900 hover:bg-lime-500 hover:text-teal-900 transition-all duration-300 ring-4 ring-white/50"
+                            className="h-16 w-16 rounded-full shadow-2xl bg-primary hover:bg-accent hover:text-primary-foreground transition-all duration-300 ring-4 ring-white/50"
                             onClick={handleAddBusiness}
                         >
                             <Plus className="h-8 w-8" />

@@ -10,75 +10,67 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BusinessForm } from "@/components/businesses/BusinessForm";
-import { Layers, Plus, Minus, Navigation, Edit, Trash2 } from "lucide-react";
+import { Layers, Plus, Minus, Navigation, Edit, Trash2, Briefcase, Calendar, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner"; // If installed, otherwise alert
 
 // Internal Popup Component
 const BusinessPopup = ({ business, onEdit, onDelete }: { business: Business; onEdit: () => void; onDelete: () => void }) => {
+    // Prioritize photoUrl (server) over photo (local base64)
+    const photoSrc = business.photoUrl || business.photo;
+
     return (
-        <div className="p-0 overflow-hidden rounded-2xl shadow-xl font-sans max-w-[260px] border border-slate-100 bg-white">
-            {business.photo ? (
-                <div className="relative h-36 w-full group">
+        <div className="p-0 overflow-hidden rounded-2xl shadow-xl font-sans w-[280px] border border-orange-100 bg-white">
+            {photoSrc ? (
+                <div className="relative h-40 w-full group overflow-hidden">
                     <img
-                        src={business.photo}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        src={photoSrc}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                         alt={business.name}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
-                    <div className="absolute bottom-3 left-4 right-4 text-white">
-                        <h3 className="font-bold text-base truncate tracking-tight">{business.name}</h3>
+                    {/* Orange Gradient - Added z-10 to stay on top of scaled image */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#FE6D00]/90 via-[#FE6D00]/20 to-transparent z-10 pointer-events-none"></div>
+                    <div className="absolute bottom-3 left-4 right-4 text-white z-20 pointer-events-none">
+                        <h3 className="font-bold text-lg leading-tight tracking-tight drop-shadow-md">{business.name}</h3>
                     </div>
                 </div>
             ) : (
-                <div className="bg-slate-50 h-16 flex items-center justify-center border-b border-slate-100">
-                    <h3 className="font-bold text-base text-slate-800 px-4 truncate tracking-tight">{business.name}</h3>
+                <div className="bg-[#FEBD26] h-24 flex items-end justify-start p-4 relative overflow-hidden">
+                    <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/20 rounded-full blur-xl"></div>
+                    <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#FE6D00]/20 to-transparent"></div>
+                    <h3 className="font-bold text-lg text-[#3f2e10] leading-tight z-10 tracking-tight">{business.name}</h3>
                 </div>
             )}
-            <div className="p-4 bg-white">
-                <p className="text-xs text-slate-500 font-medium mb-1.5 flex items-center gap-1.5 uppercase tracking-wider">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="text-teal-600"
-                    >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                    {business.ownerName}
-                </p>
-                <p className="text-sm text-slate-600 mb-3 line-clamp-2 leading-relaxed">{business.address}</p>
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 tracking-wide border border-slate-200">
-                        {business.kbli}
-                    </span>
-                    <span
-                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${business.status === "ACTIVE"
-                                ? "bg-lime-100 text-teal-800 border border-lime-200"
-                                : "bg-red-50 text-red-600 border border-red-100"
-                            } tracking-wide flex items-center gap-1`}
-                    >
-                        <span
-                            className={`w-1.5 h-1.5 rounded-full ${business.status === "ACTIVE" ? "bg-teal-600" : "bg-red-500"
-                                }`}
-                        ></span>
-                        {business.status === "ACTIVE" ? "Aktif" : "Tutup"}
-                    </span>
+
+            <div className="p-4 space-y-3 bg-white">
+                {/* Kegiatan Usaha */}
+                <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-orange-50 flex items-center justify-center shrink-0 border border-orange-100">
+                        <Briefcase className="w-3 h-3 text-primary" />
+                    </div>
+                    <div>
+                        <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-0.5">Kegiatan Usaha</p>
+                        <p className="text-xs text-zinc-700 font-medium leading-snug">{business.businessActivity}</p>
+                    </div>
+                </div>
+
+                {/* Tahun Berdiri */}
+                <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-orange-50 flex items-center justify-center shrink-0 border border-orange-100">
+                        <Calendar className="w-3 h-3 text-primary" />
+                    </div>
+                    <div>
+                        <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-0.5">Tahun Berdiri</p>
+                        <p className="text-xs text-zinc-700 font-medium">{business.yearEstablished || '-'}</p>
+                    </div>
                 </div>
 
                 {/* Action Buttons */}
                 <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
-                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs rounded-full" onClick={onEdit}>
-                        <Edit className="h-3 w-3 mr-1" /> Edit
+                    <Button size="sm" variant="outline" className="flex-1 h-9 text-xs rounded-xl border-orange-200 text-orange-700 hover:bg-orange-50 hover:text-orange-800 transition-colors" onClick={onEdit}>
+                        <Edit className="h-3.5 w-3.5 mr-1.5" /> Edit Data
                     </Button>
-                    <Button size="sm" variant="destructive" className="h-8 w-8 rounded-full p-0" onClick={onDelete}>
-                        <Trash2 className="h-3 w-3" />
+                    <Button size="sm" variant="ghost" className="h-9 w-9 rounded-xl text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors" onClick={onDelete}>
+                        <Trash2 className="h-4 w-4" />
                     </Button>
                 </div>
             </div>
@@ -181,7 +173,7 @@ export default function Map() {
                     type: "fill",
                     source: "sls-boundaries",
                     paint: {
-                        "fill-color": "#088",
+                        "fill-color": "#FEBD26",
                         "fill-opacity": 0.1,
                     },
                 });
@@ -191,7 +183,7 @@ export default function Map() {
                     type: "line",
                     source: "sls-boundaries",
                     paint: {
-                        "line-color": "#088",
+                        "line-color": "#FE6D00",
                         "line-width": 2,
                     },
                 });
@@ -267,7 +259,7 @@ export default function Map() {
             innerEl.style.transition = "transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
 
             const svg = `
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${business.status === "ACTIVE" ? "#22c55e" : "#ef4444"}" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full drop-shadow-lg filter">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${business.status === "ACTIVE" ? "#FE6D00" : "#ef4444"}" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full drop-shadow-lg filter">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                     <circle cx="12" cy="10" r="3" fill="white"></circle>
                 </svg>
@@ -327,19 +319,19 @@ export default function Map() {
 
             {/* Custom Controls Group */}
             <div className="absolute top-1/2 right-4 -translate-y-1/2 flex flex-col gap-2 z-10">
-                <Button size="icon" variant="secondary" onClick={handleZoomIn} className="h-10 w-10 rounded-full shadow-md bg-white text-teal-900 hover:bg-lime-50 border border-teal-100">
+                <Button size="icon" variant="secondary" onClick={handleZoomIn} className="h-10 w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 border border-orange-100">
                     <Plus className="h-5 w-5" />
                 </Button>
-                <Button size="icon" variant="secondary" onClick={handleZoomOut} className="h-10 w-10 rounded-full shadow-md bg-white text-teal-900 hover:bg-lime-50 border border-teal-100">
+                <Button size="icon" variant="secondary" onClick={handleZoomOut} className="h-10 w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 border border-orange-100">
                     <Minus className="h-5 w-5" />
                 </Button>
-                <Button size="icon" variant="secondary" onClick={handleLocate} className="h-10 w-10 rounded-full shadow-md bg-white text-teal-900 hover:bg-lime-50 mt-2 border border-teal-100">
+                <Button size="icon" variant="secondary" onClick={handleLocate} className="h-10 w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 mt-2 border border-orange-100">
                     <Navigation className="h-5 w-5" />
                 </Button>
             </div>
 
             <div className="absolute top-4 left-4 z-10">
-                <Button size="sm" variant={showSLSBoundaries ? "default" : "secondary"} onClick={toggleSLSBoundaries} className={`shadow-lg rounded-full transition-all duration-300 ${showSLSBoundaries ? 'bg-teal-900 hover:bg-teal-800 text-white' : 'bg-white text-teal-900 border border-teal-100 hover:bg-lime-50'}`}>
+                <Button size="sm" variant={showSLSBoundaries ? "default" : "secondary"} onClick={toggleSLSBoundaries} className={`shadow-lg rounded-full transition-all duration-300 ${showSLSBoundaries ? 'bg-primary hover:bg-primary/90 text-white' : 'bg-white text-primary border border-orange-100 hover:bg-orange-50'}`}>
                     <Layers className="h-4 w-4 mr-2" />
                     Batas SLS
                 </Button>

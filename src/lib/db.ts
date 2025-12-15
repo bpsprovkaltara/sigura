@@ -6,23 +6,25 @@ export type BusinessStatus = "ACTIVE" | "INACTIVE" | "CLOSED";
 export interface Business {
     id?: number;
     name: string;
-    commercialName: string;
-    ownerName: string;
+    commercialName?: string;
+    ownerName?: string;
     address: string;
     phone?: string;
     whatsapp?: string;
     email?: string;
     website?: string;
     businessActivity: string;
-    products: string;
+    yearEstablished?: number;
+    products?: string;
     nib?: string;
     category?: Category;
     kbli?: string;
-    status: BusinessStatus;
+    status?: BusinessStatus;
     latitude: number;
     longitude: number;
     accuracy: number;
-    photo: string; // base64 or blob URL
+    photo: string; // base64 for offline storage (cleared after sync)
+    photoUrl?: string; // Server URL after upload
     slsCode?: string; // SLS code auto-detected from coordinates
     createdAt: Date;
     syncedAt?: Date;

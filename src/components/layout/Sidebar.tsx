@@ -34,11 +34,11 @@ const sidebarItems = [
         href: "/businesses",
         icon: Building2, // Need to import Building2
     },
-    {
-        title: "Settings",
-        href: "/settings",
-        icon: Settings,
-    },
+    // {
+    //     title: "Settings",
+    //     href: "/settings",
+    //     icon: Settings,
+    // },
 ];
 
 interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
@@ -46,7 +46,7 @@ interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
 export function Sidebar({ className }: SidebarProps) {
     const pathname = usePathname();
     const [open, setOpen] = useState(false);
-    const [isCollapsed, setIsCollapsed] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(true);
 
     const toggleCollapse = () => {
         setIsCollapsed(!isCollapsed);
@@ -60,7 +60,7 @@ export function Sidebar({ className }: SidebarProps) {
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="md:hidden fixed top-4 right-4 z-50 text-teal-900 hover:text-teal-700"
+                        className="md:hidden fixed top-4 right-4 z-50 text-primary hover:text-primary/80"
                     >
                         <Menu className="h-6 w-6" />
                     </Button>
@@ -82,7 +82,7 @@ export function Sidebar({ className }: SidebarProps) {
                     onClick={toggleCollapse}
                     variant="ghost"
                     size="icon"
-                    className="absolute -left-3 top-6 z-50 h-6 w-6 rounded-full bg-lime-500 border border-teal-900 text-teal-900 shadow-md hover:bg-lime-400"
+                    className="absolute -left-3 top-6 z-50 h-6 w-6 rounded-full bg-accent border border-primary text-primary-foreground shadow-md hover:bg-accent/90"
                 >
                     {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
                 </Button>
@@ -110,16 +110,14 @@ function SidebarContent({
         <div className="flex flex-col h-full">
             {/* Logo Area */}
             <div className={cn("p-6 flex items-center", isCollapsed ? "justify-center" : "justify-start")}>
-                <Link
-                    href="/"
-                    className="flex items-center gap-2 font-heading text-2xl font-bold text-white tracking-tight"
-                    onClick={() => setOpen?.(false)}
+                <div
+                    className="flex items-center gap-2 font-heading text-2xl font-bold text-white tracking-tight cursor-default"
                 >
-                    <div className="rounded-lg bg-lime-500 p-2 text-teal-900">
+                    <div className="rounded-lg bg-accent p-2 text-primary-foreground">
                         <MapIcon className="h-6 w-6" />
                     </div>
                     {!isCollapsed && <span>SIGURA</span>}
-                </Link>
+                </div>
             </div>
 
             {/* Navigation */}
@@ -134,8 +132,8 @@ function SidebarContent({
                             className={cn(
                                 "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-all duration-200 group relative",
                                 isActive
-                                    ? "bg-lime-500 text-teal-900 shadow-md"
-                                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white",
+                                    ? "bg-accent text-accent-foreground shadow-md"
+                                    : "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white",
                                 isCollapsed && "justify-center"
                             )}
                             title={isCollapsed ? item.title : undefined}
@@ -145,7 +143,7 @@ function SidebarContent({
 
                             {/* Tooltip for collapsed state */}
                             {isCollapsed && (
-                                <div className="absolute right-full mr-2 hidden group-hover:block bg-teal-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap z-50 border border-lime-500/30">
+                                <div className="absolute right-full mr-2 hidden group-hover:block bg-primary text-primary-foreground text-xs px-2 py-1 rounded whitespace-nowrap z-50 border border-accent/30">
                                     {item.title}
                                 </div>
                             )}
@@ -169,6 +167,6 @@ function SidebarContent({
                     {!isCollapsed && <span>Logout</span>}
                 </Button>
             </div>
-        </div>
+        </div >
     );
 }

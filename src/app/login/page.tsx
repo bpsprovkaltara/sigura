@@ -52,10 +52,10 @@ export default function LoginPage() {
         <div className="container mx-auto px-4 relative">
           <div className="max-w-sm mx-auto bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-white/50">
             <div className="text-center mb-10">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-teal-900 text-lime-500 mb-4">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
                 <MapPin className="w-8 h-8" />
               </div>
-              <h3 className="text-4xl text-teal-900 font-medium mb-2">Login</h3>
+              <h3 className="text-4xl text-primary font-medium mb-2">Login</h3>
               <p className="text-gray-600">Sensus Ekonomi 2026</p>
             </div>
 
@@ -107,7 +107,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-12 text-lg font-medium text-white hover:text-teal-900 bg-teal-900 hover:bg-lime-500 rounded-full transition duration-200"
+                className="w-full h-12 text-lg font-medium text-white hover:text-white bg-primary hover:bg-primary/90 rounded-full transition duration-200"
               >
                 {isLoading ? "Memproses..." : "Masuk Aplikasi"}
               </Button>

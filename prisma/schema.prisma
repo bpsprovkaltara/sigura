@@ -28,19 +28,20 @@ model User {
 model Business {
   id            String    @id @default(cuid())
   name          String
-  commercialName String   // Nama Komersial (Wajib)
-  ownerName     String    // Nama Usaha (Wajib - existing matches "Nama usaha/pemilik" context usually, but here name is Nama Usaha, ownerName is Pemilik)
-  
+  commercialName String   // Nama Komersial
+  ownerName     String    // Nama Pemilik (field tetap required di DB, tapi form tidak wajib isi)
+
   address       String
   phone         String?   // Nomor Telepon (Opsional)
   whatsapp      String?   // Nomor WhatsApp (Opsional)
   email         String?   // Email (Opsional)
   website       String?   // Website (Opsional)
-  
+
   category      Category? // Kategori (Opsional)
   kbli          String?   // KBLI (Opsional)
   
   businessActivity String // Kegiatan Usaha (Wajib)
+  yearEstablished Int?    // Tahun Usaha Berdiri (Opsional)
   products      String    // Produk Utama (Wajib)
   nib           String?   // NIB (Opsional)
 

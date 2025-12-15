@@ -99,8 +99,7 @@ export function SyncButton() {
       variant="ghost"
       onClick={handleSync}
       disabled={isSyncing}
-      className={`shadow-lg bg-white/90 backdrop-blur text-teal-900 border border-teal-100 hover:bg-lime-500 hover:text-white transition-all duration-300 rounded-full px-4 ${syncStatus === "success" ? "ring-2 ring-lime-500" : ""
-        }`}
+      className={`shadow-lg bg-white/90 backdrop-blur text-primary border border-orange-100 hover:bg-accent hover:text-primary-foreground transition-all duration-300 rounded-full px-4 ${syncStatus === "success" ? "ring-2 ring-accent" : ""}`}
     >
       {isSyncing ? (
         <Loader2 className="h-4 w-4 mr-2 animate-spin" />

@@ -95,7 +95,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                 <TableRow key={business.id} className="hover:bg-slate-50/50 transition-colors">
                                     <TableCell className="font-medium">
                                         <div className="flex flex-col">
-                                            <span className="text-teal-900">{business.name}</span>
+                                            <span className="text-primary">{business.name}</span>
                                             <span className="text-xs text-slate-400 font-normal">{business.kbli}</span>
                                         </div>
                                     </TableCell>
@@ -107,17 +107,17 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                     </TableCell>
                                     <TableCell>
                                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${business.status === 'ACTIVE'
-                                                ? 'bg-lime-100 text-teal-800 border-lime-200'
-                                                : 'bg-red-50 text-red-600 border-red-100'
+                                            ? 'bg-accent/20 text-primary-foreground border-accent'
+                                            : 'bg-red-50 text-red-600 border-red-100'
                                             }`}>
-                                            <span className={`w-1.5 h-1.5 rounded-full ${business.status === 'ACTIVE' ? 'bg-teal-600' : 'bg-red-500'}`}></span>
+                                            <span className={`w-1.5 h-1.5 rounded-full ${business.status === 'ACTIVE' ? 'bg-primary' : 'bg-red-500'}`}></span>
                                             {business.status === 'ACTIVE' ? 'Aktif' : 'Tutup'}
                                         </span>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-teal-900">
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary">
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>

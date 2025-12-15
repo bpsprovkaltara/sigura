@@ -78,6 +78,11 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
         }
     };
 
+    // Configuration for photo compression
+    const MAX_WIDTH = 800;   // Maximum width for compressed photo
+    const MAX_HEIGHT = 600;  // Maximum height for compressed photo
+    const JPEG_QUALITY = 0.6; // JPEG compression quality (0.6 = 60%)
+
     const capturePhoto = () => {
         if (videoRef.current && canvasRef.current) {
             const video = videoRef.current;
@@ -90,19 +95,48 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                 return;
             }
 
-            console.log("Capturing photo:", {
+            console.log("Original video dimensions:", {
                 width: video.videoWidth,
                 height: video.videoHeight,
                 readyState: video.readyState
             });
 
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+            // Calculate new dimensions while maintaining aspect ratio
+            let targetWidth = video.videoWidth;
+            let targetHeight = video.videoHeight;
+
+            if (targetWidth > MAX_WIDTH) {
+                targetHeight = Math.round(targetHeight * (MAX_WIDTH / targetWidth));
+                targetWidth = MAX_WIDTH;
+            }
+            if (targetHeight > MAX_HEIGHT) {
+                targetWidth = Math.round(targetWidth * (MAX_HEIGHT / targetHeight));
+                targetHeight = MAX_HEIGHT;
+            }
+
+            console.log("Compressed dimensions:", { targetWidth, targetHeight });
+
+            // Set canvas to target dimensions
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+
             const ctx = canvas.getContext("2d");
             if (ctx) {
-                ctx.drawImage(video, 0, 0);
-                const imageData = canvas.toDataURL("image/jpeg", 0.8);
-                console.log("Photo captured, data length:", imageData.length);
+                // Enable image smoothing for better quality when resizing
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+
+                // Draw resized image
+                ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+
+                // Convert to compressed JPEG
+                const imageData = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+
+                // Calculate approximate file size
+                const base64Length = imageData.length - "data:image/jpeg;base64,".length;
+                const fileSizeKB = Math.round((base64Length * 0.75) / 1024);
+                console.log(`Photo captured - Size: ~${fileSizeKB}KB, Dimensions: ${targetWidth}x${targetHeight}`);
+
                 setCapturedImage(imageData);
                 stopCamera();
             }

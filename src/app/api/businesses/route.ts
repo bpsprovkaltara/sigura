@@ -113,7 +113,8 @@ export async function POST(req: NextRequest) {
     } = body;
 
     // validation for required fields
-    if (!name || !commercialName || !ownerName || !address || !businessActivity || !products || !status) {
+    // ownerName, category, and kbli are now optional
+    if (!name || !address || !businessActivity || !status) {
       return NextResponse.json(
         { error: "Data tidak lengkap" },
         { status: 400 }

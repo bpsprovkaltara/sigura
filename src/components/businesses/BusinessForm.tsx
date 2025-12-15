@@ -26,9 +26,9 @@ import { useEffect } from "react";
 
 const formSchema = z.object({
     name: z.string().min(2, "Nama usaha minimal 2 karakter"),
-    ownerName: z.string().min(2, "Nama pemilik minimal 2 karakter"),
-    category: z.enum(["UMK", "UMB"] as const),
-    kbli: z.string().min(1, "KBLI harus diisi"),
+    ownerName: z.string().optional(), // Opsional
+    category: z.enum(["UMK", "UMB"] as const).optional(), // Opsional
+    kbli: z.string().optional(), // Opsional
     address: z.string().min(5, "Alamat minimal 5 karakter"),
     status: z.enum(["ACTIVE", "INACTIVE", "CLOSED"] as const),
     latitude: z.number(),
@@ -56,7 +56,7 @@ export function BusinessForm({
         defaultValues: {
             name: "",
             ownerName: "",
-            category: "UMK",
+            category: undefined, // Optional
             kbli: "",
             address: "",
             status: "ACTIVE",
@@ -107,7 +107,7 @@ export function BusinessForm({
                         name="ownerName"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Nama Pemilik</FormLabel>
+                                <FormLabel>Nama Pemilik (opsional)</FormLabel>
                                 <FormControl>
                                     <Input placeholder="Nama pemilik usaha" {...field} />
                                 </FormControl>
@@ -123,7 +123,7 @@ export function BusinessForm({
                         name="category"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Kategori</FormLabel>
+                                <FormLabel>Kategori (opsional)</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                     <FormControl>
                                         <SelectTrigger>
@@ -169,7 +169,7 @@ export function BusinessForm({
                     name="kbli"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>KBLI / Jenis Kegiatan</FormLabel>
+                            <FormLabel>KBLI / Jenis Kegiatan (opsional)</FormLabel>
                             <FormControl>
                                 <Input placeholder="Contoh: 47111 - Perdagangan Eceran..." {...field} />
                             </FormControl>
@@ -227,7 +227,7 @@ export function BusinessForm({
                             Batal
                         </Button>
                     )}
-                    <Button type="submit" className="bg-teal-900 hover:bg-teal-800 text-white" disabled={isLoading}>
+                    <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground" disabled={isLoading}>
                         {isLoading ? "Menyimpan..." : "Simpan Perubahan"}
                     </Button>
                 </div>
