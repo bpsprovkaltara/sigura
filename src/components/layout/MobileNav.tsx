@@ -16,7 +16,7 @@ import { signOut } from "next-auth/react";
 const navItems = [
     {
         title: "Map",
-        href: "/map",
+        href: "/",
         icon: MapIcon,
     },
     {

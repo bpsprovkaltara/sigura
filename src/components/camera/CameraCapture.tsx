@@ -259,7 +259,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                             className="h-full w-full object-cover"
                             style={{ backgroundColor: "#000" }}
                         />
-                        <div className="absolute bottom-8 left-0 right-0 flex justify-center">
+                        <div className="absolute bottom-28 left-0 right-0 flex justify-center">
                             <Button
                                 onClick={capturePhoto}
                                 size="icon"
@@ -279,12 +279,12 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                             alt="Captured"
                             className="h-full w-full object-cover"
                         />
-                        <div className="absolute bottom-8 left-0 right-0 flex justify-center gap-4">
+                        <div className="absolute bottom-28 left-0 right-0 flex justify-center gap-4">
                             <Button onClick={handleRetake} variant="outline" size="lg">
                                 Ulangi
                             </Button>
                             <Button onClick={handleConfirm} size="lg">
-                                Gunakan Foto
+                                Gunakan
                             </Button>
                         </div>
                     </>

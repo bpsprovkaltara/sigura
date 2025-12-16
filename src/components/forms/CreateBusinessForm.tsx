@@ -195,8 +195,9 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
             });
 
             if (!response.ok) {
+                console.error("❌ API Error Status:", response.status, response.statusText);
                 const errorData = await response.json();
-                console.error("❌ API Error:", errorData);
+                console.error("❌ API Error Body:", errorData);
                 throw new Error(errorData.error || "Gagal menyimpan ke database");
             }
 

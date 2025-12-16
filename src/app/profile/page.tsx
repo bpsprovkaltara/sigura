@@ -34,7 +34,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl">
+    <div className="h-full w-full overflow-y-auto container mx-auto p-6 pb-32 md:pb-24 max-w-4xl">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Profil Saya</h1>
         <p className="text-muted-foreground mt-2">
