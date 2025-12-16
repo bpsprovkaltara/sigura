@@ -64,16 +64,14 @@ function StatusBadge({ status }: { status: string | undefined }) {
 
     return (
         <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                isActive
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${isActive
                     ? "bg-accent/20 text-primary-foreground border-accent"
                     : "bg-red-50 text-red-600 border-red-100"
-            }`}
+                }`}
         >
             <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                    isActive ? "bg-primary" : "bg-red-500"
-                }`}
+                className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-primary" : "bg-red-500"
+                    }`}
             />
             {isActive ? "Aktif" : "Tutup"}
         </span>
@@ -89,6 +87,12 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
      * Filter data berdasarkan search term
      * Mencari di: nama usaha, nama pemilik, alamat
      */
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
+
+    /**
+     * Filter data based on search term
+     */
     const filteredData = data.filter(
         (item) =>
             item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -97,7 +101,24 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
     );
 
     /**
-     * Handler untuk membuka dialog edit
+     * Pagination Logic
+     */
+    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+    const paginatedData = filteredData.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
+
+    const handlePreviousPage = () => {
+        if (currentPage > 1) setCurrentPage(currentPage - 1);
+    };
+
+    const handleNextPage = () => {
+        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+    };
+
+    /**
+     * Handler to open edit sheet
      */
     const handleEdit = (business: Business) => {
         setEditingBusiness(business);
@@ -105,11 +126,12 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
     };
 
     /**
-     * Handler untuk menyimpan perubahan data usaha
+     * Handler to save changes
      */
     const handleSaveEdit = async (formData: Record<string, unknown>) => {
         if (editingBusiness?.id) {
             await onUpdate(editingBusiness.id, formData);
+            // Sheet closes automatically via internal logic or we can force close
             setIsEditOpen(false);
             setEditingBusiness(null);
         }
@@ -124,7 +146,10 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                     <Input
                         placeholder="Cari usaha, pemilik, atau alamat..."
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(e) => {
+                            setSearchTerm(e.target.value);
+                            setCurrentPage(1); // Reset to page 1 on search
+                        }}
                         className="pl-10 rounded-full border-slate-200"
                     />
                 </div>
@@ -139,19 +164,23 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                             <TableHead className="font-semibold text-slate-600">Pemilik</TableHead>
                             <TableHead className="font-semibold text-slate-600">Kategori</TableHead>
                             <TableHead className="font-semibold text-slate-600">Status</TableHead>
-                            <TableHead className="text-right font-semibold text-slate-600">Aksi</TableHead>
+                            {/* <TableHead className="text-right font-semibold text-slate-600">Aksi</TableHead> */}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredData.length === 0 ? (
+                        {paginatedData.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center text-slate-500">
+                                <TableCell colSpan={4} className="h-24 text-center text-slate-500">
                                     Tidak ada data usaha ditemukan.
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            filteredData.map((business) => (
-                                <TableRow key={business.id} className="hover:bg-slate-50/50 transition-colors">
+                            paginatedData.map((business) => (
+                                <TableRow
+                                    key={business.id}
+                                    className="hover:bg-slate-50/50 transition-colors cursor-pointer"
+                                    onClick={() => handleEdit(business)}
+                                >
                                     <TableCell className="font-medium">
                                         <div className="flex flex-col">
                                             <span className="text-primary">{business.name}</span>
@@ -162,61 +191,56 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                     </TableCell>
                                     <TableCell className="text-slate-600">{business.ownerName}</TableCell>
                                     <TableCell>
-                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                             {business.category || "-"}
                                         </span>
                                     </TableCell>
                                     <TableCell>
                                         <StatusBadge status={business.status} />
                                     </TableCell>
-                                    <TableCell className="text-right">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 text-slate-400 hover:text-primary"
-                                                >
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => handleEdit(business)}>
-                                                    <Edit className="mr-2 h-4 w-4" />
-                                                    Edit Data
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="text-red-600 focus:text-red-600"
-                                                    onClick={() => business.id && onDelete(business.id)}
-                                                >
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    Hapus
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
                                 </TableRow>
                             ))
                         )}
                     </TableBody>
                 </Table>
+
+                {/* Pagination Controls */}
+                <div className="flex items-center justify-between px-4 py-4 border-t border-slate-100 bg-slate-50/50">
+                    <div className="text-xs text-slate-500">
+                        Menampilkan {paginatedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0} - {Math.min(currentPage * itemsPerPage, filteredData.length)} dari {filteredData.length} data
+                    </div>
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handlePreviousPage}
+                            disabled={currentPage === 1}
+                            className="h-8 text-xs"
+                        >
+                            Sebelumnya
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleNextPage}
+                            disabled={currentPage === totalPages || totalPages === 0}
+                            className="h-8 text-xs"
+                        >
+                            Selanjutnya
+                        </Button>
+                    </div>
+                </div>
             </div>
 
-            {/* Edit Dialog */}
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl">
-                    <DialogHeader>
-                        <DialogTitle>Edit Data Usaha</DialogTitle>
-                    </DialogHeader>
-                    {editingBusiness && (
-                        <EditBusinessForm
-                            initialData={editingBusiness}
-                            onSubmit={handleSaveEdit}
-                            onCancel={() => setIsEditOpen(false)}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            {/* Edit Sheet (No Dialog Wrapper) */}
+            {editingBusiness && (
+                <EditBusinessForm
+                    open={isEditOpen}
+                    onOpenChange={setIsEditOpen}
+                    initialData={editingBusiness}
+                    onSubmit={(values) => handleSaveEdit(values as any)} // Cast safely as types align
+                />
+            )}
         </div>
     );
 }

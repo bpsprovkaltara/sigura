@@ -98,6 +98,7 @@ export default function Map() {
 
     // Local state
     const [showSLSBoundaries, setShowSLSBoundaries] = useState(true);
+    const [isLoadingSLS, setIsLoadingSLS] = useState(false);
     const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
 
@@ -109,6 +110,7 @@ export default function Map() {
      */
     const loadSLSBoundaries = useCallback(async () => {
         try {
+            setIsLoadingSLS(true);
             const response = await fetch("/api/sls-boundaries");
             if (!response.ok) return;
 
@@ -117,6 +119,8 @@ export default function Map() {
             source?.setData(geojsonData);
         } catch (error) {
             console.error("Error loading SLS boundaries:", error);
+        } finally {
+            setIsLoadingSLS(false);
         }
     }, []);
 
@@ -166,7 +170,6 @@ export default function Map() {
     const handleZoomIn = useCallback(() => map.current?.zoomIn(), []);
     const handleZoomOut = useCallback(() => map.current?.zoomOut(), []);
     const handleLocate = useCallback(() => geolocateControlRef.current?.trigger(), []);
-
     /**
      * Initialize MapLibre map
      */
@@ -310,7 +313,6 @@ export default function Map() {
         // Update global state
         setBusinesses(businesses);
     }, [businesses, setBusinesses, handleEdit, handleDelete]);
-
     return (
         <div className="relative w-full h-full">
             {/* Map Container */}
@@ -318,6 +320,24 @@ export default function Map() {
                 ref={mapContainer}
                 className="absolute inset-0 w-full h-full overflow-hidden shadow-inner"
             />
+
+            {/* Loading SLS Overlay */}
+            {isLoadingSLS && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/50 backdrop-blur-sm">
+                    <div className="flex flex-col items-center gap-3 bg-white p-6 rounded-3xl shadow-xl border border-orange-100">
+                        <div className="relative">
+                            <div className="w-12 h-12 rounded-full border-4 border-orange-100 border-t-primary animate-spin" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="w-2 h-2 rounded-full bg-primary" />
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-center">
+                            <span className="font-bold text-gray-800">Memuat Peta</span>
+                            <span className="text-xs text-gray-500">Mengunduh batas wilayah SLS...</span>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Map Controls */}
             <MapControls
@@ -333,21 +353,15 @@ export default function Map() {
                 <SyncButton />
             </div>
 
-            {/* Edit Dialog */}
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl">
-                    <DialogHeader>
-                        <DialogTitle>Edit Data Usaha</DialogTitle>
-                    </DialogHeader>
-                    {editingBusiness && (
-                        <EditBusinessForm
-                            initialData={editingBusiness}
-                            onSubmit={handleSaveEdit}
-                            onCancel={() => setIsEditOpen(false)}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            {/* Edit Sheet (No Dialog Wrapper needed anymore) */}
+            {editingBusiness && (
+                <EditBusinessForm
+                    open={isEditOpen}
+                    onOpenChange={setIsEditOpen}
+                    initialData={editingBusiness}
+                    onSubmit={handleSaveEdit}
+                />
+            )}
 
             {/* Custom Styles */}
             <style jsx global>{`

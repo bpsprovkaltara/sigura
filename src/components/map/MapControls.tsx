@@ -20,7 +20,7 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { Layers, Plus, Minus, Navigation } from "lucide-react";
+import { Layers, Plus, Minus, Locate } from "lucide-react";
 
 /** Props untuk MapControls component */
 interface MapControlsProps {
@@ -51,11 +51,10 @@ export function MapControls({
                     size="sm"
                     variant={showSLSBoundaries ? "default" : "secondary"}
                     onClick={onToggleSLS}
-                    className={`shadow-lg rounded-full transition-all duration-300 ${
-                        showSLSBoundaries
-                            ? "bg-primary hover:bg-primary/90 text-white"
-                            : "bg-white text-primary border border-orange-100 hover:bg-orange-50"
-                    }`}
+                    className={`shadow-lg rounded-full transition-all duration-300 ${showSLSBoundaries
+                        ? "bg-primary hover:bg-primary/90 text-white"
+                        : "bg-white text-primary border border-orange-100 hover:bg-orange-50"
+                        }`}
                 >
                     <Layers className="h-4 w-4 mr-2" />
                     Batas SLS
@@ -89,7 +88,7 @@ export function MapControls({
                     className="h-12 w-12 md:h-10 md:w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 mt-2 border border-orange-100"
                     aria-label="Find my location"
                 >
-                    <Navigation className="h-6 w-6 md:h-5 md:w-5" />
+                    <Locate className="h-6 w-6 md:h-5 md:w-5" />
                 </Button>
             </div>
         </>

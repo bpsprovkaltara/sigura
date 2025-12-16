@@ -89,6 +89,8 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
+    console.log("📥 Received business data:", JSON.stringify(body, null, 2));
+
     const {
       name,
       commercialName,
@@ -113,11 +115,11 @@ export async function POST(req: NextRequest) {
       slsCode,
     } = body;
 
-    // validation for required fields
-    // ownerName, category, and kbli are now optional
-    if (!name || !address || !businessActivity || !status) {
+    // Validation for required fields (ownerName, category, kbli are optional)
+    if (!name || !address || !businessActivity) {
+      console.error("❌ Missing required fields:", { name, address, businessActivity });
       return NextResponse.json(
-        { error: "Data tidak lengkap" },
+        { error: "Data tidak lengkap: nama, alamat, dan kegiatan usaha wajib diisi" },
         { status: 400 }
       );
     }
@@ -164,32 +166,37 @@ export async function POST(req: NextRequest) {
     // Production mode - use database
     const { prisma } = await import("@/lib/prisma");
 
+    // Prepare data with proper type handling
+    const businessData = {
+      name,
+      commercialName: commercialName || "-",
+      ownerName: ownerName || "-",
+      address,
+      phone: phone || null,
+      whatsapp: whatsapp || null,
+      email: email || null,
+      website: website || null,
+      businessActivity,
+      products: products || "-",
+      nib: nib || null,
+      category: category || null,
+      kbli: kbli || null,
+      status: status || "ACTIVE",
+      yearEstablished: yearEstablished ? Number(yearEstablished) : null,
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+      accuracy: Number(accuracy) || 0,
+      photoBlob: photoBlob || null,
+      photoUrl: photoUrl || null,
+      slsCode: slsCode || null,
+      userId: session.user.id,
+      syncedAt: new Date(),
+    };
+
+    console.log("💾 Creating business with data:", JSON.stringify(businessData, null, 2));
+
     const business = await prisma.business.create({
-      data: {
-        name,
-        commercialName,
-        ownerName,
-        address,
-        phone,
-        whatsapp,
-        email,
-        website,
-        businessActivity,
-        products,
-        nib,
-        category,
-        kbli,
-        status,
-        yearEstablished: yearEstablished ? parseInt(yearEstablished as string) : null,
-        latitude: parseFloat(latitude),
-        longitude: parseFloat(longitude),
-        accuracy: parseFloat(accuracy) || 0,
-        photoBlob,
-        photoUrl,
-        slsCode,
-        userId: session.user.id,
-        syncedAt: new Date(),
-      },
+      data: businessData,
       include: {
         user: {
           select: {
@@ -201,11 +208,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    console.log("✅ Business created:", business.id);
     return NextResponse.json(business, { status: 201 });
   } catch (error) {
-    console.error("Error creating business:", error);
+    console.error("❌ Error creating business:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { error: "Terjadi kesalahan server" },
+      { error: "Terjadi kesalahan server", details: errorMessage },
       { status: 500 }
     );
   }
