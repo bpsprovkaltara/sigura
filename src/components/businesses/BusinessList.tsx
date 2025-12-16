@@ -1,5 +1,22 @@
 "use client";
 
+/**
+ * BusinessList Component
+ *
+ * Menampilkan daftar usaha dalam bentuk tabel dengan fitur:
+ * - Pencarian berdasarkan nama, pemilik, atau alamat
+ * - Edit data usaha melalui dialog
+ * - Hapus data usaha
+ *
+ * @component
+ * @example
+ * <BusinessList
+ *   data={businesses}
+ *   onDelete={handleDelete}
+ *   onUpdate={handleUpdate}
+ * />
+ */
+
 import { useState } from "react";
 import {
     Table,
@@ -23,14 +40,44 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Edit, Trash2, MoreHorizontal, Search, MapPin } from "lucide-react";
+import { Edit, Trash2, MoreHorizontal, Search } from "lucide-react";
 import { Business } from "@/lib/db";
-import { BusinessForm } from "./BusinessForm";
+import { EditBusinessForm } from "./EditBusinessForm";
 
+/** Props untuk BusinessList component */
 interface BusinessListProps {
+    /** Array data usaha yang akan ditampilkan */
     data: Business[];
+    /** Callback saat tombol hapus ditekan */
     onDelete: (id: number) => void;
-    onUpdate: (id: number, data: any) => Promise<void>;
+    /** Callback saat data usaha diupdate */
+    onUpdate: (id: number, data: Record<string, unknown>) => Promise<void>;
+}
+
+/**
+ * Menampilkan status usaha dengan badge berwarna
+ *
+ * @param status - Status usaha (ACTIVE/INACTIVE/CLOSED)
+ */
+function StatusBadge({ status }: { status: string | undefined }) {
+    const isActive = status === "ACTIVE";
+
+    return (
+        <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                isActive
+                    ? "bg-accent/20 text-primary-foreground border-accent"
+                    : "bg-red-50 text-red-600 border-red-100"
+            }`}
+        >
+            <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                    isActive ? "bg-primary" : "bg-red-500"
+                }`}
+            />
+            {isActive ? "Aktif" : "Tutup"}
+        </span>
+    );
 }
 
 export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
@@ -38,6 +85,10 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
     const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
 
+    /**
+     * Filter data berdasarkan search term
+     * Mencari di: nama usaha, nama pemilik, alamat
+     */
     const filteredData = data.filter(
         (item) =>
             item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -45,13 +96,19 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
             item.address.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
+    /**
+     * Handler untuk membuka dialog edit
+     */
     const handleEdit = (business: Business) => {
         setEditingBusiness(business);
         setIsEditOpen(true);
     };
 
-    const handleSaveEdit = async (formData: any) => {
-        if (editingBusiness && editingBusiness.id) {
+    /**
+     * Handler untuk menyimpan perubahan data usaha
+     */
+    const handleSaveEdit = async (formData: Record<string, unknown>) => {
+        if (editingBusiness?.id) {
             await onUpdate(editingBusiness.id, formData);
             setIsEditOpen(false);
             setEditingBusiness(null);
@@ -60,6 +117,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
 
     return (
         <div className="space-y-4">
+            {/* Search Input */}
             <div className="flex items-center gap-4">
                 <div className="relative flex-1 max-w-sm">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -72,6 +130,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                 </div>
             </div>
 
+            {/* Data Table */}
             <div className="rounded-2xl border border-slate-100 overflow-hidden shadow-sm bg-white">
                 <Table>
                     <TableHeader className="bg-slate-50">
@@ -96,7 +155,9 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                     <TableCell className="font-medium">
                                         <div className="flex flex-col">
                                             <span className="text-primary">{business.name}</span>
-                                            <span className="text-xs text-slate-400 font-normal">{business.kbli}</span>
+                                            <span className="text-xs text-slate-400 font-normal">
+                                                {business.kbli}
+                                            </span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-slate-600">{business.ownerName}</TableCell>
@@ -106,18 +167,16 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                         </span>
                                     </TableCell>
                                     <TableCell>
-                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${business.status === 'ACTIVE'
-                                            ? 'bg-accent/20 text-primary-foreground border-accent'
-                                            : 'bg-red-50 text-red-600 border-red-100'
-                                            }`}>
-                                            <span className={`w-1.5 h-1.5 rounded-full ${business.status === 'ACTIVE' ? 'bg-primary' : 'bg-red-500'}`}></span>
-                                            {business.status === 'ACTIVE' ? 'Aktif' : 'Tutup'}
-                                        </span>
+                                        <StatusBadge status={business.status} />
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-8 w-8 text-slate-400 hover:text-primary"
+                                                >
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
@@ -126,7 +185,6 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                                     <Edit className="mr-2 h-4 w-4" />
                                                     Edit Data
                                                 </DropdownMenuItem>
-                                                {/* TODO: View on Map feature could go here */}
                                                 <DropdownMenuItem
                                                     className="text-red-600 focus:text-red-600"
                                                     onClick={() => business.id && onDelete(business.id)}
@@ -144,13 +202,14 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                 </Table>
             </div>
 
+            {/* Edit Dialog */}
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
                 <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl">
                     <DialogHeader>
                         <DialogTitle>Edit Data Usaha</DialogTitle>
                     </DialogHeader>
                     {editingBusiness && (
-                        <BusinessForm
+                        <EditBusinessForm
                             initialData={editingBusiness}
                             onSubmit={handleSaveEdit}
                             onCancel={() => setIsEditOpen(false)}

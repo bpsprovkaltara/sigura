@@ -5,7 +5,7 @@ import Map from "@/components/map/Map";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { CameraCapture } from "@/components/camera/CameraCapture";
-import { BusinessForm } from "@/components/forms/BusinessForm";
+import { CreateBusinessForm } from "@/components/forms/CreateBusinessForm";
 
 export default function Home() {
     const [showCamera, setShowCamera] = useState(false);
@@ -57,7 +57,7 @@ export default function Home() {
             )}
 
             {showForm && capturedPhoto && (
-                <BusinessForm
+                <CreateBusinessForm
                     open={showForm}
                     onOpenChange={handleFormClose}
                     photoData={capturedPhoto}

@@ -1,5 +1,20 @@
 "use client";
 
+/**
+ * EditBusinessForm Component
+ *
+ * Form untuk mengedit data usaha yang sudah ada.
+ * Digunakan dalam popup/dialog saat user menekan tombol Edit pada marker peta.
+ *
+ * @component
+ * @example
+ * <EditBusinessForm
+ *   initialData={business}
+ *   onSubmit={handleSave}
+ *   onCancel={() => setIsOpen(false)}
+ * />
+ */
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -21,14 +36,21 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Business, Category, BusinessStatus } from "@/lib/db";
+import { Business } from "@/lib/db";
 import { useEffect } from "react";
 
-const formSchema = z.object({
+/**
+ * Schema validasi form edit usaha
+ * - name: Wajib, minimal 2 karakter
+ * - ownerName, category, kbli: Opsional
+ * - address: Wajib, minimal 5 karakter
+ * - status: Wajib (ACTIVE/INACTIVE/CLOSED)
+ */
+const editBusinessSchema = z.object({
     name: z.string().min(2, "Nama usaha minimal 2 karakter"),
-    ownerName: z.string().optional(), // Opsional
-    category: z.enum(["UMK", "UMB"] as const).optional(), // Opsional
-    kbli: z.string().optional(), // Opsional
+    ownerName: z.string().optional(),
+    category: z.enum(["UMK", "UMB"] as const).optional(),
+    kbli: z.string().optional(),
     address: z.string().min(5, "Alamat minimal 5 karakter"),
     status: z.enum(["ACTIVE", "INACTIVE", "CLOSED"] as const),
     latitude: z.number(),
@@ -36,27 +58,33 @@ const formSchema = z.object({
     photo: z.string().optional(),
 });
 
-type BusinessFormValues = z.infer<typeof formSchema>;
+/** Type inference dari schema validasi */
+type EditBusinessFormValues = z.infer<typeof editBusinessSchema>;
 
-interface BusinessFormProps {
+/** Props untuk EditBusinessForm component */
+interface EditBusinessFormProps {
+    /** Data usaha yang akan diedit */
     initialData?: Business;
-    onSubmit: (data: BusinessFormValues) => void;
+    /** Callback saat form disubmit */
+    onSubmit: (data: EditBusinessFormValues) => void;
+    /** Status loading untuk disable form */
     isLoading?: boolean;
+    /** Callback saat tombol Batal ditekan */
     onCancel?: () => void;
 }
 
-export function BusinessForm({
+export function EditBusinessForm({
     initialData,
     onSubmit,
     isLoading,
     onCancel,
-}: BusinessFormProps) {
-    const form = useForm<BusinessFormValues>({
-        resolver: zodResolver(formSchema),
+}: EditBusinessFormProps) {
+    const form = useForm<EditBusinessFormValues>({
+        resolver: zodResolver(editBusinessSchema),
         defaultValues: {
             name: "",
             ownerName: "",
-            category: undefined, // Optional
+            category: undefined,
             kbli: "",
             address: "",
             status: "ACTIVE",
@@ -67,13 +95,13 @@ export function BusinessForm({
         },
     });
 
-    // Reset form when initialData changes
+    // Reset form ketika initialData berubah
     useEffect(() => {
         if (initialData) {
             form.reset({
                 name: initialData.name,
                 ownerName: initialData.ownerName,
-                category: initialData.category || "UMK",
+                category: initialData.category || undefined,
                 kbli: initialData.kbli || "",
                 address: initialData.address,
                 status: initialData.status,
@@ -87,6 +115,7 @@ export function BusinessForm({
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                {/* Baris 1: Nama Usaha & Nama Pemilik */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
@@ -117,6 +146,7 @@ export function BusinessForm({
                     />
                 </div>
 
+                {/* Baris 2: Kategori & Status */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
@@ -164,6 +194,7 @@ export function BusinessForm({
                     />
                 </div>
 
+                {/* KBLI */}
                 <FormField
                     control={form.control}
                     name="kbli"
@@ -178,6 +209,7 @@ export function BusinessForm({
                     )}
                 />
 
+                {/* Alamat */}
                 <FormField
                     control={form.control}
                     name="address"
@@ -192,6 +224,7 @@ export function BusinessForm({
                     )}
                 />
 
+                {/* Koordinat (readonly, hanya untuk referensi) */}
                 <div className="grid grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
@@ -200,7 +233,12 @@ export function BusinessForm({
                             <FormItem>
                                 <FormLabel>Latitude</FormLabel>
                                 <FormControl>
-                                    <Input type="number" step="any" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} />
+                                    <Input
+                                        type="number"
+                                        step="any"
+                                        {...field}
+                                        onChange={e => field.onChange(parseFloat(e.target.value))}
+                                    />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -213,7 +251,12 @@ export function BusinessForm({
                             <FormItem>
                                 <FormLabel>Longitude</FormLabel>
                                 <FormControl>
-                                    <Input type="number" step="any" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} />
+                                    <Input
+                                        type="number"
+                                        step="any"
+                                        {...field}
+                                        onChange={e => field.onChange(parseFloat(e.target.value))}
+                                    />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -221,13 +264,18 @@ export function BusinessForm({
                     />
                 </div>
 
+                {/* Action Buttons */}
                 <div className="flex justify-end gap-3 pt-4">
                     {onCancel && (
                         <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
                             Batal
                         </Button>
                     )}
-                    <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground" disabled={isLoading}>
+                    <Button
+                        type="submit"
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                        disabled={isLoading}
+                    >
                         {isLoading ? "Menyimpan..." : "Simpan Perubahan"}
                     </Button>
                 </div>

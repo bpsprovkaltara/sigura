@@ -1,11 +1,44 @@
 "use client";
 
+/**
+ * CameraCapture Component
+ *
+ * Komponen untuk mengambil foto menggunakan kamera perangkat.
+ * Mendukung kompresi otomatis untuk mengoptimalkan ukuran file.
+ *
+ * Fitur:
+ * - Menggunakan kamera belakang (environment) sebagai default
+ * - Kompresi foto otomatis (max 800x600px, 60% quality JPEG)
+ * - Preview foto sebelum konfirmasi
+ * - Opsi untuk mengulang pengambilan foto
+ *
+ * @component
+ * @example
+ * <CameraCapture
+ *   onCapture={(imageData) => handlePhoto(imageData)}
+ *   onCancel={() => setShowCamera(false)}
+ * />
+ */
+
 import { useRef, useState, useEffect } from "react";
 import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+/** Konfigurasi kompresi foto */
+const PHOTO_CONFIG = {
+    /** Lebar maksimum foto terkompresi */
+    MAX_WIDTH: 800,
+    /** Tinggi maksimum foto terkompresi */
+    MAX_HEIGHT: 600,
+    /** Kualitas kompresi JPEG (0-1) */
+    JPEG_QUALITY: 0.6,
+};
+
+/** Props untuk CameraCapture component */
 interface CameraCaptureProps {
+    /** Callback saat foto berhasil diambil, menerima base64 string */
     onCapture: (imageData: string) => void;
+    /** Callback saat user membatalkan pengambilan foto */
     onCancel: () => void;
 }
 
@@ -16,7 +49,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
     const [capturedImage, setCapturedImage] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    // Effect to setup video when stream is available
+    // Setup video element ketika stream tersedia
     useEffect(() => {
         if (stream && videoRef.current) {
             videoRef.current.srcObject = stream;
@@ -24,39 +57,43 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
         }
     }, [stream]);
 
+    /**
+     * Memulai stream kamera
+     * Mencoba resolusi tinggi terlebih dahulu, fallback ke basic jika gagal
+     */
     const startCamera = async () => {
         setIsLoading(true);
         try {
             console.log("Requesting camera access...");
 
-            // Try with ideal constraints first
             let mediaStream: MediaStream;
             try {
+                // Coba dengan constraint resolusi tinggi
                 mediaStream = await navigator.mediaDevices.getUserMedia({
                     video: {
                         facingMode: "environment",
                         width: { ideal: 1920 },
-                        height: { ideal: 1080 }
+                        height: { ideal: 1080 },
                     },
                 });
                 console.log("Camera access granted with ideal resolution");
             } catch (idealError) {
                 console.warn("Ideal constraints failed, trying basic constraints:", idealError);
-                // Fallback to basic constraints
+                // Fallback ke constraint basic
                 mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: "environment" }
+                    video: { facingMode: "environment" },
                 });
                 console.log("Camera access granted with basic constraints");
             }
 
-            // Log stream info for debugging
+            // Log informasi stream untuk debugging
             const videoTrack = mediaStream.getVideoTracks()[0];
             const settings = videoTrack.getSettings();
             console.log("Camera settings:", {
                 width: settings.width,
                 height: settings.height,
                 facingMode: settings.facingMode,
-                deviceId: settings.deviceId
+                deviceId: settings.deviceId,
             });
 
             setStream(mediaStream);
@@ -65,30 +102,34 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
             console.error("Error accessing camera:", error);
             setIsLoading(false);
             const errorMessage = error instanceof Error ? error.message : "Unknown error";
-            alert(`Tidak dapat mengakses kamera: ${errorMessage}\n\nPastikan:\n1. Izin kamera telah diberikan\n2. Mengakses via HTTPS\n3. Kamera tidak digunakan aplikasi lain`);
+            alert(
+                `Tidak dapat mengakses kamera: ${errorMessage}\n\nPastikan:\n1. Izin kamera telah diberikan\n2. Mengakses via HTTPS\n3. Kamera tidak digunakan aplikasi lain`
+            );
         }
     };
 
+    /**
+     * Handler saat video metadata sudah loaded
+     */
     const handleVideoLoad = () => {
         console.log("Video metadata loaded, ready to display");
         if (videoRef.current) {
-            videoRef.current.play().catch(err => {
+            videoRef.current.play().catch((err) => {
                 console.error("Video play failed:", err);
             });
         }
     };
 
-    // Configuration for photo compression
-    const MAX_WIDTH = 800;   // Maximum width for compressed photo
-    const MAX_HEIGHT = 600;  // Maximum height for compressed photo
-    const JPEG_QUALITY = 0.6; // JPEG compression quality (0.6 = 60%)
-
+    /**
+     * Mengambil foto dari video stream
+     * Foto akan dikompresi sesuai konfigurasi PHOTO_CONFIG
+     */
     const capturePhoto = () => {
         if (videoRef.current && canvasRef.current) {
             const video = videoRef.current;
             const canvas = canvasRef.current;
 
-            // Check if video has valid dimensions
+            // Pastikan video sudah siap
             if (video.videoWidth === 0 || video.videoHeight === 0) {
                 console.error("Video not ready: dimensions are 0");
                 alert("Kamera belum siap. Tunggu sebentar dan coba lagi.");
@@ -98,41 +139,41 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
             console.log("Original video dimensions:", {
                 width: video.videoWidth,
                 height: video.videoHeight,
-                readyState: video.readyState
+                readyState: video.readyState,
             });
 
-            // Calculate new dimensions while maintaining aspect ratio
+            // Hitung dimensi baru dengan mempertahankan aspect ratio
             let targetWidth = video.videoWidth;
             let targetHeight = video.videoHeight;
 
-            if (targetWidth > MAX_WIDTH) {
-                targetHeight = Math.round(targetHeight * (MAX_WIDTH / targetWidth));
-                targetWidth = MAX_WIDTH;
+            if (targetWidth > PHOTO_CONFIG.MAX_WIDTH) {
+                targetHeight = Math.round(targetHeight * (PHOTO_CONFIG.MAX_WIDTH / targetWidth));
+                targetWidth = PHOTO_CONFIG.MAX_WIDTH;
             }
-            if (targetHeight > MAX_HEIGHT) {
-                targetWidth = Math.round(targetWidth * (MAX_HEIGHT / targetHeight));
-                targetHeight = MAX_HEIGHT;
+            if (targetHeight > PHOTO_CONFIG.MAX_HEIGHT) {
+                targetWidth = Math.round(targetWidth * (PHOTO_CONFIG.MAX_HEIGHT / targetHeight));
+                targetHeight = PHOTO_CONFIG.MAX_HEIGHT;
             }
 
             console.log("Compressed dimensions:", { targetWidth, targetHeight });
 
-            // Set canvas to target dimensions
+            // Set canvas ke dimensi target
             canvas.width = targetWidth;
             canvas.height = targetHeight;
 
             const ctx = canvas.getContext("2d");
             if (ctx) {
-                // Enable image smoothing for better quality when resizing
+                // Aktifkan image smoothing untuk kualitas lebih baik
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = "high";
 
-                // Draw resized image
+                // Gambar foto yang sudah di-resize
                 ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
 
-                // Convert to compressed JPEG
-                const imageData = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+                // Konversi ke JPEG terkompresi
+                const imageData = canvas.toDataURL("image/jpeg", PHOTO_CONFIG.JPEG_QUALITY);
 
-                // Calculate approximate file size
+                // Hitung perkiraan ukuran file
                 const base64Length = imageData.length - "data:image/jpeg;base64,".length;
                 const fileSizeKB = Math.round((base64Length * 0.75) / 1024);
                 console.log(`Photo captured - Size: ~${fileSizeKB}KB, Dimensions: ${targetWidth}x${targetHeight}`);
@@ -143,6 +184,9 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
         }
     };
 
+    /**
+     * Menghentikan stream kamera
+     */
     const stopCamera = () => {
         if (stream) {
             console.log("Stopping camera stream");
@@ -154,6 +198,9 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
         }
     };
 
+    /**
+     * Handler konfirmasi penggunaan foto
+     */
     const handleConfirm = () => {
         if (capturedImage) {
             onCapture(capturedImage);
@@ -161,11 +208,17 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
         }
     };
 
+    /**
+     * Handler untuk mengulang pengambilan foto
+     */
     const handleRetake = () => {
         setCapturedImage(null);
         startCamera();
     };
 
+    /**
+     * Handler untuk menutup kamera
+     */
     const handleClose = () => {
         stopCamera();
         onCancel();
@@ -174,6 +227,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
     return (
         <div className="fixed inset-0 z-50 bg-black">
             <div className="relative h-full w-full">
+                {/* Close Button */}
                 <Button
                     variant="ghost"
                     size="icon"
@@ -183,6 +237,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                     <X className="h-6 w-6" />
                 </Button>
 
+                {/* Initial State - Camera Button */}
                 {!stream && !capturedImage && (
                     <div className="flex h-full items-center justify-center">
                         <Button onClick={startCamera} size="lg" disabled={isLoading}>
@@ -192,6 +247,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                     </div>
                 )}
 
+                {/* Camera Stream */}
                 {stream && !capturedImage && (
                     <>
                         <video
@@ -201,7 +257,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                             muted
                             onLoadedMetadata={handleVideoLoad}
                             className="h-full w-full object-cover"
-                            style={{ backgroundColor: '#000' }}
+                            style={{ backgroundColor: "#000" }}
                         />
                         <div className="absolute bottom-8 left-0 right-0 flex justify-center">
                             <Button
@@ -215,6 +271,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                     </>
                 )}
 
+                {/* Preview Captured Image */}
                 {capturedImage && (
                     <>
                         <img
@@ -233,6 +290,7 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
                     </>
                 )}
 
+                {/* Hidden Canvas untuk kompresi */}
                 <canvas ref={canvasRef} className="hidden" />
             </div>
         </div>
