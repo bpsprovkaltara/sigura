@@ -10,6 +10,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BusinessForm } from "@/components/businesses/BusinessForm";
+import { SyncButton } from "@/components/sync/SyncButton";
 import { Layers, Plus, Minus, Navigation, Edit, Trash2, Briefcase, Calendar, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner"; // If installed, otherwise alert
 
@@ -315,25 +316,31 @@ export default function Map() {
 
     return (
         <div className="relative w-full h-full">
-            <div ref={mapContainer} className="absolute inset-0 w-full h-full rounded-3xl overflow-hidden shadow-inner" />
+            <div ref={mapContainer} className="absolute inset-0 w-full h-full overflow-hidden shadow-inner" />
 
-            {/* Custom Controls Group */}
-            <div className="absolute top-1/2 right-4 -translate-y-1/2 flex flex-col gap-2 z-10">
-                <Button size="icon" variant="secondary" onClick={handleZoomIn} className="h-10 w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 border border-orange-100">
-                    <Plus className="h-5 w-5" />
-                </Button>
-                <Button size="icon" variant="secondary" onClick={handleZoomOut} className="h-10 w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 border border-orange-100">
-                    <Minus className="h-5 w-5" />
-                </Button>
-                <Button size="icon" variant="secondary" onClick={handleLocate} className="h-10 w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 mt-2 border border-orange-100">
-                    <Navigation className="h-5 w-5" />
-                </Button>
-            </div>
-
+            {/* Top Left: Layers/Legend */}
             <div className="absolute top-4 left-4 z-10">
                 <Button size="sm" variant={showSLSBoundaries ? "default" : "secondary"} onClick={toggleSLSBoundaries} className={`shadow-lg rounded-full transition-all duration-300 ${showSLSBoundaries ? 'bg-primary hover:bg-primary/90 text-white' : 'bg-white text-primary border border-orange-100 hover:bg-orange-50'}`}>
                     <Layers className="h-4 w-4 mr-2" />
                     Batas SLS
+                </Button>
+            </div>
+
+            {/* Top Right: Sync Button */}
+            <div className="absolute top-4 right-4 z-10">
+                <SyncButton />
+            </div>
+
+            {/* Right Center: Zoom/Locate Controls */}
+            <div className="absolute top-1/2 right-4 -translate-y-1/2 flex flex-col gap-2 z-10">
+                <Button size="icon" variant="secondary" onClick={handleZoomIn} className="h-12 w-12 md:h-10 md:w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 border border-orange-100">
+                    <Plus className="h-6 w-6 md:h-5 md:w-5" />
+                </Button>
+                <Button size="icon" variant="secondary" onClick={handleZoomOut} className="h-12 w-12 md:h-10 md:w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 border border-orange-100">
+                    <Minus className="h-6 w-6 md:h-5 md:w-5" />
+                </Button>
+                <Button size="icon" variant="secondary" onClick={handleLocate} className="h-12 w-12 md:h-10 md:w-10 rounded-full shadow-md bg-white text-primary hover:bg-orange-50 mt-2 border border-orange-100">
+                    <Navigation className="h-6 w-6 md:h-5 md:w-5" />
                 </Button>
             </div>
 

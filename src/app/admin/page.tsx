@@ -15,8 +15,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Users, Building2, MapPin, Plus, Download } from "lucide-react";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
 
 interface Stats {
   totalUsers: number;
@@ -139,215 +137,205 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-slate-50 overflow-hidden">
-      <div className="flex flex-col flex-1 h-full w-full relative overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6 pb-24">
-          <div className="max-w-7xl mx-auto space-y-8">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <h1 className="text-3xl font-bold text-primary tracking-tight">Admin Dashboard</h1>
-                <p className="text-slate-500 mt-1">
-                  Kelola pengguna dan monitor data usaha
-                </p>
-              </div>
-              <Button onClick={() => loadStats()} variant="outline" size="sm" className="rounded-full border-orange-200 text-primary hover:bg-orange-50">
-                Refresh Data
-              </Button>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Total Pengguna</CardTitle>
-                  <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
-                    <Users className="h-4 w-4 text-primary" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-slate-800">{stats.totalUsers}</div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Total Usaha</CardTitle>
-                  <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
-                    <Building2 className="h-4 w-4 text-secondary" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-slate-800">{stats.totalBusinesses}</div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Usaha Aktif</CardTitle>
-                  <div className="h-8 w-8 rounded-full bg-green-50 flex items-center justify-center">
-                    <MapPin className="h-4 w-4 text-green-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-slate-800">{stats.activeBusinesses}</div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Belum Sync</CardTitle>
-                  <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
-                    <Download className="h-4 w-4 text-orange-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-slate-800">{stats.unsyncedBusinesses}</div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              <Card className="rounded-3xl shadow-sm border-slate-100">
-                <CardHeader>
-                  <CardTitle className="text-xl text-primary">Manajemen Pengguna</CardTitle>
-                  <CardDescription>
-                    Tambah dan kelola pengguna aplikasi
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button
-                    onClick={() => setShowAddUser(!showAddUser)}
-                    className="w-full bg-primary hover:bg-accent hover:text-primary-foreground rounded-full h-12 text-base font-medium transition-colors"
-                  >
-                    <Plus className="h-5 w-5 mr-2" />
-                    Tambah Pengguna Baru
-                  </Button>
-
-                  {showAddUser && (
-                    <form onSubmit={handleAddUser} className="mt-8 space-y-5 bg-slate-50/50 p-6 rounded-2xl border border-slate-100">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Nama Lengkap</Label>
-                        <Input
-                          id="name"
-                          value={newUser.name}
-                          onChange={(e) =>
-                            setNewUser({ ...newUser, name: e.target.value })
-                          }
-                          required
-                          className="bg-white border-slate-200 rounded-xl"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          value={newUser.email}
-                          onChange={(e) =>
-                            setNewUser({ ...newUser, email: e.target.value })
-                          }
-                          required
-                          className="bg-white border-slate-200 rounded-xl"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                          id="password"
-                          type="password"
-                          value={newUser.password}
-                          onChange={(e) =>
-                            setNewUser({ ...newUser, password: e.target.value })
-                          }
-                          required
-                          className="bg-white border-slate-200 rounded-xl"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="role">Role</Label>
-                        <Select
-                          value={newUser.role}
-                          onValueChange={(value) =>
-                            setNewUser({ ...newUser, role: value })
-                          }
-                        >
-                          <SelectTrigger className="bg-white border-slate-200 rounded-xl">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="ADMIN">Admin</SelectItem>
-                            <SelectItem value="SUPERVISOR">Supervisor</SelectItem>
-                            <SelectItem value="ENUMERATOR">Enumerator</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="phone">Telepon (Opsional)</Label>
-                        <Input
-                          id="phone"
-                          value={newUser.phone}
-                          onChange={(e) =>
-                            setNewUser({ ...newUser, phone: e.target.value })
-                          }
-                          className="bg-white border-slate-200 rounded-xl"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="nip">NIP (Opsional)</Label>
-                        <Input
-                          id="nip"
-                          value={newUser.nip}
-                          onChange={(e) =>
-                            setNewUser({ ...newUser, nip: e.target.value })
-                          }
-                          className="bg-white border-slate-200 rounded-xl"
-                        />
-                      </div>
-
-                      <div className="flex gap-3 pt-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setShowAddUser(false)}
-                          className="flex-1 rounded-full border-slate-200"
-                        >
-                          Batal
-                        </Button>
-                        <Button type="submit" disabled={isLoading} className="flex-1 rounded-full bg-primary hover:bg-primary/90">
-                          {isLoading ? "Menyimpan..." : "Simpan"}
-                        </Button>
-                      </div>
-                    </form>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-3xl shadow-sm border-slate-100 h-fit">
-                <CardHeader>
-                  <CardTitle className="text-xl text-primary">Export Data</CardTitle>
-                  <CardDescription>
-                    Download data usaha dalam format CSV
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button onClick={handleExportData} variant="outline" className="w-full h-12 rounded-full border-orange-200 text-primary hover:bg-orange-50">
-                    <Download className="h-4 w-4 mr-2" />
-                    Export ke CSV
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </main>
+    <div className="max-w-7xl mx-auto space-y-8 p-6 pb-24">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-primary tracking-tight">Admin Dashboard</h1>
+          <p className="text-slate-500 mt-1">
+            Kelola pengguna dan monitor data usaha
+          </p>
+        </div>
+        <Button onClick={() => loadStats()} variant="outline" size="sm" className="rounded-full border-orange-200 text-primary hover:bg-orange-50">
+          Refresh Data
+        </Button>
       </div>
 
-      <Sidebar />
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">Total Pengguna</CardTitle>
+            <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
+              <Users className="h-4 w-4 text-primary" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-800">{stats.totalUsers}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">Total Usaha</CardTitle>
+            <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
+              <Building2 className="h-4 w-4 text-secondary" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-800">{stats.totalBusinesses}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">Usaha Aktif</CardTitle>
+            <div className="h-8 w-8 rounded-full bg-green-50 flex items-center justify-center">
+              <MapPin className="h-4 w-4 text-green-600" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-800">{stats.activeBusinesses}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">Belum Sync</CardTitle>
+            <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center">
+              <Download className="h-4 w-4 text-orange-600" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-800">{stats.unsyncedBusinesses}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="rounded-3xl shadow-sm border-slate-100">
+          <CardHeader>
+            <CardTitle className="text-xl text-primary">Manajemen Pengguna</CardTitle>
+            <CardDescription>
+              Tambah dan kelola pengguna aplikasi
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              onClick={() => setShowAddUser(!showAddUser)}
+              className="w-full bg-primary hover:bg-accent hover:text-primary-foreground rounded-full h-12 text-base font-medium transition-colors"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Tambah Pengguna Baru
+            </Button>
+
+            {showAddUser && (
+              <form onSubmit={handleAddUser} className="mt-8 space-y-5 bg-slate-50/50 p-6 rounded-2xl border border-slate-100">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nama Lengkap</Label>
+                  <Input
+                    id="name"
+                    value={newUser.name}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, name: e.target.value })
+                    }
+                    required
+                    className="bg-white border-slate-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={newUser.email}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, email: e.target.value })
+                    }
+                    required
+                    className="bg-white border-slate-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={newUser.password}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, password: e.target.value })
+                    }
+                    required
+                    className="bg-white border-slate-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="role">Role</Label>
+                  <Select
+                    value={newUser.role}
+                    onValueChange={(value) =>
+                      setNewUser({ ...newUser, role: value })
+                    }
+                  >
+                    <SelectTrigger className="bg-white border-slate-200 rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ADMIN">Admin</SelectItem>
+                      <SelectItem value="SUPERVISOR">Supervisor</SelectItem>
+                      <SelectItem value="ENUMERATOR">Enumerator</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Telepon (Opsional)</Label>
+                  <Input
+                    id="phone"
+                    value={newUser.phone}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, phone: e.target.value })
+                    }
+                    className="bg-white border-slate-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="nip">NIP (Opsional)</Label>
+                  <Input
+                    id="nip"
+                    value={newUser.nip}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, nip: e.target.value })
+                    }
+                    className="bg-white border-slate-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowAddUser(false)}
+                    className="flex-1 rounded-full border-slate-200"
+                  >
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={isLoading} className="flex-1 rounded-full bg-primary hover:bg-primary/90">
+                    {isLoading ? "Menyimpan..." : "Simpan"}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-3xl shadow-sm border-slate-100 h-fit">
+          <CardHeader>
+            <CardTitle className="text-xl text-primary">Export Data</CardTitle>
+            <CardDescription>
+              Download data usaha dalam format CSV
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={handleExportData} variant="outline" className="w-full h-12 rounded-full border-orange-200 text-primary hover:bg-orange-50">
+              <Download className="h-4 w-4 mr-2" />
+              Export ke CSV
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

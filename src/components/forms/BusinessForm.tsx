@@ -232,7 +232,7 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="bottom" className="h-[95vh] sm:h-[90vh] flex flex-col rounded-t-3xl p-0 border-0 shadow-2xl gap-0">
+            <SheetContent side="bottom" className="h-[95dvh] sm:h-[90vh] flex flex-col rounded-t-3xl p-0 border-0 shadow-2xl gap-0">
                 {/* Header */}
                 <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-gray-100 px-6 py-4 flex items-center justify-between">
                     <div>
@@ -369,7 +369,7 @@ export function BusinessForm({ open, onOpenChange, photoData }: BusinessFormProp
                 </div>
 
                 {/* Submit Button - Fixed Footer */}
-                <div className="p-4 bg-white border-t border-gray-100 flex gap-3 z-30 flex-none shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
+                <div className="p-4 pb-8 md:pb-4 bg-white border-t border-gray-100 flex gap-3 z-30 flex-none shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] pb-safe">
                     <Button
                         type="button"
                         variant="outline"

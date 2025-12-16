@@ -45,8 +45,9 @@ interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
 
 export function Sidebar({ className }: SidebarProps) {
     const pathname = usePathname();
-    const [open, setOpen] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(true);
+
+    if (pathname === "/login") return null;
 
     const toggleCollapse = () => {
         setIsCollapsed(!isCollapsed);
@@ -55,22 +56,7 @@ export function Sidebar({ className }: SidebarProps) {
     return (
         <>
             {/* Mobile Trigger */}
-            <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="md:hidden fixed top-4 right-4 z-50 text-primary hover:text-primary/80"
-                    >
-                        <Menu className="h-6 w-6" />
-                    </Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="p-0 w-72 bg-sidebar border-l sm:border-l border-r-0">
-                    <SidebarContent pathname={pathname} setOpen={setOpen} />
-                </SheetContent>
-            </Sheet>
-
-            {/* Desktop Sidebar */}
+            {/* Desktop Sidebar ONLY - Mobile uses Bottom Nav */}
             <div
                 className={cn(
                     "hidden md:flex flex-col bg-sidebar text-sidebar-foreground border-l border-sidebar-border shadow-xl transition-all duration-300 relative",

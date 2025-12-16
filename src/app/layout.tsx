@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { MobileNav } from "@/components/layout/MobileNav";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -34,10 +36,15 @@ export default function RootLayout({
       </head>
       <body className={`${figtree.className} antialiased`}>
         <SessionProvider>
-          <div className="relative flex min-h-screen flex-col bg-slate-50">
-            <main className="flex-1">
-              {children}
-            </main>
+          <div className="flex h-screen w-full bg-slate-50 overflow-hidden">
+            <div className="flex flex-col flex-1 h-full w-full relative overflow-hidden">
+              <Header />
+              <main className="flex-1 relative w-full h-full overflow-hidden">
+                {children}
+              </main>
+            </div>
+            <Sidebar />
+            <MobileNav />
           </div>
           <Toaster />
         </SessionProvider>

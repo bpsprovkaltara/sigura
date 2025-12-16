@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession, signOut } from "next-auth/react";
+import { usePathname } from "next/navigation";
 import { Bell, Search, LogOut, User, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Header() {
   const { data: session } = useSession();
+  const pathname = usePathname();
+
+  if (pathname === "/login") return null;
 
   const getInitials = (name: string) => {
     return name
@@ -35,7 +39,7 @@ export function Header() {
   const userRole = session?.user?.role || "";
 
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-white/80 px-6 backdrop-blur-md">
+    <header className="hidden md:flex sticky top-0 z-30 h-20 items-center gap-4 border-b bg-white/80 px-6 backdrop-blur-md">
       {/* Search / Title Area */}
       <div className="flex flex-1 items-center gap-4">
         <h1 className="text-xl font-bold tracking-tight text-primary hidden md:block">
