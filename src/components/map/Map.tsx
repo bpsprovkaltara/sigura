@@ -168,8 +168,8 @@ export default function Map() {
 
         setIsDeleting(true);
         try {
-            // If synced, delete from server first
-            if (businessToDelete.serverId) {
+            // If synced and has serverId, delete from server first
+            if (businessToDelete.isSynced && businessToDelete.serverId) {
                 const response = await fetch(`/api/businesses/${businessToDelete.serverId}`, {
                     method: "DELETE",
                 });
@@ -178,6 +178,13 @@ export default function Map() {
                     const error = await response.json();
                     throw new Error(error.error || "Gagal menghapus dari server");
                 }
+            } else if (businessToDelete.isSynced && !businessToDelete.serverId) {
+                // Warn about old synced data without serverId
+                console.warn(
+                    "⚠️ Business is synced but has no serverId. " +
+                    "Run 'npm run fix:serverids' to populate server IDs for old synced data. " +
+                    "Deleting from local storage only."
+                );
             }
 
             // Delete from local IndexedDB
@@ -204,8 +211,8 @@ export default function Map() {
     const handleSaveEdit = useCallback(async (data: Record<string, unknown>) => {
         if (editingBusiness?.id) {
             try {
-                // If synced, update on server first
-                if (editingBusiness.serverId) {
+                // If synced and has serverId, update on server first
+                if (editingBusiness.isSynced && editingBusiness.serverId) {
                     const response = await fetch(`/api/businesses/${editingBusiness.serverId}`, {
                         method: "PATCH",
                         headers: {
@@ -218,6 +225,13 @@ export default function Map() {
                         const error = await response.json();
                         throw new Error(error.error || "Gagal memperbarui di server");
                     }
+                } else if (editingBusiness.isSynced && !editingBusiness.serverId) {
+                    // Warn about old synced data without serverId
+                    console.warn(
+                        "⚠️ Business is synced but has no serverId. " +
+                        "Run 'npm run fix:serverids' to populate server IDs for old synced data. " +
+                        "Updating local storage only."
+                    );
                 }
 
                 // Update in local IndexedDB

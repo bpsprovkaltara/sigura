@@ -96,11 +96,28 @@ export function SyncButton() {
 
             const result = await response.json();
 
-            // Update flag isSynced di IndexedDB
+            console.log("🔄 SYNC RESPONSE:", {
+                synced: result.synced,
+                errors: result.errors,
+                syncedBusinesses: result.syncedBusinesses,
+            });
+
+            // Update flag isSynced dan serverId di IndexedDB
             for (const syncedBusiness of result.syncedBusinesses) {
+                console.log(`📝 Updating local ID ${syncedBusiness.localId} with serverId: ${syncedBusiness.serverId}`);
+
                 await db.businesses.update(syncedBusiness.localId, {
+                    serverId: syncedBusiness.serverId, // Store server ID for future updates/deletes
                     isSynced: true,
                     syncedAt: new Date(),
+                });
+
+                // Verify the update
+                const updated = await db.businesses.get(syncedBusiness.localId);
+                console.log(`✅ Verified update:`, {
+                    localId: syncedBusiness.localId,
+                    serverId: updated?.serverId,
+                    isSynced: updated?.isSynced,
                 });
             }
 

@@ -55,6 +55,10 @@ RUN npm install -g tsx prisma@5.22.0 && \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json
 
+# Create uploads directory with correct permissions
+RUN mkdir -p /app/public/uploads/photos && \
+    chown -R nextjs:nodejs /app/public/uploads
+
 
 # Copy built application
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

@@ -206,18 +206,23 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
 
             const savedBusiness = await response.json();
             console.log("✅ Business saved to database:", savedBusiness);
+            console.log("   Server ID (CUID):", savedBusiness.id);
 
-            // Step 4: Simpan ke IndexedDB dengan flag synced
+            // Step 4: Simpan ke IndexedDB dengan flag synced dan serverId
             const localBusiness = {
                 ...businessData,
+                serverId: savedBusiness.id, // ✅ Simpan server ID dari response
                 photo: photoUrl ? "" : photoData,
                 photoUrl: photoUrl,
                 createdAt: new Date(),
                 isSynced: true,
+                syncedAt: new Date(),
             };
 
+            console.log("💾 Saving to IndexedDB with serverId:", localBusiness.serverId);
             const id = await db.businesses.add(localBusiness);
             addBusiness({ ...localBusiness, id: Number(id) });
+            console.log("✅ Saved to IndexedDB with local ID:", id);
 
             form.reset();
             onOpenChange(false);

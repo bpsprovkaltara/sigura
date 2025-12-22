@@ -16,9 +16,12 @@
     "test:sls": "tsx scripts/test-sls-detection.ts",
     "test:sync": "tsx scripts/test-sync.ts",
     "test:crud": "tsx scripts/test-crud.ts",
+    "test:delete-e2e": "tsx scripts/test-delete-e2e.ts",
+    "test:delete-api": "tsx scripts/test-delete-api.ts",
     "simulate:sync": "tsx scripts/simulate-sync.ts",
     "create:admin": "tsx scripts/create-admin.ts",
-    "create:offline-data": "tsx scripts/create-offline-data.ts"
+    "create:offline-data": "tsx scripts/create-offline-data.ts",
+    "fix:serverids": "tsx scripts/fix-synced-serverids.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -50,6 +50,8 @@ services:
     volumes:
       # Mount data folder for SLS imports (optional)
       - ./data:/app/data:ro
+      # ✅ Mount uploads folder untuk persistent photo storage
+      - uploads_data:/app/public/uploads
   # Nginx (optional - for SSL/reverse proxy)
   # Uncomment if you want to use Nginx for SSL termination
   # nginx:
@@ -69,6 +71,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  uploads_data:
     driver: local
 
 networks:
