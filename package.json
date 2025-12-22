@@ -15,6 +15,7 @@
     "test:db": "tsx scripts/test-db.ts",
     "test:sls": "tsx scripts/test-sls-detection.ts",
     "test:sync": "tsx scripts/test-sync.ts",
+    "test:crud": "tsx scripts/test-crud.ts",
     "simulate:sync": "tsx scripts/simulate-sync.ts",
     "create:admin": "tsx scripts/create-admin.ts",
     "create:offline-data": "tsx scripts/create-offline-data.ts"
@@ -22,6 +23,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@prisma/client": "^5.22.0",
+    "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",

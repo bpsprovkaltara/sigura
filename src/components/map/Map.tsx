@@ -28,6 +28,9 @@ import { EditBusinessForm } from "@/components/businesses/EditBusinessForm";
 import { SyncButton } from "@/components/sync/SyncButton";
 import { BusinessPopup } from "./BusinessPopup";
 import { MapControls } from "./MapControls";
+import { DeleteConfirmDialog } from "@/components/ui/DeleteConfirmDialog";
+import { toast } from "sonner";
+import { Trash2 } from "lucide-react";
 
 /** Konfigurasi default peta */
 const MAP_CONFIG = {
@@ -101,6 +104,9 @@ export default function Map() {
     const [isLoadingSLS, setIsLoadingSLS] = useState(false);
     const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [businessToDelete, setBusinessToDelete] = useState<Business | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Load data usaha dari IndexedDB (reactive)
     const businesses = useLiveQuery(() => db.businesses.toArray(), []);
@@ -147,22 +153,86 @@ export default function Map() {
     }, []);
 
     /**
-     * Handler untuk hapus usaha
+     * Handler untuk hapus usaha - membuka dialog konfirmasi
      */
-    const handleDelete = useCallback(async (id: number) => {
-        if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
-            await db.businesses.delete(id);
-        }
+    const handleDelete = useCallback((business: Business) => {
+        setBusinessToDelete(business);
+        setDeleteDialogOpen(true);
     }, []);
+
+    /**
+     * Handler untuk konfirmasi penghapusan usaha
+     */
+    const handleConfirmDelete = useCallback(async () => {
+        if (!businessToDelete?.id) return;
+
+        setIsDeleting(true);
+        try {
+            // If synced, delete from server first
+            if (businessToDelete.serverId) {
+                const response = await fetch(`/api/businesses/${businessToDelete.serverId}`, {
+                    method: "DELETE",
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || "Gagal menghapus dari server");
+                }
+            }
+
+            // Delete from local IndexedDB
+            await db.businesses.delete(businessToDelete.id);
+            toast.success("Data Berhasil Dihapus", {
+                description: "Data usaha telah dihapus dari penyimpanan.",
+                icon: <Trash2 className="w-5 h-5 text-red-500" />,
+            });
+            setDeleteDialogOpen(false);
+            setBusinessToDelete(null);
+        } catch (error) {
+            console.error("Delete failed:", error);
+            toast.error("Gagal Menghapus", {
+                description: error instanceof Error ? error.message : "Terjadi kesalahan saat menghapus data."
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+    }, [businessToDelete]);
 
     /**
      * Handler untuk save edit usaha
      */
     const handleSaveEdit = useCallback(async (data: Record<string, unknown>) => {
         if (editingBusiness?.id) {
-            await db.businesses.update(editingBusiness.id, data);
-            setIsEditOpen(false);
-            setEditingBusiness(null);
+            try {
+                // If synced, update on server first
+                if (editingBusiness.serverId) {
+                    const response = await fetch(`/api/businesses/${editingBusiness.serverId}`, {
+                        method: "PATCH",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify(data),
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.error || "Gagal memperbarui di server");
+                    }
+                }
+
+                // Update in local IndexedDB
+                await db.businesses.update(editingBusiness.id, data);
+                toast.success("Perubahan Disimpan", {
+                    description: "Data usaha berhasil diperbarui.",
+                });
+                setIsEditOpen(false);
+                setEditingBusiness(null);
+            } catch (error) {
+                console.error("Update failed:", error);
+                toast.error("Gagal Menyimpan", {
+                    description: error instanceof Error ? error.message : "Terjadi kesalahan saat menyimpan perubahan."
+                });
+            }
         }
     }, [editingBusiness]);
 
@@ -287,7 +357,7 @@ export default function Map() {
                 <BusinessPopup
                     business={business}
                     onEdit={() => handleEdit(business)}
-                    onDelete={() => business.id && handleDelete(business.id)}
+                    onDelete={() => handleDelete(business)}
                 />
             );
 
@@ -360,6 +430,18 @@ export default function Map() {
                     onOpenChange={setIsEditOpen}
                     initialData={editingBusiness}
                     onSubmit={handleSaveEdit}
+                />
+            )}
+
+            {/* Delete Confirmation Dialog */}
+            {businessToDelete && (
+                <DeleteConfirmDialog
+                    open={deleteDialogOpen}
+                    onOpenChange={setDeleteDialogOpen}
+                    businessName={businessToDelete.name}
+                    businessActivity={businessToDelete.businessActivity}
+                    onConfirm={handleConfirmDelete}
+                    isLoading={isDeleting}
                 />
             )}
 

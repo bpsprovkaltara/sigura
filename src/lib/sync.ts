@@ -97,9 +97,13 @@ async function syncBusiness(business: Business): Promise<boolean> {
             return false;
         }
 
-        // Update local record
+        // Get the created business from response (contains server ID)
+        const createdBusiness = await response.json();
+
+        // Update local record with server ID
         if (business.id) {
             await db.businesses.update(business.id, {
+                serverId: createdBusiness.id, // Store server ID for future updates/deletes
                 photoUrl: photoUrl,
                 photo: "", // Clear the blob to save space
                 isSynced: true,
@@ -107,7 +111,7 @@ async function syncBusiness(business: Business): Promise<boolean> {
             });
         }
 
-        console.log(`✅ Synced business: ${business.name}`);
+        console.log(`✅ Synced business: ${business.name} (serverId: ${createdBusiness.id})`);
         return true;
     } catch (error) {
         console.error(`❌ Error syncing business: ${business.name}`, error);

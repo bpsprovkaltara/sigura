@@ -40,7 +40,19 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Edit, Trash2, MoreHorizontal, Search } from "lucide-react";
+import { toast } from "sonner";
 import { Business } from "@/lib/db";
 import { EditBusinessForm } from "./EditBusinessForm";
 
@@ -65,8 +77,8 @@ function StatusBadge({ status }: { status: string | undefined }) {
     return (
         <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${isActive
-                    ? "bg-accent/20 text-primary-foreground border-accent"
-                    : "bg-red-50 text-red-600 border-red-100"
+                ? "bg-accent/20 text-primary-foreground border-accent"
+                : "bg-red-50 text-red-600 border-red-100"
                 }`}
         >
             <span
@@ -130,10 +142,19 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
      */
     const handleSaveEdit = async (formData: Record<string, unknown>) => {
         if (editingBusiness?.id) {
-            await onUpdate(editingBusiness.id, formData);
-            // Sheet closes automatically via internal logic or we can force close
-            setIsEditOpen(false);
-            setEditingBusiness(null);
+            try {
+                await onUpdate(editingBusiness.id, formData);
+                toast.success("Perubahan Disimpan", {
+                    description: "Data usaha berhasil diperbarui.",
+                });
+                setIsEditOpen(false);
+                setEditingBusiness(null);
+            } catch (error) {
+                console.error("Update failed:", error);
+                toast.error("Gagal Menyimpan", {
+                    description: "Terjadi kesalahan saat menyimpan perubahan."
+                });
+            }
         }
     };
 
@@ -164,7 +185,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                             <TableHead className="font-semibold text-slate-600">Pemilik</TableHead>
                             <TableHead className="font-semibold text-slate-600">Kategori</TableHead>
                             <TableHead className="font-semibold text-slate-600">Status</TableHead>
-                            {/* <TableHead className="text-right font-semibold text-slate-600">Aksi</TableHead> */}
+                            <TableHead className="text-right font-semibold text-slate-600">Aksi</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -196,7 +217,75 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                         </span>
                                     </TableCell>
                                     <TableCell>
-                                        <StatusBadge status={business.status} />
+                                        <div className="flex items-center justify-end gap-2">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleEdit(business);
+                                                }}
+                                                className="h-8 w-8 text-slate-500 hover:text-primary hover:bg-orange-50"
+                                            >
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent className="rounded-2xl border-l-4 border-l-red-500 bg-white">
+                                                    <AlertDialogHeader>
+                                                        <div className="flex items-center gap-3 mb-2">
+                                                            <div className="p-2 bg-red-100 rounded-full">
+                                                                <Trash2 className="w-6 h-6 text-red-600" />
+                                                            </div>
+                                                            <AlertDialogTitle className="text-xl text-red-600">Hapus Data Usaha?</AlertDialogTitle>
+                                                        </div>
+                                                        <AlertDialogDescription className="text-slate-600 text-base">
+                                                            Anda akan menghapus data usaha <strong>{business.name}</strong> secara permanen.
+                                                            <br />
+                                                            <span className="text-sm text-red-500 mt-2 block bg-red-50 p-2 rounded-lg border border-red-100">
+                                                                ⚠️ Tindakan ini tidak dapat dibatalkan!
+                                                            </span>
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter className="mt-4 gap-2">
+                                                        <AlertDialogCancel className="rounded-full h-11 border-slate-200 hover:bg-slate-50 flex-1">
+                                                            Batal
+                                                        </AlertDialogCancel>
+                                                        <AlertDialogAction
+                                                            onClick={async (e: React.MouseEvent) => {
+                                                                try {
+                                                                    if (business.id) {
+                                                                        await onDelete(business.id);
+                                                                        toast.success("Data Berhasil Dihapus", {
+                                                                            description: "Data usaha telah dihapus dari penyimpanan.",
+                                                                            icon: <Trash2 className="w-5 h-5 text-red-500" />,
+                                                                        });
+                                                                    }
+                                                                } catch (error) {
+                                                                    console.error("Delete failed:", error);
+                                                                    toast.error("Gagal Menghapus", {
+                                                                        description: "Terjadi kesalahan saat menghapus data."
+                                                                    });
+                                                                }
+                                                            }}
+                                                            className="bg-red-600 hover:bg-red-700 rounded-full h-11 flex-1 font-bold shadow-lg shadow-red-200"
+                                                        >
+                                                            Ya, Hapus
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))

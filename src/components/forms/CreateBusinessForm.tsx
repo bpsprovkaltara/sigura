@@ -48,6 +48,7 @@ import { db } from "@/lib/db";
 import { useMapStore } from "@/store/useMapStore";
 import { useSLSDetection } from "@/hooks/useSLSDetection";
 import { MapPin, CheckCircle2, Loader2, AlertCircle, Save, X } from "lucide-react";
+import { toast } from "sonner";
 
 /**
  * Schema validasi form pembuatan usaha baru
@@ -146,7 +147,9 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
      */
     const onSubmit = async (values: CreateBusinessFormValues) => {
         if (!currentLocation) {
-            alert("Lokasi tidak tersedia");
+            toast.error("Lokasi Tidak Tersedia", {
+                description: "Pastikan GPS aktif dan izin lokasi diberikan.",
+            });
             return;
         }
 
@@ -218,7 +221,11 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
 
             form.reset();
             onOpenChange(false);
-            alert("✅ Data berhasil disimpan ke database!");
+            toast.success("Data Berhasil Disimpan", {
+                description: "Data usaha baru telah berhasil ditambahkan.",
+                duration: 4000,
+                icon: <CheckCircle2 className="w-5 h-5 text-green-500" />,
+            });
 
         } catch (error) {
             console.error("Error saving business:", error);
@@ -243,10 +250,19 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
 
                 form.reset();
                 onOpenChange(false);
-                alert("⚠️ Tersimpan secara lokal. Data akan disinkronkan saat online.");
+                toast.warning("Tersimpan Secara Lokal", {
+                    description: "Data tersimpan di perangkat dan akan disinkronkan saat online.",
+                    duration: 5000,
+                    action: {
+                        label: "Info",
+                        onClick: () => console.log("Offline storage info clicked"),
+                    }
+                });
             } catch (localError) {
                 console.error("Error saving to IndexedDB:", localError);
-                alert("❌ Gagal menyimpan data");
+                toast.error("Gagal Menyimpan Data", {
+                    description: "Terjadi kesalahan saat menyimpan data ke penyimpanan lokal.",
+                });
             }
         }
     };

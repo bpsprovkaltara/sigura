@@ -148,9 +148,13 @@ export function EditBusinessForm({
         }
     }, [initialData, form]);
 
-    const handleSubmit = (values: EditBusinessFormValues) => {
-        onSubmit(values);
-        onOpenChange(false);
+    const handleSubmit = async (values: EditBusinessFormValues) => {
+        try {
+            await onSubmit(values);
+            onOpenChange(false);
+        } catch (error) {
+            console.error("Error submitting edit form:", error);
+        }
     };
 
     return (

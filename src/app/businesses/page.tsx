@@ -2,18 +2,52 @@
 
 import { BusinessList } from "@/components/businesses/BusinessList";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, Business } from "@/lib/db";
-import Link from "next/link";
+import { db } from "@/lib/db";
 
 export default function BusinessesPage() {
     const businesses = useLiveQuery(() => db.businesses.toArray().then(items => items.reverse()), []);
+
     const handleDelete = async (id: number) => {
-        if (confirm("Apakah Anda yakin ingin menghapus data usaha ini?")) {
-            await db.businesses.delete(id);
+        // Get the business to check if it's synced
+        const business = await db.businesses.get(id);
+
+        if (business?.serverId) {
+            // If synced, delete from server first
+            const response = await fetch(`/api/businesses/${business.serverId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Gagal menghapus dari server");
+            }
         }
+
+        // Delete from local IndexedDB
+        await db.businesses.delete(id);
     };
 
-    const handleUpdate = async (id: number, data: any) => {
+    const handleUpdate = async (id: number, data: Record<string, unknown>) => {
+        // Get the business to check if it's synced
+        const business = await db.businesses.get(id);
+
+        if (business?.serverId) {
+            // If synced, update on server first
+            const response = await fetch(`/api/businesses/${business.serverId}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Gagal memperbarui di server");
+            }
+        }
+
+        // Update in local IndexedDB
         await db.businesses.update(id, data);
     };
 

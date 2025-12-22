@@ -5,6 +5,7 @@ export type BusinessStatus = "ACTIVE" | "INACTIVE" | "CLOSED";
 
 export interface Business {
     id?: number;
+    serverId?: string; // PostgreSQL ID after sync (cuid)
     name: string;
     commercialName?: string;
     ownerName?: string;
@@ -38,6 +39,10 @@ export class AppDatabase extends Dexie {
         super("SiguraDB");
         this.version(1).stores({
             businesses: "++id, name, category, status, isSynced, createdAt",
+        });
+        // Version 2: Add serverId field for tracking synced records
+        this.version(2).stores({
+            businesses: "++id, serverId, name, category, status, isSynced, createdAt",
         });
     }
 }
