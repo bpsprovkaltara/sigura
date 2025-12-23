@@ -15,6 +15,7 @@ help:
 	@echo "  make db-shell      - Open PostgreSQL shell"
 	@echo "  make import-sls    - Import SLS boundaries"
 	@echo "  make create-admin  - Create admin user"
+	@echo "  make studio        - Start Prisma Studio (port 5555)"
 	@echo "  make clean         - Remove containers and volumes"
 	@echo ""
 
@@ -77,10 +78,14 @@ db-generate:
 	@echo "🔧 Generating Prisma client..."
 	docker-compose exec app npx prisma@5.22.0 generate
 
-# Open Prisma Studio
-db-studio:
-	@echo "🎨 Opening Prisma Studio..."
-	docker-compose exec app npx prisma@5.22.0 studio
+# Open Prisma Studio (accessible at http://localhost:5555)
+studio:
+	@echo "🎨 Starting Prisma Studio..."
+	@echo "Access at: http://localhost:5555"
+	docker-compose exec app sh scripts/run-studio.sh
+
+# Alias for backwards compatibility
+db-studio: studio
 
 # Clean up everything (WARNING: removes volumes)
 clean:

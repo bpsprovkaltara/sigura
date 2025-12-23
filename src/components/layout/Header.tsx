@@ -31,7 +31,9 @@ export function Header() {
   };
 
   const handleSignOut = async () => {
-    await signOut({ callbackUrl: "/login" });
+    // Use absolute URL for proper redirect in deployment
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    await signOut({ callbackUrl: `${baseUrl}/login` });
   };
 
   const userName = session?.user?.name || "Guest";

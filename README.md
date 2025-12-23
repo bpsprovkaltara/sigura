@@ -33,9 +33,12 @@ make import-sls
 make create-admin
 ```
 
-**Access:** http://localhost:3000
+**Access:**
+- App: http://localhost:3000
+- Prisma Studio: http://localhost:5555 (run `make studio` or `docker compose exec app sh scripts/run-studio.sh`)
 
 **Admin Login:**
+
 - Email: `admin@sigura.local`
 - Password: `admin123`
 
@@ -46,6 +49,7 @@ make create-admin
 ### Option 2: Local Development
 
 **Prerequisites:**
+
 - Node.js 18+ (atau Bun)
 - PostgreSQL 14+
 - mkcert (untuk HTTPS development)

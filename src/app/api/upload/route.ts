@@ -51,8 +51,12 @@ export async function POST(req: NextRequest) {
         // Write file to disk
         await writeFile(filepath, buffer);
 
-        // Return the public URL
-        const photoUrl = `/uploads/photos/${filename}`;
+        // Get base URL from environment or request headers
+        const baseUrl = process.env.NEXTAUTH_URL ||
+                       `${req.headers.get('x-forwarded-proto') || 'https'}://${req.headers.get('host')}`;
+
+        // Return the absolute public URL
+        const photoUrl = `${baseUrl}/uploads/photos/${filename}`;
 
         console.log(`✅ Photo uploaded: ${photoUrl} (${Math.round(buffer.length / 1024)}KB)`);
 

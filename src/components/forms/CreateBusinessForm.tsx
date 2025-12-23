@@ -19,6 +19,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Form,
@@ -108,6 +109,7 @@ interface CreateBusinessFormProps {
 
 export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusinessFormProps) {
     const { currentLocation, currentAccuracy, addBusiness } = useMapStore();
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Auto-detect SLS berdasarkan lokasi saat ini
     const { slsInfo, loading: slsLoading } = useSLSDetection(
@@ -152,6 +154,12 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
             });
             return;
         }
+
+        if (isSubmitting) {
+            return; // Prevent double submission
+        }
+
+        setIsSubmitting(true);
 
         try {
             // Step 1: Upload foto ke server
@@ -269,6 +277,8 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
                     description: "Terjadi kesalahan saat menyimpan data ke penyimpanan lokal.",
                 });
             }
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -471,6 +481,7 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
                         variant="outline"
                         className="flex-1 h-12 rounded-full border-gray-300 text-gray-700 hover:bg-gray-50 font-medium"
                         onClick={() => onOpenChange(false)}
+                        disabled={isSubmitting}
                     >
                         Batal
                     </Button>
@@ -478,9 +489,19 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
                         type="submit"
                         form="business-form"
                         className="flex-1 h-12 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 font-bold flex items-center gap-2 justify-center"
+                        disabled={isSubmitting}
                     >
-                        <Save className="w-5 h-5" />
-                        Simpan Data
+                        {isSubmitting ? (
+                            <>
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                                Menyimpan...
+                            </>
+                        ) : (
+                            <>
+                                <Save className="w-5 h-5" />
+                                Simpan Data
+                            </>
+                        )}
                     </Button>
                 </div>
             </SheetContent>
