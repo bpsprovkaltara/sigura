@@ -23,6 +23,7 @@
 import { useRef, useState, useEffect } from "react";
 import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 /** Konfigurasi kompresi foto */
 const PHOTO_CONFIG = {
@@ -102,9 +103,9 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
             console.error("Error accessing camera:", error);
             setIsLoading(false);
             const errorMessage = error instanceof Error ? error.message : "Unknown error";
-            alert(
-                `Tidak dapat mengakses kamera: ${errorMessage}\n\nPastikan:\n1. Izin kamera telah diberikan\n2. Mengakses via HTTPS\n3. Kamera tidak digunakan aplikasi lain`
-            );
+            toast.error("Tidak Dapat Mengakses Kamera", {
+                description: `${errorMessage}\n\nPastikan izin kamera telah diberikan, mengakses via HTTPS, dan kamera tidak digunakan aplikasi lain.`
+            });
         }
     };
 
@@ -132,7 +133,9 @@ export function CameraCapture({ onCapture, onCancel }: CameraCaptureProps) {
             // Pastikan video sudah siap
             if (video.videoWidth === 0 || video.videoHeight === 0) {
                 console.error("Video not ready: dimensions are 0");
-                alert("Kamera belum siap. Tunggu sebentar dan coba lagi.");
+                toast.warning("Kamera Belum Siap", {
+                    description: "Tunggu sebentar dan coba lagi."
+                });
                 return;
             }
 

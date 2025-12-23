@@ -101,7 +101,7 @@ export default function Map() {
 
     // Local state
     const [showSLSBoundaries, setShowSLSBoundaries] = useState(true);
-    const [isLoadingSLS, setIsLoadingSLS] = useState(false);
+    const [isLoadingSLS, setIsLoadingSLS] = useState(true); // Start loading from component mount
     const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -116,7 +116,7 @@ export default function Map() {
      */
     const loadSLSBoundaries = useCallback(async () => {
         try {
-            setIsLoadingSLS(true);
+            // Loading already started on mount, just fetch data
             const response = await fetch("/api/sls-boundaries");
             if (!response.ok) return;
 
@@ -126,6 +126,7 @@ export default function Map() {
         } catch (error) {
             console.error("Error loading SLS boundaries:", error);
         } finally {
+            // Stop loading after SLS boundaries are loaded
             setIsLoadingSLS(false);
         }
     }, []);

@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Users, Building2, MapPin, Plus, Download } from "lucide-react";
+import { toast } from "sonner";
 
 interface Stats {
   totalUsers: number;
@@ -92,7 +93,9 @@ export default function AdminPage() {
       });
 
       if (response.ok) {
-        alert("User berhasil ditambahkan");
+        toast.success("User Berhasil Ditambahkan", {
+          description: "User baru telah ditambahkan ke sistem."
+        });
         setShowAddUser(false);
         setNewUser({
           name: "",
@@ -105,11 +108,15 @@ export default function AdminPage() {
         loadStats();
       } else {
         const error = await response.json();
-        alert(error.error || "Gagal menambahkan user");
+        toast.error("Gagal Menambahkan User", {
+          description: error.error || "Terjadi kesalahan saat menambahkan user."
+        });
       }
     } catch (error) {
       console.error("Error adding user:", error);
-      alert("Terjadi kesalahan");
+      toast.error("Terjadi Kesalahan", {
+        description: "Gagal menambahkan user. Silakan coba lagi."
+      });
     } finally {
       setIsLoading(false);
     }
@@ -128,7 +135,9 @@ export default function AdminPage() {
       }
     } catch (error) {
       console.error("Error exporting data:", error);
-      alert("Gagal export data");
+      toast.error("Gagal Export Data", {
+        description: "Terjadi kesalahan saat mengekspor data."
+      });
     }
   };
 

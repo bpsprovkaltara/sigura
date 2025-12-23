@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Cloud, CloudOff, Loader2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 
 /** Status sinkronisasi */
 type SyncStatus = "idle" | "success" | "error";
@@ -37,7 +38,9 @@ export function SyncButton() {
     const handleSync = async () => {
         // Validasi session
         if (!session) {
-            alert("Anda harus login untuk sinkronisasi");
+            toast.warning("Login Diperlukan", {
+                description: "Anda harus login untuk melakukan sinkronisasi."
+            });
             return;
         }
 
@@ -52,7 +55,9 @@ export function SyncButton() {
 
             // Jika tidak ada data untuk di-sync
             if (unsyncedBusinesses.length === 0) {
-                alert("Tidak ada data untuk disinkronkan");
+                toast.info("Tidak Ada Data", {
+                    description: "Semua data sudah tersinkronisasi."
+                });
                 setIsSyncing(false);
                 return;
             }
@@ -122,15 +127,15 @@ export function SyncButton() {
             }
 
             setSyncStatus("success");
-            alert(
-                `Berhasil sinkronisasi ${result.synced} data${
-                    result.errors > 0 ? `, ${result.errors} error` : ""
-                }`
-            );
+            toast.success("Sinkronisasi Berhasil", {
+                description: `${result.synced} data berhasil disinkronkan${result.errors > 0 ? `, ${result.errors} gagal` : ""}.`
+            });
         } catch (error) {
             console.error("Sync error:", error);
             setSyncStatus("error");
-            alert("Gagal sinkronisasi. Periksa koneksi internet Anda.");
+            toast.error("Sinkronisasi Gagal", {
+                description: "Periksa koneksi internet Anda dan coba lagi."
+            });
         } finally {
             setIsSyncing(false);
         }
@@ -155,9 +160,8 @@ export function SyncButton() {
             variant="ghost"
             onClick={handleSync}
             disabled={isSyncing}
-            className={`shadow-lg bg-white/90 backdrop-blur text-primary border border-orange-100 hover:bg-accent hover:text-primary-foreground transition-all duration-300 rounded-full px-4 ${
-                syncStatus === "success" ? "ring-2 ring-accent" : ""
-            }`}
+            className={`shadow-lg bg-white/90 backdrop-blur text-primary border border-orange-100 hover:bg-accent hover:text-primary-foreground transition-all duration-300 rounded-full px-4 ${syncStatus === "success" ? "ring-2 ring-accent" : ""
+                }`}
         >
             {renderIcon()}
             {isSyncing ? "Syncing..." : "Sync Data"}
