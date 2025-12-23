@@ -130,4 +130,10 @@
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
+
+  /* FAB button position above mobile nav + browser safe area */
+  .bottom-safe-fab {
+    /* MobileNav height (~72px) + extra spacing (24px) + safe area */
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }

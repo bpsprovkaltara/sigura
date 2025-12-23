@@ -3,7 +3,7 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MapPin, Eye, EyeOff } from "lucide-react";
+import { MapPin, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -29,95 +29,129 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        setError(result.error);
+        setError("Email atau password salah");
       } else {
         router.push("/");
         router.refresh();
       }
     } catch (error) {
-      setError("Terjadi kesalahan. Silakan coba lagi.");
+      setError("Terjadi kesalahan sistem. Silakan coba lagi.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="antialiased bg-body text-body font-body h-screen flex flex-col">
-      <section className="relative pb-64 md:pb-32 pt-32 sm:pt-52 overflow-hidden flex-1 flex flex-col justify-center">
-        <img className="absolute bottom-0 left-0 w-48 lg:w-64 xl:w-auto" src="/quantam-assets/sign-in/image-place1.png" alt="" />
-        <img className="absolute top-0 left-0 ml-24 md:ml-64 w-40 sm:w-48 lg:w-64 xl:w-auto" src="/quantam-assets/sign-in/image-place2.png" alt="" />
-        <img className="hidden sm:block absolute top-0 right-0 mt-20 w-48 lg:w-64 xl:w-auto" src="/quantam-assets/sign-in/image-place3.png" alt="" />
-        <img className="hidden md:block absolute bottom-0 right-0 mr-12 xl:mr-20 w-44 lg:w-64 xl:w-auto" src="/quantam-assets/sign-in/image-place4.png" alt="" />
+    <div className="min-h-screen w-full bg-[#f8f9fa] flex items-center justify-center p-4 relative overflow-hidden font-sans">
+      {/* Decorative Background Elements - Adjusted for responsiveness */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <img
+          className="absolute -bottom-10 -left-10 w-40 md:w-56 lg:w-72 opacity-80"
+          src="/quantam-assets/sign-in/image-place1.png"
+          alt=""
+        />
+        <img
+          className="absolute -top-10 -left-10 w-32 md:w-48 lg:w-64 opacity-80"
+          src="/quantam-assets/sign-in/image-place2.png"
+          alt=""
+        />
+        <img
+          className="absolute top-0 right-0 w-40 md:w-64 lg:w-80 hidden sm:block opacity-80"
+          src="/quantam-assets/sign-in/image-place3.png"
+          alt=""
+        />
+        <img
+          className="absolute bottom-0 right-0 w-36 md:w-56 lg:w-72 hidden md:block opacity-80"
+          src="/quantam-assets/sign-in/image-place4.png"
+          alt=""
+        />
+      </div>
 
-        <div className="container mx-auto px-4 relative">
-          <div className="max-w-sm mx-auto bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-white/50">
-            <div className="text-center mb-10">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
-                <MapPin className="w-8 h-8" />
-              </div>
-              <h3 className="text-4xl text-primary font-medium mb-2">Login</h3>
-              <p className="text-gray-600">Sensus Ekonomi 2026</p>
+      {/* Main Card Container */}
+      <div className="w-full max-w-md relative z-10">
+        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 p-6 sm:p-8 md:p-10">
+
+          {/* Header Section */}
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary mb-4 shadow-inner">
+              <MapPin className="w-8 h-8 drop-shadow-sm" />
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-1 tracking-tight">SIGURA</h1>
+            <p className="text-gray-600 text-sm sm:text-base font-semibold mb-2">Sistem Geotagging Usaha Kaltara</p>
+            <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
+              Sensus Ekonomi 2026
+            </div>
+          </div>
+
+          {/* Login Form */}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="email" className="pl-1 text-sm font-semibold text-gray-700">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="rounded-xl h-12 px-4 border-gray-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                placeholder="nama@email.com"
+                required
+              />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="pl-4 text-sm font-medium text-gray-700">Email</Label>
+            <div className="space-y-2">
+              <Label htmlFor="password" className="pl-1 text-sm font-semibold text-gray-700">Password</Label>
+              <div className="relative">
                 <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="rounded-full h-12 px-4 border-gray-100 bg-white focus:ring-2 focus:ring-lime-500 shadow-sm"
-                  placeholder="nama@email.com"
+                  id="password"
+                  type={passwordVisible ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="rounded-xl h-12 px-4 pr-12 border-gray-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                  placeholder="••••••••"
                   required
                 />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setPasswordVisible(!passwordVisible)}
+                  className="absolute top-1 right-1 h-10 w-10 text-gray-400 hover:text-gray-600 hover:bg-transparent"
+                >
+                  {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </Button>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password" className="pl-4 text-sm font-medium text-gray-700">Password</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={passwordVisible ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="rounded-full h-12 px-4 pr-12 border-gray-100 bg-white focus:ring-2 focus:ring-lime-500 shadow-sm"
-                    placeholder="••••••••"
-                    required
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setPasswordVisible(!passwordVisible)}
-                    className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 hover:bg-transparent"
-                  >
-                    {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </Button>
-                </div>
+            {error && (
+              <div className="rounded-xl bg-red-50 p-4 text-sm text-red-600 flex items-start gap-3 border border-red-100 animate-in fade-in slide-in-from-top-2">
+                <div className="h-2 w-2 mt-1.5 rounded-full bg-red-500 shrink-0" />
+                <p>{error}</p>
               </div>
+            )}
 
-              {error && (
-                <div className="mb-6 rounded-lg bg-red-50 p-3 text-sm text-red-600 flex items-center gap-2 border border-red-100">
-                  <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                  {error}
-                </div>
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-12 text-base font-semibold text-white shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 rounded-xl transition-all duration-200 hover:scale-[1.01] active:scale-[0.98]"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Memproses...
+                </>
+              ) : (
+                "Masuk Aplikasi"
               )}
-
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full h-12 text-lg font-medium text-white hover:text-white bg-primary hover:bg-primary/90 rounded-full transition duration-200"
-              >
-                {isLoading ? "Memproses..." : "Masuk Aplikasi"}
-              </Button>
-            </form>
-          </div>
+            </Button>
+          </form>
         </div>
-      </section>
 
-      <div className="py-8 text-center text-sm text-gray-500">
-        &copy; 2026 Badan Pusat Statistik Provinsi Kalimantan Utara
+        {/* Footer */}
+        <div className="mt-8 text-center">
+          <p className="text-xs text-gray-400 font-medium">
+            &copy; 2026 Badan Pusat Statistik<br className="sm:hidden" /> Provinsi Kalimantan Utara
+          </p>
+        </div>
       </div>
     </div>
   );
