@@ -1,0 +1,98 @@
+name: Deploy to WSL2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # Allow manual trigger
+
+env:
+  COMPOSE_PROJECT_NAME: sigura
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create .env file
+        run: |
+          cat > .env.production << 'EOF'
+          DATABASE_URL=postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+          NEXTAUTH_URL=${{ secrets.NEXTAUTH_URL }}
+          NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
+          DEMO_MODE=false
+          NODE_ENV=production
+          EOF
+
+      - name: Stop existing containers
+        run: |
+          docker compose down || true
+
+      - name: Build and start containers
+        run: |
+          docker compose build --no-cache
+          docker compose up -d
+
+      - name: Wait for database to be ready
+        run: |
+          echo "Waiting for database..."
+          sleep 10
+          docker compose exec -T db pg_isready -U sigura || exit 1
+          echo "Database is ready!"
+
+      - name: Run database migrations
+        run: |
+          docker compose exec -T app npx prisma db push --accept-data-loss
+
+      - name: Check if SLS data exists
+        id: check_sls
+        run: |
+          COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -t -c "SELECT COUNT(*) FROM \"SlsBoundary\";" 2>/dev/null | tr -d ' ' || echo "0")
+          echo "SLS count: $COUNT"
+          if [ "$COUNT" -lt "100" ]; then
+            echo "needs_import=true" >> $GITHUB_OUTPUT
+          else
+            echo "needs_import=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Import SLS data (if needed)
+        if: steps.check_sls.outputs.needs_import == 'true'
+        run: |
+          echo "Importing SLS boundaries..."
+          docker compose exec -T app npm run import:sls || true
+
+      - name: Check if admin exists
+        id: check_admin
+        run: |
+          COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -t -c "SELECT COUNT(*) FROM \"User\" WHERE role='ADMIN';" 2>/dev/null | tr -d ' ' || echo "0")
+          echo "Admin count: $COUNT"
+          if [ "$COUNT" -eq "0" ]; then
+            echo "needs_admin=true" >> $GITHUB_OUTPUT
+          else
+            echo "needs_admin=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create admin user (if needed)
+        if: steps.check_admin.outputs.needs_admin == 'true'
+        run: |
+          echo "Creating admin user..."
+          docker compose exec -T app npm run create:admin || true
+
+      - name: Verify deployment
+        run: |
+          echo "Verifying deployment..."
+          sleep 5
+          curl -f http://localhost:3000 || exit 1
+          echo ""
+          echo "=========================================="
+          echo "✅ Deployment successful!"
+          echo "=========================================="
+          echo "App URL: ${{ secrets.NEXTAUTH_URL }}"
+          echo "Prisma Studio: Run 'make studio' to access"
+          echo "=========================================="
+
+      - name: Cleanup old images
+        run: |
+          docker image prune -f || true
