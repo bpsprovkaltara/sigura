@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
     LayoutDashboard,
     Map as MapIcon,
     Building2,
-    User,
+    Users,
     LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,21 +19,31 @@ const navItems = [
         title: "Map",
         href: "/map",
         icon: MapIcon,
+        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"], // All roles
     },
     {
         title: "Data",
         href: "/businesses",
         icon: Building2,
+        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"], // All roles
+    },
+    {
+        title: "Users",
+        href: "/users",
+        icon: Users,
+        roles: ["ADMIN"], // ADMIN only
     },
     {
         title: "Dashboard",
         href: "/admin",
         icon: LayoutDashboard,
+        roles: ["ADMIN"], // ADMIN only
     },
 ];
 
 export function MobileNav() {
     const pathname = usePathname();
+    const { data: session } = useSession();
 
     if (pathname === "/login") return null;
 
@@ -42,12 +53,18 @@ export function MobileNav() {
         await signOut({ callbackUrl: `${baseUrl}/login` });
     };
 
+    // Filter navigation items based on user role
+    const userRole = session?.user?.role;
+    const filteredNavItems = navItems.filter(item =>
+        !userRole || item.roles.includes(userRole)
+    );
+
     return (
         <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe">
             {/* Glassmorphism Container */}
             <div className="bg-white/90 backdrop-blur-lg border-t border-gray-200 px-6 py-1 pb-4 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)]">
                 <div className="flex items-center justify-between max-w-md mx-auto">
-                    {navItems.map((item) => {
+                    {filteredNavItems.map((item) => {
                         // Check active state
                         const isActive = pathname === item.href || (item.href === "/map" && pathname === "/");
 

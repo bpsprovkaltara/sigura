@@ -17,22 +17,22 @@ export default function BusinessesPage() {
     const [isLoadingServer, setIsLoadingServer] = useState(true);
 
     // Fetch server data
-    useEffect(() => {
-        const fetchServerBusinesses = async () => {
-            try {
-                setIsLoadingServer(true);
-                const response = await fetch("/api/businesses");
-                if (response.ok) {
-                    const data = await response.json();
-                    setServerBusinesses(data);
-                }
-            } catch (error) {
-                console.error("Error fetching server businesses:", error);
-            } finally {
-                setIsLoadingServer(false);
+    const fetchServerBusinesses = async () => {
+        try {
+            setIsLoadingServer(true);
+            const response = await fetch("/api/businesses");
+            if (response.ok) {
+                const data = await response.json();
+                setServerBusinesses(data);
             }
-        };
+        } catch (error) {
+            console.error("Error fetching server businesses:", error);
+        } finally {
+            setIsLoadingServer(false);
+        }
+    };
 
+    useEffect(() => {
         fetchServerBusinesses();
     }, []);
 
@@ -109,61 +109,71 @@ export default function BusinessesPage() {
         setMergedBusinesses(merged);
     }, [localBusinesses, serverBusinesses]);
 
-    const handleDelete = async (id: number) => {
-        // Get the business to check if it's synced
-        const business = await db.businesses.get(id);
-
+    const handleDelete = async (business: BusinessWithSyncStatus) => {
         console.log("🗑️  DELETE OPERATION START");
-        console.log("   Business ID (local):", id);
-        console.log("   Business data:", {
-            name: business?.name,
-            isSynced: business?.isSynced,
-            serverId: business?.serverId,
-            syncedAt: business?.syncedAt,
+        console.log("   Business:", {
+            localId: business.id,
+            serverId: business.serverId,
+            name: business.name,
+            syncStatus: business.syncStatus,
         });
 
-        if (business?.isSynced && business.serverId) {
-            console.log("   ✅ Business is synced with serverId:", business.serverId);
-            console.log("   🔄 Calling DELETE API...");
-
-            // If synced and has serverId, delete from server first
+        // Server-only business (database status)
+        if (business.syncStatus === "database" && business.serverId) {
+            console.log("   🌐 Server-only business, deleting from server...");
             const response = await fetch(`/api/businesses/${business.serverId}`, {
                 method: "DELETE",
             });
-
-            console.log("   📡 API Response status:", response.status);
 
             if (!response.ok) {
                 const error = await response.json();
                 console.error("   ❌ API DELETE failed:", error);
                 throw new Error(error.error || "Gagal menghapus dari server");
             }
-
             console.log("   ✅ Deleted from server successfully");
-        } else if (business?.isSynced && !business.serverId) {
-            // Warn about old synced data without serverId
-            console.warn(
-                "⚠️ Business is synced but has no serverId. " +
-                "Run 'npm run fix:serverids' to populate server IDs for old synced data. " +
-                "Deleting from local storage only."
-            );
-        } else {
-            console.log("   ℹ️  Business not synced or no serverId, deleting locally only");
+            console.log("🗑️  DELETE OPERATION COMPLETE\n");
+            return;
+        }
+
+        // Local or synced business
+        if (!business.id) {
+            console.error("   ❌ No local ID found");
+            throw new Error("Business ID tidak ditemukan");
+        }
+
+        // If synced with server, delete from server first
+        if (business.isSynced && business.serverId) {
+            console.log("   ✅ Synced business, deleting from server first...");
+            const response = await fetch(`/api/businesses/${business.serverId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                console.error("   ❌ API DELETE failed:", error);
+                throw new Error(error.error || "Gagal menghapus dari server");
+            }
+            console.log("   ✅ Deleted from server successfully");
         }
 
         // Delete from local IndexedDB
         console.log("   🔄 Deleting from IndexedDB...");
-        await db.businesses.delete(id);
+        await db.businesses.delete(business.id);
         console.log("   ✅ Deleted from IndexedDB");
         console.log("🗑️  DELETE OPERATION COMPLETE\n");
     };
 
-    const handleUpdate = async (id: number, data: Record<string, unknown>) => {
-        // Get the business to check if it's synced
-        const business = await db.businesses.get(id);
+    const handleUpdate = async (business: BusinessWithSyncStatus, data: Record<string, unknown>) => {
+        console.log("✏️  UPDATE OPERATION START");
+        console.log("   Business:", {
+            localId: business.id,
+            serverId: business.serverId,
+            syncStatus: business.syncStatus,
+        });
 
-        if (business?.isSynced && business.serverId) {
-            // If synced and has serverId, update on server first
+        // Server-only business (database status)
+        if (business.syncStatus === "database" && business.serverId) {
+            console.log("   🌐 Server-only business, updating on server...");
             const response = await fetch(`/api/businesses/${business.serverId}`, {
                 method: "PATCH",
                 headers: {
@@ -176,17 +186,39 @@ export default function BusinessesPage() {
                 const error = await response.json();
                 throw new Error(error.error || "Gagal memperbarui di server");
             }
-        } else if (business?.isSynced && !business.serverId) {
-            // Warn about old synced data without serverId
-            console.warn(
-                "⚠️ Business is synced but has no serverId. " +
-                "Run 'npm run fix:serverids' to populate server IDs for old synced data. " +
-                "Updating local storage only."
-            );
+            console.log("   ✅ Updated on server successfully");
+            console.log("✏️  UPDATE OPERATION COMPLETE\n");
+            return;
+        }
+
+        // Local or synced business
+        if (!business.id) {
+            throw new Error("Business ID tidak ditemukan");
+        }
+
+        // If synced with server, update on server first
+        if (business.isSynced && business.serverId) {
+            console.log("   ✅ Synced business, updating on server first...");
+            const response = await fetch(`/api/businesses/${business.serverId}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Gagal memperbarui di server");
+            }
+            console.log("   ✅ Updated on server successfully");
         }
 
         // Update in local IndexedDB
-        await db.businesses.update(id, data);
+        console.log("   🔄 Updating in IndexedDB...");
+        await db.businesses.update(business.id, data);
+        console.log("   ✅ Updated in IndexedDB");
+        console.log("✏️  UPDATE OPERATION COMPLETE\n");
     };
 
     const isLoading = !localBusinesses || isLoadingServer;
@@ -209,6 +241,7 @@ export default function BusinessesPage() {
                     data={mergedBusinesses}
                     onDelete={handleDelete}
                     onUpdate={handleUpdate}
+                    onDeleteSuccess={fetchServerBusinesses}
                 />
             )}
         </div>

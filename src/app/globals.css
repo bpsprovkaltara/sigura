@@ -133,7 +133,8 @@
 
   /* FAB button position above mobile nav + browser safe area */
   .bottom-safe-fab {
-    /* MobileNav height (~72px) + extra spacing (24px) + safe area */
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    /* MobileNav height (~70px) + safe spacing (30px) + extra buffer (20px) */
+    /* Total: 120px base + safe-area-inset */
+    bottom: calc(120px + env(safe-area-inset-bottom, 20px));
   }
 }

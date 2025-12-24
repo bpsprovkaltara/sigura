@@ -45,7 +45,7 @@ export function Header() {
       {/* Search / Title Area */}
       <div className="flex flex-1 items-center gap-4">
         <h1 className="text-xl font-bold tracking-tight text-primary hidden md:block">
-          Dashboard
+          SIGURA
         </h1>
         <div className="relative w-full max-w-sm hidden md:block">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

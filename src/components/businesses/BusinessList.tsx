@@ -62,9 +62,11 @@ interface BusinessListProps {
     /** Array data usaha yang akan ditampilkan */
     data: BusinessWithSyncStatus[];
     /** Callback saat tombol hapus ditekan */
-    onDelete: (id: number) => void;
+    onDelete: (business: BusinessWithSyncStatus) => void;
     /** Callback saat data usaha diupdate */
-    onUpdate: (id: number, data: Record<string, unknown>) => Promise<void>;
+    onUpdate: (business: BusinessWithSyncStatus, data: Record<string, unknown>) => Promise<void>;
+    /** Callback after successful deletion for refreshing data */
+    onDeleteSuccess?: () => void;
 }
 
 /**
@@ -124,9 +126,9 @@ function SyncStatusBadge({ status }: { status: "synced" | "local" | "database" }
     );
 }
 
-export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
+export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: BusinessListProps) {
     const [searchTerm, setSearchTerm] = useState("");
-    const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
+    const [editingBusiness, setEditingBusiness] = useState<BusinessWithSyncStatus | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
 
     /**
@@ -166,7 +168,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
     /**
      * Handler to open edit sheet
      */
-    const handleEdit = (business: Business) => {
+    const handleEdit = (business: BusinessWithSyncStatus) => {
         setEditingBusiness(business);
         setIsEditOpen(true);
     };
@@ -175,9 +177,9 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
      * Handler to save changes
      */
     const handleSaveEdit = async (formData: Record<string, unknown>) => {
-        if (editingBusiness?.id) {
+        if (editingBusiness) {
             try {
-                await onUpdate(editingBusiness.id, formData);
+                await onUpdate(editingBusiness, formData);
                 toast.success("Perubahan Disimpan", {
                     description: "Data usaha berhasil diperbarui.",
                 });
@@ -224,7 +226,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                     </TableHeader>
                     <TableBody>
                         {paginatedData.length === 0 ? (
-                            <TableRow>
+                            <TableRow key="empty-row">
                                 <TableCell colSpan={5} className="h-24 text-center text-slate-500">
                                     Tidak ada data usaha ditemukan.
                                 </TableCell>
@@ -232,7 +234,7 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                         ) : (
                             paginatedData.map((business) => (
                                 <TableRow
-                                    key={business.id}
+                                    key={business.id ?? `server-${business.serverId}`}
                                     className="hover:bg-slate-50/50 transition-colors cursor-pointer"
                                     onClick={() => handleEdit(business)}
                                 >
@@ -268,17 +270,19 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                             </Button>
 
                                             <AlertDialog>
-                                                <AlertDialogTrigger asChild>
+                                                <AlertDialogTrigger asChild onClick={(e) => e.stopPropagation()}>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        onClick={(e) => e.stopPropagation()}
                                                         className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </Button>
                                                 </AlertDialogTrigger>
-                                                <AlertDialogContent className="rounded-2xl border-l-4 border-l-red-500 bg-white">
+                                                <AlertDialogContent
+                                                    className="rounded-2xl border-l-4 border-l-red-500 bg-white"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
                                                     <AlertDialogHeader>
                                                         <div className="flex items-center gap-3 mb-2">
                                                             <div className="p-2 bg-red-100 rounded-full">
@@ -300,14 +304,21 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                                         </AlertDialogCancel>
                                                         <AlertDialogAction
                                                             onClick={async (e: React.MouseEvent) => {
+                                                                e.stopPropagation();
                                                                 try {
-                                                                    if (business.id) {
-                                                                        await onDelete(business.id);
-                                                                        toast.success("Data Berhasil Dihapus", {
-                                                                            description: "Data usaha telah dihapus dari penyimpanan.",
-                                                                            icon: <Trash2 className="w-5 h-5 text-red-500" />,
-                                                                        });
+                                                                    await onDelete(business);
+                                                                    // Close edit form if it's open for this business
+                                                                    if (editingBusiness?.id === business.id ||
+                                                                        editingBusiness?.serverId === business.serverId) {
+                                                                        setIsEditOpen(false);
+                                                                        setEditingBusiness(null);
                                                                     }
+                                                                    toast.success("Data Berhasil Dihapus", {
+                                                                        description: "Data usaha telah dihapus dari penyimpanan.",
+                                                                        icon: <Trash2 className="w-5 h-5 text-red-500" />,
+                                                                    });
+                                                                    // Trigger refresh
+                                                                    onDeleteSuccess?.();
                                                                 } catch (error) {
                                                                     console.error("Delete failed:", error);
                                                                     toast.error("Gagal Menghapus", {
