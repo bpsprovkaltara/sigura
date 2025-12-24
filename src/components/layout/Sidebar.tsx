@@ -73,9 +73,9 @@ export function Sidebar({ className }: SidebarProps) {
                     onClick={toggleCollapse}
                     variant="ghost"
                     size="icon"
-                    className="absolute -left-3 top-6 z-50 h-6 w-6 rounded-full bg-accent border border-primary text-primary-foreground shadow-md hover:bg-accent/90"
+                    className="absolute -left-3 top-6 z-40 h-6 w-6 rounded-full bg-accent border border-primary text-primary-foreground shadow-md hover:bg-accent/90"
                 >
-                    {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                    {isCollapsed ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </Button>
 
                 <SidebarContent pathname={pathname} isCollapsed={isCollapsed} userRole={userRole} />
