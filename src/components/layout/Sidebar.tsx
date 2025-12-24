@@ -7,47 +7,52 @@ import {
     LayoutDashboard,
     Map as MapIcon,
     LogOut,
-    Settings,
-    Menu,
     ChevronLeft,
     ChevronRight,
     Building2,
+    Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 
 const sidebarItems = [
-    {
-        title: "Dashboard",
-        href: "/admin",
-        icon: LayoutDashboard,
-    },
     {
         title: "Map",
         href: "/map",
         icon: MapIcon,
+        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"],
     },
     {
         title: "Data Usaha",
         href: "/businesses",
-        icon: Building2, // Need to import Building2
+        icon: Building2,
+        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"],
     },
-    // {
-    //     title: "Settings",
-    //     href: "/settings",
-    //     icon: Settings,
-    // },
+    {
+        title: "Users",
+        href: "/users",
+        icon: Users,
+        roles: ["ADMIN"],
+    },
+    {
+        title: "Dashboard",
+        href: "/admin",
+        icon: LayoutDashboard,
+        roles: ["ADMIN"],
+    },
 ];
 
 interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
 
 export function Sidebar({ className }: SidebarProps) {
     const pathname = usePathname();
+    const { data: session } = useSession();
     const [isCollapsed, setIsCollapsed] = useState(true);
 
     if (pathname === "/login") return null;
+
+    const userRole = session?.user?.role;
 
     const toggleCollapse = () => {
         setIsCollapsed(!isCollapsed);
@@ -73,7 +78,7 @@ export function Sidebar({ className }: SidebarProps) {
                     {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
                 </Button>
 
-                <SidebarContent pathname={pathname} isCollapsed={isCollapsed} />
+                <SidebarContent pathname={pathname} isCollapsed={isCollapsed} userRole={userRole} />
             </div>
         </>
     );
@@ -83,16 +88,23 @@ function SidebarContent({
     pathname,
     setOpen,
     isCollapsed = false,
+    userRole,
 }: {
     pathname: string;
     setOpen?: (open: boolean) => void;
     isCollapsed?: boolean;
+    userRole?: string;
 }) {
     const handleSignOut = async () => {
         // Use absolute URL for proper redirect in deployment
         const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
         await signOut({ callbackUrl: `${baseUrl}/login` });
     };
+
+    // Filter navigation items based on user role
+    const filteredItems = sidebarItems.filter(item =>
+        !userRole || item.roles.includes(userRole)
+    );
 
     return (
         <div className="flex flex-col h-full">
@@ -110,7 +122,7 @@ function SidebarContent({
 
             {/* Navigation */}
             <div className="flex-1 px-3 py-6 space-y-2 overflow-y-auto">
-                {sidebarItems.map((item) => {
+                {filteredItems.map((item) => {
                     const isActive = pathname === item.href;
                     return (
                         <Link
