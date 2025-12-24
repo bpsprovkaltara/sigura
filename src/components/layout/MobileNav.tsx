@@ -16,7 +16,7 @@ import { signOut } from "next-auth/react";
 const navItems = [
     {
         title: "Map",
-        href: "/",
+        href: "/map",
         icon: MapIcon,
     },
     {
@@ -48,8 +48,7 @@ export function MobileNav() {
             <div className="bg-white/90 backdrop-blur-lg border-t border-gray-200 px-6 py-1 pb-4 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)]">
                 <div className="flex items-center justify-between max-w-md mx-auto">
                     {navItems.map((item) => {
-                        // Check active state - handle root path mapping to /map if needed, 
-                        // or just simple exact match for others
+                        // Check active state
                         const isActive = pathname === item.href || (item.href === "/map" && pathname === "/");
 
                         return (

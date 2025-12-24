@@ -31,7 +31,7 @@ export default function LoginPage() {
       if (result?.error) {
         setError("Email atau password salah");
       } else {
-        router.push("/");
+        router.push("/map");
         router.refresh();
       }
     } catch (error) {
@@ -95,6 +95,7 @@ export default function LoginPage() {
                 className="rounded-xl h-12 px-4 border-gray-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
                 placeholder="nama@email.com"
                 required
+                disabled={isLoading}
               />
             </div>
 
@@ -109,13 +110,15 @@ export default function LoginPage() {
                   className="rounded-xl h-12 px-4 pr-12 border-gray-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
                   placeholder="••••••••"
                   required
+                  disabled={isLoading}
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   onClick={() => setPasswordVisible(!passwordVisible)}
-                  className="absolute top-1 right-1 h-10 w-10 text-gray-400 hover:text-gray-600 hover:bg-transparent"
+                  disabled={isLoading}
+                  className="absolute top-1 right-1 h-10 w-10 text-gray-400 hover:text-gray-600 hover:bg-transparent disabled:opacity-50"
                 >
                   {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </Button>

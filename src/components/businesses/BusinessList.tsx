@@ -51,15 +51,16 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Edit, Trash2, MoreHorizontal, Search } from "lucide-react";
+import { Edit, Trash2, MoreHorizontal, Search, Cloud, HardDrive, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Business } from "@/lib/db";
+import { BusinessWithSyncStatus } from "@/app/businesses/page";
 import { EditBusinessForm } from "./EditBusinessForm";
 
 /** Props untuk BusinessList component */
 interface BusinessListProps {
     /** Array data usaha yang akan ditampilkan */
-    data: Business[];
+    data: BusinessWithSyncStatus[];
     /** Callback saat tombol hapus ditekan */
     onDelete: (id: number) => void;
     /** Callback saat data usaha diupdate */
@@ -86,6 +87,39 @@ function StatusBadge({ status }: { status: string | undefined }) {
                     }`}
             />
             {isActive ? "Aktif" : "Tutup"}
+        </span>
+    );
+}
+
+/**
+ * Display sync status badge
+ */
+function SyncStatusBadge({ status }: { status: "synced" | "local" | "database" }) {
+    const configs = {
+        synced: {
+            label: "Tersinkron",
+            icon: CheckCircle2,
+            className: "bg-green-50 text-green-700 border-green-200"
+        },
+        local: {
+            label: "Lokal",
+            icon: HardDrive,
+            className: "bg-orange-50 text-orange-700 border-orange-200"
+        },
+        database: {
+            label: "Database",
+            icon: Cloud,
+            className: "bg-blue-50 text-blue-700 border-blue-200"
+        }
+    };
+
+    const config = configs[status];
+    const Icon = config.icon;
+
+    return (
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${config.className}`}>
+            <Icon className="w-3 h-3" />
+            {config.label}
         </span>
     );
 }
@@ -184,14 +218,14 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                             <TableHead className="font-semibold text-slate-600">Nama Usaha</TableHead>
                             <TableHead className="font-semibold text-slate-600">Pemilik</TableHead>
                             <TableHead className="font-semibold text-slate-600">Kategori</TableHead>
-                            <TableHead className="font-semibold text-slate-600">Status</TableHead>
+                            <TableHead className="font-semibold text-slate-600">Status Sync</TableHead>
                             <TableHead className="text-right font-semibold text-slate-600">Aksi</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {paginatedData.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={4} className="h-24 text-center text-slate-500">
+                                <TableCell colSpan={5} className="h-24 text-center text-slate-500">
                                     Tidak ada data usaha ditemukan.
                                 </TableCell>
                             </TableRow>
@@ -215,6 +249,9 @@ export function BusinessList({ data, onDelete, onUpdate }: BusinessListProps) {
                                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                             {business.category || "-"}
                                         </span>
+                                    </TableCell>
+                                    <TableCell>
+                                        <SyncStatusBadge status={business.syncStatus} />
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center justify-end gap-2">
