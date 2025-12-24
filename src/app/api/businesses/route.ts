@@ -82,13 +82,31 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    let session;
+    try {
+      session = await getServerSession(authOptions);
+    } catch (sessionError) {
+      console.error("❌ Session error:", sessionError);
+      return NextResponse.json(
+        { error: "Gagal memverifikasi sesi", details: String(sessionError) },
+        { status: 500 }
+      );
+    }
 
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
+    let body;
+    try {
+      body = await req.json();
+    } catch (parseError) {
+      console.error("❌ JSON parse error:", parseError);
+      return NextResponse.json(
+        { error: "Invalid JSON body", details: String(parseError) },
+        { status: 400 }
+      );
+    }
     console.log("📥 Received business data:", JSON.stringify(body, null, 2));
 
     const {
@@ -164,7 +182,17 @@ export async function POST(req: NextRequest) {
     }
 
     // Production mode - use database
-    const { prisma } = await import("@/lib/prisma");
+    let prisma;
+    try {
+      const prismaModule = await import("@/lib/prisma");
+      prisma = prismaModule.prisma;
+    } catch (prismaError) {
+      console.error("❌ Prisma import error:", prismaError);
+      return NextResponse.json(
+        { error: "Database connection failed", details: String(prismaError) },
+        { status: 500 }
+      );
+    }
 
     // Prepare data with proper type handling
     const businessData = {
@@ -195,26 +223,43 @@ export async function POST(req: NextRequest) {
 
     console.log("💾 Creating business with data:", JSON.stringify(businessData, null, 2));
 
-    const business = await prisma.business.create({
-      data: businessData,
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+    let business;
+    try {
+      business = await prisma.business.create({
+        data: businessData,
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
         },
-      },
-    });
+      });
+    } catch (dbError: unknown) {
+      console.error("❌ Database create error:", dbError);
+      const errorDetails = dbError instanceof Error ? dbError.message : String(dbError);
+      // Check for Prisma-specific errors
+      const prismaError = dbError as { code?: string; meta?: unknown };
+      return NextResponse.json(
+        {
+          error: "Gagal menyimpan data ke database",
+          details: errorDetails,
+          code: prismaError.code,
+          meta: prismaError.meta
+        },
+        { status: 500 }
+      );
+    }
 
     console.log("✅ Business created:", business.id);
     return NextResponse.json(business, { status: 201 });
   } catch (error) {
-    console.error("❌ Error creating business:", error);
+    console.error("❌ Unexpected error creating business:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { error: "Terjadi kesalahan server", details: errorMessage },
+      { error: "Terjadi kesalahan tidak terduga", details: errorMessage },
       { status: 500 }
     );
   }

@@ -260,9 +260,17 @@ export function CreateBusinessForm({
           response.status,
           response.statusText
         );
-        const errorData = await response.json();
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          errorData = { error: `HTTP ${response.status}: ${response.statusText}` };
+        }
         console.error("❌ API Error Body:", errorData);
-        throw new Error(errorData.error || "Gagal menyimpan ke database");
+        const errorMessage = errorData.details
+          ? `${errorData.error}: ${errorData.details}`
+          : errorData.error || "Gagal menyimpan ke database";
+        throw new Error(errorMessage);
       }
 
       const savedBusiness = await response.json();
