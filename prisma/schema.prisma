@@ -38,8 +38,8 @@ model Business {
   email         String?   // Email (Opsional)
   website       String?   // Website (Opsional)
 
-  category      Category? // Kategori (Opsional)
-  kbli          String?   // KBLI (Opsional)
+  category      String?   // Kategori KBLI 2025 (A-U)
+  kbli          String?   // Kode KBLI 5 digit (Opsional)
   
   businessActivity String // Kegiatan Usaha (Wajib)
   yearEstablished Int?    // Tahun Usaha Berdiri (Opsional)
@@ -93,10 +93,7 @@ enum Role {
   SUPERVISOR
 }
 
-enum Category {
-  UMK
-  UMB
-}
+// Category sekarang menggunakan String untuk KBLI 2025 (A-U)
 
 enum BusinessStatus {
   ACTIVE

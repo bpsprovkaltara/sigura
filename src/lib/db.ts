@@ -1,6 +1,7 @@
 import Dexie, { Table } from "dexie";
 
-export type Category = "UMK" | "UMB";
+// Kategori KBLI 2025 (A-U)
+export type Category = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U";
 export type BusinessStatus = "ACTIVE" | "INACTIVE" | "CLOSED";
 
 export interface Business {
@@ -18,8 +19,8 @@ export interface Business {
     yearEstablished?: number;
     products?: string;
     nib?: string;
-    category?: Category;
-    kbli?: string;
+    category?: Category; // Kategori KBLI 2025 (A-U)
+    kbli?: string; // Kode KBLI 5 digit
     status?: BusinessStatus;
     latitude: number;
     longitude: number;
@@ -42,6 +43,10 @@ export class AppDatabase extends Dexie {
         });
         // Version 2: Add serverId field for tracking synced records
         this.version(2).stores({
+            businesses: "++id, serverId, name, category, status, isSynced, createdAt",
+        });
+        // Version 3: Category now uses KBLI 2025 (A-U) instead of UMK/UMB
+        this.version(3).stores({
             businesses: "++id, serverId, name, category, status, isSynced, createdAt",
         });
     }

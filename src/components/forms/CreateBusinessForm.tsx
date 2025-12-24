@@ -45,11 +45,36 @@ import {
     SheetHeader,
     SheetTitle,
 } from "@/components/ui/sheet";
-import { db } from "@/lib/db";
+import { db, Category } from "@/lib/db";
 import { useMapStore } from "@/store/useMapStore";
 import { useSLSDetection } from "@/hooks/useSLSDetection";
-import { MapPin, CheckCircle2, Loader2, AlertCircle, Save, X } from "lucide-react";
+import { MapPin, CheckCircle2, Loader2, AlertCircle, Save, X, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
+
+/** Kategori KBLI 2025 */
+const KBLI_CATEGORIES = [
+    { value: "A", label: "A - Pertanian, Kehutanan dan Perikanan" },
+    { value: "B", label: "B - Pertambangan dan Penggalian" },
+    { value: "C", label: "C - Industri Pengolahan" },
+    { value: "D", label: "D - Pengadaan Listrik, Gas, Uap/Air Panas dan Udara Dingin" },
+    { value: "E", label: "E - Treatment Air, Air Limbah, Sampah dan Remediasi" },
+    { value: "F", label: "F - Konstruksi" },
+    { value: "G", label: "G - Perdagangan Besar dan Eceran; Reparasi Mobil dan Motor" },
+    { value: "H", label: "H - Pengangkutan dan Pergudangan" },
+    { value: "I", label: "I - Penyediaan Akomodasi dan Makan Minum" },
+    { value: "J", label: "J - Informasi dan Komunikasi" },
+    { value: "K", label: "K - Aktivitas Keuangan dan Asuransi" },
+    { value: "L", label: "L - Real Estat" },
+    { value: "M", label: "M - Aktivitas Profesional, Ilmiah dan Teknis" },
+    { value: "N", label: "N - Aktivitas Penyewaan, Ketenagakerjaan, Agen Perjalanan" },
+    { value: "O", label: "O - Administrasi Pemerintahan dan Jaminan Sosial" },
+    { value: "P", label: "P - Pendidikan" },
+    { value: "Q", label: "Q - Aktivitas Kesehatan dan Sosial" },
+    { value: "R", label: "R - Kesenian, Hiburan dan Rekreasi" },
+    { value: "S", label: "S - Aktivitas Jasa Lainnya" },
+    { value: "T", label: "T - Aktivitas Rumah Tangga" },
+    { value: "U", label: "U - Aktivitas Badan Internasional" },
+] as const;
 
 /**
  * Schema validasi form pembuatan usaha baru
@@ -79,10 +104,10 @@ const createBusinessSchema = z.object({
     address: z.string().min(1, "Alamat wajib diisi"),
     phone: z.string().min(1, "Nomor telepon wajib diisi"),
 
-    // 3 Field Opsional (visible)
+    // Field Opsional (visible) - Detail Tambahan
     ownerName: z.string().optional(),
-    category: z.enum(["UMK", "UMB"]).optional(),
-    kbli: z.string().optional(),
+    category: z.string().optional(), // Kategori KBLI 2025 (A-U)
+    kbli: z.string().optional(), // Kode KBLI 5 digit
 
     // Field Hidden (dengan default)
     commercialName: z.string().optional(),
@@ -125,9 +150,9 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
             yearEstablished: new Date().getFullYear(),
             address: "",
             phone: "",
-            // Field opsional visible
+            // Field opsional visible - Detail Tambahan
             ownerName: "",
-            category: undefined,
+            category: undefined, // Kategori KBLI 2025 (A-U)
             kbli: "",
             // Field hidden dengan default
             commercialName: "-",
@@ -220,6 +245,7 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
             const localBusiness = {
                 ...businessData,
                 serverId: savedBusiness.id, // ✅ Simpan server ID dari response
+                category: businessData.category as Category | undefined,
                 photo: photoUrl ? "" : photoData,
                 photoUrl: photoUrl,
                 createdAt: new Date(),
@@ -248,6 +274,7 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
                 const localBusiness = {
                     ...values,
                     ownerName: values.ownerName || "-",
+                    category: values.category as Category | undefined,
                     latitude: currentLocation.lat,
                     longitude: currentLocation.lng,
                     accuracy: currentAccuracy || 0,
@@ -460,6 +487,83 @@ export function CreateBusinessForm({ open, onOpenChange, photoData }: CreateBusi
                                                     <Input
                                                         type="tel"
                                                         placeholder="08..."
+                                                        {...field}
+                                                        className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50"
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Detail Tambahan */}
+                            <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-primary mb-4 flex items-center gap-2">
+                                    <div className="w-1 h-4 bg-secondary rounded-full" />
+                                    Detail Tambahan
+                                </h3>
+                                <p className="text-xs text-gray-500 mb-4">Opsional - dapat dikosongkan</p>
+
+                                <div className="grid grid-cols-1 gap-4">
+                                    {/* Nama Pemilik */}
+                                    <FormField
+                                        control={form.control}
+                                        name="ownerName"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Nama Pemilik/Penanggung Jawab</FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder="Nama lengkap pemilik"
+                                                        {...field}
+                                                        className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50"
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+
+                                    {/* Kategori KBLI 2025 */}
+                                    <FormField
+                                        control={form.control}
+                                        name="category"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Kategori KBLI 2025</FormLabel>
+                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white">
+                                                            <SelectValue placeholder="Pilih kategori KBLI" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent className="max-h-60">
+                                                        {KBLI_CATEGORIES.map((cat) => (
+                                                            <SelectItem key={cat.value} value={cat.value}>
+                                                                {cat.label}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    {/* Kode KBLI Spesifik */}
+                                    <FormField
+                                        control={form.control}
+                                        name="kbli"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Kode KBLI (5 digit)</FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder="Contoh: 47111"
+                                                        maxLength={5}
                                                         {...field}
                                                         className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50"
                                                     />

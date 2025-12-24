@@ -6,7 +6,7 @@ const isDemoMode = process.env.DEMO_MODE === "true";
 
 export async function GET(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getServerSession(authOptions);
@@ -28,7 +28,7 @@ export async function GET(
         }
 
         const { prisma } = await import("@/lib/prisma");
-        const { id } = params;
+        const { id } = await params;
 
         const user = await prisma.user.findUnique({
             where: { id },
@@ -61,7 +61,7 @@ export async function GET(
 
 export async function PATCH(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getServerSession(authOptions);
@@ -83,7 +83,7 @@ export async function PATCH(
         }
 
         const { prisma } = await import("@/lib/prisma");
-        const { id } = params;
+        const { id } = await params;
         const body = await req.json();
         const { name, email, role, phone, nip, isActive } = body;
 
@@ -159,7 +159,7 @@ export async function PATCH(
 
 export async function DELETE(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getServerSession(authOptions);
@@ -181,7 +181,7 @@ export async function DELETE(
         }
 
         const { prisma } = await import("@/lib/prisma");
-        const { id } = params;
+        const { id } = await params;
 
         // Check if user exists
         const existingUser = await prisma.user.findUnique({

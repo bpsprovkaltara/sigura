@@ -42,6 +42,31 @@ import { useEffect } from "react";
 import { useSLSDetection } from "@/hooks/useSLSDetection";
 import { Save, X, MapPin, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 
+/** Kategori KBLI 2025 */
+const KBLI_CATEGORIES = [
+    { value: "A", label: "A - Pertanian, Kehutanan dan Perikanan" },
+    { value: "B", label: "B - Pertambangan dan Penggalian" },
+    { value: "C", label: "C - Industri Pengolahan" },
+    { value: "D", label: "D - Pengadaan Listrik, Gas, Uap/Air Panas dan Udara Dingin" },
+    { value: "E", label: "E - Treatment Air, Air Limbah, Sampah dan Remediasi" },
+    { value: "F", label: "F - Konstruksi" },
+    { value: "G", label: "G - Perdagangan Besar dan Eceran; Reparasi Mobil dan Motor" },
+    { value: "H", label: "H - Pengangkutan dan Pergudangan" },
+    { value: "I", label: "I - Penyediaan Akomodasi dan Makan Minum" },
+    { value: "J", label: "J - Informasi dan Komunikasi" },
+    { value: "K", label: "K - Aktivitas Keuangan dan Asuransi" },
+    { value: "L", label: "L - Real Estat" },
+    { value: "M", label: "M - Aktivitas Profesional, Ilmiah dan Teknis" },
+    { value: "N", label: "N - Aktivitas Penyewaan, Ketenagakerjaan, Agen Perjalanan" },
+    { value: "O", label: "O - Administrasi Pemerintahan dan Jaminan Sosial" },
+    { value: "P", label: "P - Pendidikan" },
+    { value: "Q", label: "Q - Aktivitas Kesehatan dan Sosial" },
+    { value: "R", label: "R - Kesenian, Hiburan dan Rekreasi" },
+    { value: "S", label: "S - Aktivitas Jasa Lainnya" },
+    { value: "T", label: "T - Aktivitas Rumah Tangga" },
+    { value: "U", label: "U - Aktivitas Badan Internasional" },
+] as const;
+
 /**
  * Schema validasi form edit usaha (Identik dengan CreateBusinessForm)
  */
@@ -55,10 +80,10 @@ const editBusinessSchema = z.object({
     address: z.string().min(1, "Alamat wajib diisi"),
     phone: z.string().min(1, "Nomor telepon wajib diisi"),
 
-    // 3 Field Opsional (visible)
+    // Field Opsional (visible) - Detail Tambahan
     ownerName: z.string().optional(),
-    category: z.enum(["UMK", "UMB"]).optional(),
-    kbli: z.string().optional(),
+    category: z.string().optional(), // Kategori KBLI 2025 (A-U)
+    kbli: z.string().optional(), // Kode KBLI 5 digit
 
     // Field Hidden (dengan default)
     commercialName: z.string().optional(),
@@ -100,7 +125,7 @@ export function EditBusinessForm({
             address: "",
             phone: "",
             ownerName: "",
-            category: undefined,
+            category: undefined, // Kategori KBLI 2025 (A-U)
             kbli: "",
             commercialName: "-",
             whatsapp: "",
@@ -131,7 +156,7 @@ export function EditBusinessForm({
                 phone: initialData.phone || "",
 
                 ownerName: initialData.ownerName,
-                category: initialData.category || undefined,
+                category: initialData.category || undefined, // Kategori KBLI 2025 (A-U)
                 kbli: initialData.kbli || "",
 
                 commercialName: initialData.commercialName || "-",
@@ -348,61 +373,64 @@ export function EditBusinessForm({
                                         )}
                                     />
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <FormField
-                                            control={form.control}
-                                            name="category"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Kategori</FormLabel>
-                                                    <Select onValueChange={field.onChange} value={field.value}>
-                                                        <FormControl>
-                                                            <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50">
-                                                                <SelectValue placeholder="Pilih..." />
-                                                            </SelectTrigger>
-                                                        </FormControl>
-                                                        <SelectContent>
-                                                            <SelectItem value="UMK">UMK</SelectItem>
-                                                            <SelectItem value="UMB">UMB</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
+                                    {/* Kategori KBLI 2025 */}
+                                    <FormField
+                                        control={form.control}
+                                        name="category"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Kategori KBLI 2025</FormLabel>
+                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50">
+                                                            <SelectValue placeholder="Pilih kategori KBLI" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent className="max-h-60">
+                                                        {KBLI_CATEGORIES.map((cat) => (
+                                                            <SelectItem key={cat.value} value={cat.value}>
+                                                                {cat.label}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
 
-                                        <FormField
-                                            control={form.control}
-                                            name="status"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Status</FormLabel>
-                                                    <Select onValueChange={field.onChange} value={field.value}>
-                                                        <FormControl>
-                                                            <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50">
-                                                                <SelectValue placeholder="Pilih..." />
-                                                            </SelectTrigger>
-                                                        </FormControl>
-                                                        <SelectContent>
-                                                            <SelectItem value="ACTIVE">Aktif</SelectItem>
-                                                            <SelectItem value="INACTIVE">Tutup Sementara</SelectItem>
-                                                            <SelectItem value="CLOSED">Tutup Permanen</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
-                                    </div>
+                                    <FormField
+                                        control={form.control}
+                                        name="status"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Status Usaha</FormLabel>
+                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger className="rounded-xl border-gray-200 bg-gray-50">
+                                                            <SelectValue placeholder="Pilih status..." />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="ACTIVE">Aktif</SelectItem>
+                                                        <SelectItem value="INACTIVE">Tutup Sementara</SelectItem>
+                                                        <SelectItem value="CLOSED">Tutup Permanen</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
 
+                                    {/* Kode KBLI Spesifik */}
                                     <FormField
                                         control={form.control}
                                         name="kbli"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>KBLI</FormLabel>
+                                                <FormLabel>Kode KBLI (5 digit)</FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="Kode KBLI..." {...field} className="rounded-xl border-gray-200 bg-gray-50" />
+                                                    <Input placeholder="Contoh: 47111" maxLength={5} {...field} className="rounded-xl border-gray-200 bg-gray-50" />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
