@@ -43,6 +43,8 @@ services:
       # App Config
       DEMO_MODE: ${DEMO_MODE:-false}
       NODE_ENV: production
+      # Bun specific
+      BUN_ENV: production
     ports:
       - "3000:3000"
       - "5555:5555"  # Prisma Studio

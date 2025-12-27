@@ -9,19 +9,19 @@ SIGURA (Sistem Geotagging Usaha) is an offline-first Progressive Web App for geo
 ## Commands
 
 ```bash
-npm run dev          # Start development server (port 3000)
-npm run dev:https    # Dev with HTTPS proxy (port 3001) - needed for camera/geolocation
-npm run build        # Build for production (runs prisma generate first)
-npm run lint         # Run ESLint
+bun run dev          # Start development server (port 3000)
+bun run dev:https    # Dev with HTTPS proxy (port 3001) - needed for camera/geolocation
+bun run build        # Build for production (runs prisma generate first)
+bun run lint         # Run ESLint
 
 # Database
-npm run db:push      # Push schema changes to database
-npm run db:seed      # Seed the database
-npm run db:studio    # Open Prisma Studio
+bun run db:push      # Push schema changes to database
+bun run db:seed      # Seed the database
+bun run db:studio    # Open Prisma Studio
 
 # Utilities
-npm run create:admin # Create admin user
-npm run import:sls   # Import SLS boundary data
+bun run create:admin # Create admin user
+bun run import:sls   # Import SLS boundary data
 ```
 
 ## Architecture

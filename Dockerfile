@@ -1,55 +1,45 @@
-# Stage 1: Dependencies
-FROM node:20-alpine AS deps
+# Stage 1: Dependencies with Bun (faster install)
+FROM oven/bun:1.2-alpine AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
 # Copy package files
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
-# Stage 2: Production Dependencies (for scripts that might be tree-shaken by Next.js)
-FROM node:20-alpine AS prod-deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && \
-    # Remove large binaries if not needed or cleanup
-    rm -rf /root/.npm
-
-# Stage 3: Builder
+# Stage 2: Builder with Node.js (stable for Next.js build)
 FROM node:20-alpine AS builder
 WORKDIR /app
+
+# Install openssl for Prisma
+RUN apk add --no-cache openssl
 
 # Copy dependencies from deps stage
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Environment variables for build
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NEXT_TELEMETRY_DISABLED=1
 
 # Generate Prisma Client
 RUN npx prisma generate
 
-# Build Next.js app
-RUN npm run build
+# Build Next.js app (use Node.js for stable build)
+RUN npm run build:node
 
-# Stage 3: Runner
-FROM node:20-alpine AS runner
+# Stage 3: Runner with Bun (fast runtime)
+FROM oven/bun:1.2-alpine AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Install dependencies including openssl
+# Install dependencies including openssl for Prisma
 RUN apk add --no-cache libc6-compat openssl
 
 # Create non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-# Install tsx globally for running scripts
-RUN npm install -g tsx prisma@5.22.0 && \
-    chown -R nextjs:nodejs /usr/local/lib/node_modules
-
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
 
 # Copy necessary files
 COPY --from=builder /app/public ./public
@@ -59,15 +49,11 @@ COPY --from=builder /app/package.json ./package.json
 RUN mkdir -p /app/public/uploads/photos && \
     chown -R nextjs:nodejs /app/public/uploads
 
-
 # Copy built application
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Copy production dependencies (ensures scripts work even if dependencies are tree-shaken from standalone)
-COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
-
-# Copy Prisma schema and migrations
+# Copy Prisma schema and generated client
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
@@ -75,14 +61,15 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modul
 # Copy data folder (for SLS import)
 COPY --from=builder --chown=nextjs:nodejs /app/data ./data
 
-# Copy scripts
+# Copy scripts (Bun can run TypeScript directly)
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 
 USER nextjs
 
 EXPOSE 3000
 
-ENV PORT 3000
-ENV HOSTNAME "0.0.0.0"
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "server.js"]
+# Run with Bun (fast startup)
+CMD ["bun", "server.js"]
