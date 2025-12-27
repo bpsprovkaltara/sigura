@@ -29,7 +29,7 @@ interface Business {
     yearEstablished?: number;
     products?: string;
     nib?: string;
-    category?: "UMK" | "UMB";
+    category?: "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U";
     kbli?: string;
     status?: "ACTIVE" | "INACTIVE" | "CLOSED";
     latitude: number;
@@ -103,7 +103,7 @@ async function testDeleteE2E() {
             phone: "081234567890",
             businessActivity: "Testing Delete Operation",
             products: "Test Products",
-            category: "UMK",
+            category: "G",
             status: "ACTIVE",
             latitude: 3.333333,
             longitude: 117.666666,

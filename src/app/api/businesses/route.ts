@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { MOCK_BUSINESSES } from "@/lib/mock-data";
+import { KBLICategory } from "@prisma/client";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
+
+// Valid KBLI 2025 categories
+const VALID_KBLI_CATEGORIES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U'] as const;
 
 export async function GET(req: NextRequest) {
   try {
@@ -207,7 +211,7 @@ export async function POST(req: NextRequest) {
       businessActivity,
       products: products || "-",
       nib: nib || null,
-      category: category || null,
+      category: category && VALID_KBLI_CATEGORIES.includes(category) ? category as KBLICategory : null,
       kbli: kbli || null,
       status: status || "ACTIVE",
       yearEstablished: yearEstablished ? Number(yearEstablished) : null,

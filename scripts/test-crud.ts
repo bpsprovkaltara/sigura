@@ -73,7 +73,7 @@ async function testCRUD() {
             businessActivity: "Penjualan Retail",
             products: "Produk Test",
             nib: "1234567890",
-            category: "UMK" as const,
+            category: "G" as const,
             kbli: "47111",
             status: "ACTIVE" as const,
             latitude: 3.3,

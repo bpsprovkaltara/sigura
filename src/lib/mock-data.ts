@@ -45,7 +45,7 @@ export const MOCK_BUSINESSES = [
     name: "Warung Sari Rasa",
     ownerName: "Ibu Sari",
     address: "Jl. Sudirman No. 123, Tanjung Selor",
-    category: "UMK" as const,
+    category: "I" as const, // Penyediaan Akomodasi dan Makan Minum
     kbli: "56101",
     status: "ACTIVE" as const,
     latitude: 2.8372,
@@ -69,7 +69,7 @@ export const MOCK_BUSINESSES = [
     name: "Toko Elektronik Jaya",
     ownerName: "Bapak Jaya",
     address: "Jl. Pahlawan No. 45, Tanjung Selor",
-    category: "UMB" as const,
+    category: "G" as const, // Perdagangan Besar dan Eceran
     kbli: "47591",
     status: "ACTIVE" as const,
     latitude: 2.8395,
@@ -93,7 +93,7 @@ export const MOCK_BUSINESSES = [
     name: "Bengkel Motor Sejahtera",
     ownerName: "Pak Sejahtera",
     address: "Jl. Gatot Subroto No. 78, Tanjung Selor",
-    category: "UMK" as const,
+    category: "G" as const, // Perdagangan (termasuk reparasi)
     kbli: "45201",
     status: "ACTIVE" as const,
     latitude: 2.8410,
@@ -117,7 +117,7 @@ export const MOCK_BUSINESSES = [
     name: "Restoran Nusantara",
     ownerName: "Ibu Nusa",
     address: "Jl. Diponegoro No. 23, Tanjung Selor",
-    category: "UMK" as const,
+    category: "I" as const, // Penyediaan Akomodasi dan Makan Minum
     kbli: "56102",
     status: "INACTIVE" as const,
     latitude: 2.8350,
@@ -141,7 +141,7 @@ export const MOCK_BUSINESSES = [
     name: "Apotek Sehat Sentosa",
     ownerName: "Apt. Sentosa",
     address: "Jl. Ahmad Yani No. 56, Tanjung Selor",
-    category: "UMB" as const,
+    category: "G" as const, // Perdagangan Besar dan Eceran
     kbli: "47730",
     status: "ACTIVE" as const,
     latitude: 2.8380,

@@ -59,7 +59,7 @@ async function testDeleteAPI() {
             businessActivity: "Testing API Delete",
             products: "Test Products",
             nib: "1234567890",
-            category: "UMK" as const,
+            category: "G" as const,
             kbli: "47111",
             status: "ACTIVE" as const,
             yearEstablished: 2024,

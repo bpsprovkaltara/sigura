@@ -23,7 +23,7 @@ async function testSaveBusinessFlow() {
         commercialName: "Warung Test",
         ownerName: "Budi Tester",
         address: "Jl. Testing No. 123",
-        category: "UMK" as const, // Cast to enum
+        category: "G" as const, // Cast to enum
         kbli: "47111",
         businessActivity: "Perdagangan Eceran",
         products: "Barang Harian",
