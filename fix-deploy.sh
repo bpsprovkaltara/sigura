@@ -26,7 +26,7 @@ sleep 5
 
 # Regenerate Prisma client
 echo "🔧 Regenerating Prisma client in container..."
-docker exec sigura-app bunx prisma generate
+docker exec sigura-app ./node_modules/.bin/prisma generate
 
 # Restart app to ensure everything is loaded
 echo "🔄 Restarting app container..."
@@ -38,7 +38,7 @@ sleep 8
 
 # Test connection
 echo "🧪 Testing database connection..."
-if docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
+if docker exec sigura-app ./node_modules/.bin/prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
   echo "✅ Database connection OK!"
 else
   echo "❌ Connection still failing. Run debug-db.sh for detailed diagnostics."

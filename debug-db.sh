@@ -90,18 +90,18 @@ if docker exec sigura-app test -d node_modules/.prisma/client; then
     if [ "$FILE_COUNT" -lt 5 ]; then
         echo -e "${YELLOW}⚠️  Prisma client might be incomplete${NC}"
         echo -e "${YELLOW}→ Regenerating Prisma client...${NC}"
-        docker exec sigura-app bunx prisma generate
+        docker exec sigura-app ./node_modules/.bin/prisma generate
     fi
 else
     echo -e "${RED}✗ Prisma client not found${NC}"
     echo -e "${YELLOW}→ Generating Prisma client...${NC}"
-    docker exec sigura-app bunx prisma generate
+    docker exec sigura-app ./node_modules/.bin/prisma generate
 fi
 
 # Step 7: Test Prisma connection
 echo -e "\n${YELLOW}🧪 Step 7: Prisma Connection Test${NC}"
 echo "-----------------------------------"
-PRISMA_TEST=$(docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT version();" 2>&1)
+PRISMA_TEST=$(docker exec sigura-app ./node_modules/.bin/prisma db execute --stdin <<< "SELECT version();" 2>&1)
 if echo "$PRISMA_TEST" | grep -q "PostgreSQL"; then
     echo -e "${GREEN}✓ Prisma can connect to database${NC}"
     echo "$PRISMA_TEST" | head -1

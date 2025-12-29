@@ -26,7 +26,7 @@ docker exec sigura-app env | grep DATABASE_URL
 
 echo ""
 echo "🧪 Test Prisma connection:"
-docker exec sigura-app sh -c 'bunx prisma db execute --stdin <<< "SELECT 1"' 2>&1
+docker exec sigura-app sh -c './node_modules/.bin/prisma db execute --stdin <<< "SELECT 1"' 2>&1
 
 echo ""
 echo "💡 If still failing, check docker-compose.yml environment section"

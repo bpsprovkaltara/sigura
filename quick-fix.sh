@@ -67,21 +67,21 @@ fi
 
 # Step 6: Regenerate Prisma client
 echo -e "\n${YELLOW}🔧 Regenerating Prisma client...${NC}"
-if docker exec sigura-app bunx prisma generate > /dev/null 2>&1; then
+if docker exec sigura-app ./node_modules/.bin/prisma generate > /dev/null 2>&1; then
   echo -e "${GREEN}✓ Prisma client generated${NC}"
 else
   echo -e "${RED}✗ Prisma client generation failed${NC}"
-  docker exec sigura-app bunx prisma generate
+  docker exec sigura-app ./node_modules/.bin/prisma generate
 fi
 
 # Step 7: Test connection
 echo -e "\n${YELLOW}🧪 Testing database connection...${NC}"
-if docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
+if docker exec sigura-app ./node_modules/.bin/prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
   echo -e "${GREEN}✓ Database connection works!${NC}"
 else
   echo -e "${RED}✗ Connection test failed${NC}"
   echo -e "\n${YELLOW}Running diagnostics:${NC}"
-  docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1"
+  docker exec sigura-app ./node_modules/.bin/prisma db execute --stdin <<< "SELECT 1"
   exit 1
 fi
 
