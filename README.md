@@ -134,6 +134,45 @@ pustaka/
     └── offline.html      # Offline fallback
 ```
 
+## 🚢 Production Deployment
+
+### Quick Deploy to Production
+```bash
+./deploy.sh
+```
+
+**New Enhanced Features:**
+- ✅ Auto database backup
+- ✅ Schema change detection & migration
+- ✅ DATABASE_URL verification with auto-fix
+- ✅ Retry mechanism for database connection
+- ✅ Comprehensive verification
+
+### Troubleshooting Deployment
+
+Jika deployment gagal dengan error "DATABASE_URL not set":
+```bash
+./quick-fix.sh
+```
+
+Untuk diagnostics lengkap:
+```bash
+./debug-db.sh
+```
+
+### Rollback
+```bash
+./rollback.sh
+```
+
+**Deployment Documentation:**
+- 📖 [DEPLOY.md](DEPLOY.md) - Complete deployment guide
+- 📖 [DEPLOY_QUICKREF.md](DEPLOY_QUICKREF.md) - Quick reference commands
+- 📖 [SCRIPTS.md](SCRIPTS.md) - All deployment & troubleshooting scripts
+- 📖 [TROUBLESHOOT.md](TROUBLESHOOT.md) - Troubleshooting DATABASE_URL issues
+
+---
+
 ## 📚 Documentation
 
 Dokumentasi lengkap tersedia di folder [`docs/`](docs/):

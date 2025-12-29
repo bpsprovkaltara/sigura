@@ -113,22 +113,82 @@ fi
 echo -e "\n${YELLOW}▶️  Step 7: Starting services...${NC}"
 docker-compose up -d
 
-# Step 8: Wait for healthcheck
-echo -e "\n${YELLOW}⏳ Step 8: Waiting for services to be ready...${NC}"
-for i in {1..10}; do
-  if docker ps | grep -q sigura-app; then
-    echo -e "${GREEN}✓ Containers started (${i}s)${NC}"
+# Step 8: Wait for database to be ready
+echo -e "\n${YELLOW}⏳ Step 8: Waiting for database to be ready...${NC}"
+for i in {1..30}; do
+  if docker exec sigura-db pg_isready -U sigura -d sigura_production &> /dev/null; then
+    echo -e "${GREEN}✓ Database ready (${i}s)${NC}"
     break
+  fi
+  if [ $i -eq 30 ]; then
+    echo -e "${RED}✗ Database timeout after 30s${NC}"
+    docker logs sigura-db --tail=20
+    exit 1
   fi
   sleep 1
 done
 
-# Step 9: Regenerate Prisma Client in container
-echo -e "\n${YELLOW}🔧 Step 9: Regenerating Prisma client in container...${NC}"
-docker exec sigura-app bunx prisma generate > /dev/null 2>&1 && echo -e "${GREEN}✓ Prisma client generated${NC}" || echo -e "${YELLOW}⚠️  Prisma client generation skipped${NC}"
+# Wait for app container
+echo -e "\n${YELLOW}⏳ Waiting for app container to start...${NC}"
+for i in {1..15}; do
+  if docker ps | grep -q sigura-app; then
+    echo -e "${GREEN}✓ App container started (${i}s)${NC}"
+    break
+  fi
+  if [ $i -eq 15 ]; then
+    echo -e "${RED}✗ App container failed to start${NC}"
+    docker logs sigura-app --tail=30
+    exit 1
+  fi
+  sleep 1
+done
 
-# Step 10: Verify deployment
-echo -e "\n${YELLOW}✅ Step 10: Verifying deployment...${NC}"
+# Additional wait for app initialization
+sleep 3
+
+# Step 9: Verify environment variables
+echo -e "\n${YELLOW}🔐 Step 9: Verifying environment variables...${NC}"
+DB_URL_CHECK=$(docker exec sigura-app env | grep DATABASE_URL || echo "")
+if [ -z "$DB_URL_CHECK" ]; then
+  echo -e "${YELLOW}⚠️  DATABASE_URL not loaded, recreating containers...${NC}"
+  docker-compose down
+  docker-compose up -d --force-recreate
+
+  # Wait for database again
+  echo -e "${BLUE}→ Waiting for database after recreation...${NC}"
+  for i in {1..30}; do
+    if docker exec sigura-db pg_isready -U sigura -d sigura_production &> /dev/null; then
+      echo -e "${GREEN}✓ Database ready (${i}s)${NC}"
+      break
+    fi
+    sleep 1
+  done
+
+  # Wait for app again
+  sleep 5
+
+  # Verify DATABASE_URL again
+  DB_URL_CHECK=$(docker exec sigura-app env | grep DATABASE_URL || echo "")
+  if [ -z "$DB_URL_CHECK" ]; then
+    echo -e "${RED}✗ DATABASE_URL still not set after recreation${NC}"
+    echo -e "${YELLOW}→ Please check docker-compose.yml environment section${NC}"
+    exit 1
+  fi
+fi
+echo -e "${GREEN}✓ DATABASE_URL is set${NC}"
+
+# Step 10: Regenerate Prisma Client in container
+echo -e "\n${YELLOW}🔧 Step 10: Regenerating Prisma client in container...${NC}"
+if docker exec sigura-app bunx prisma generate > /dev/null 2>&1; then
+  echo -e "${GREEN}✓ Prisma client generated${NC}"
+else
+  echo -e "${RED}✗ Failed to generate Prisma client${NC}"
+  docker exec sigura-app bunx prisma generate
+  exit 1
+fi
+
+# Step 11: Verify deployment
+echo -e "\n${YELLOW}✅ Step 11: Verifying deployment...${NC}"
 
 # Check if app is running
 if docker ps | grep -q sigura-app; then
@@ -139,11 +199,27 @@ else
   exit 1
 fi
 
-# Check if database is accessible
-if docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
-  echo -e "${GREEN}✓ Database connection OK${NC}"
-else
-  echo -e "${RED}✗ Database connection failed${NC}"
+# Check if database is accessible (with retry)
+echo -e "${BLUE}→ Testing database connection...${NC}"
+DB_CONNECTION_OK=false
+for i in {1..3}; do
+  if docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
+    echo -e "${GREEN}✓ Database connection OK (attempt $i)${NC}"
+    DB_CONNECTION_OK=true
+    break
+  else
+    if [ $i -lt 3 ]; then
+      echo -e "${YELLOW}⚠️  Connection failed, retrying in 3s... (attempt $i/3)${NC}"
+      sleep 3
+    fi
+  fi
+done
+
+if [ "$DB_CONNECTION_OK" = false ]; then
+  echo -e "${RED}✗ Database connection failed after 3 attempts${NC}"
+  echo -e "${YELLOW}→ Running diagnostics...${NC}"
+  docker exec sigura-app env | grep DATABASE_URL
+  docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1"
   exit 1
 fi
 

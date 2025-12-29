@@ -80,6 +80,19 @@ docker exec sigura-db psql -U sigura -d sigura_production -c "SELECT typname, en
 
 ## 🆘 Troubleshooting
 
+### DATABASE_URL Not Loading (Most Common)
+```bash
+# Quick automated fix
+./quick-fix.sh
+
+# Manual check
+docker exec sigura-app env | grep DATABASE_URL
+
+# Manual fix
+docker-compose down
+docker-compose up -d --force-recreate
+```
+
 ### Build Stuck
 ```bash
 # Check resources
