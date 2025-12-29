@@ -38,7 +38,8 @@ export default function MapPage() {
             <Map />
 
             {/* FAB Button untuk tambah geotagging */}
-            <div className="absolute bottom-safe-fab md:bottom-8 right-4 md:right-8 z-[40]">
+            {/* Custom bottom spacing: MobileNav (~64px) + Safe Area + Buffer (~24px) = ~5.5rem + safe-area */}
+            <div className="absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-[60]">
                 <Button
                     size="icon"
                     className="h-14 w-14 md:h-16 md:w-16 rounded-full shadow-xl bg-primary hover:bg-accent hover:text-primary-foreground transition-all duration-300 ring-4 ring-white/50"

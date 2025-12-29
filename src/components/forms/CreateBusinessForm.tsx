@@ -496,7 +496,7 @@ export function CreateBusinessForm({
                             onChange={(e) =>
                               field.onChange(
                                 parseInt(e.target.value) ||
-                                  new Date().getFullYear()
+                                new Date().getFullYear()
                               )
                             }
                             className="rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all focus:ring-2 focus:ring-primary/50"
@@ -578,7 +578,7 @@ export function CreateBusinessForm({
                     )}
                   />
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Kategori KBLI 2025 */}
                     <FormField
                       control={form.control}
