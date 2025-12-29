@@ -8,11 +8,13 @@ interface MapStore {
     currentLocation: { lat: number; lng: number } | null;
     currentAccuracy: number | null;
 
+    isAddingBusiness: boolean;
     setBusinesses: (businesses: Business[]) => void;
     addBusiness: (business: Business) => void;
     setSelectedBusiness: (business: Business | null) => void;
     setFormOpen: (open: boolean) => void;
     setCurrentLocation: (location: { lat: number; lng: number } | null, accuracy?: number) => void;
+    setIsAddingBusiness: (isAdding: boolean) => void;
 }
 
 export const useMapStore = create<MapStore>((set) => ({
@@ -21,6 +23,7 @@ export const useMapStore = create<MapStore>((set) => ({
     isFormOpen: false,
     currentLocation: null,
     currentAccuracy: null,
+    isAddingBusiness: false,
 
     setBusinesses: (businesses) => set({ businesses }),
     addBusiness: (business) =>
@@ -29,4 +32,5 @@ export const useMapStore = create<MapStore>((set) => ({
     setFormOpen: (open) => set({ isFormOpen: open }),
     setCurrentLocation: (location, accuracy) =>
         set({ currentLocation: location, currentAccuracy: accuracy ?? null }),
+    setIsAddingBusiness: (isAdding) => set({ isAddingBusiness: isAdding }),
 }));

@@ -11,10 +11,13 @@ import {
     ChevronRight,
     Building2,
     Users,
+    Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { handleSignOut } from "@/lib/auth-utils";
+import { toast } from "sonner";
 
 const sidebarItems = [
     {
@@ -95,10 +98,20 @@ function SidebarContent({
     isCollapsed?: boolean;
     userRole?: string;
 }) {
-    const handleSignOut = async () => {
-        // Use absolute URL for proper redirect in deployment
-        const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-        await signOut({ callbackUrl: `${baseUrl}/login` });
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+    const onSignOut = async () => {
+        if (isLoggingOut) return;
+
+        setIsLoggingOut(true);
+        try {
+            await handleSignOut();
+        } catch (error) {
+            toast.error("Gagal logout", {
+                description: "Silakan coba lagi atau refresh halaman",
+            });
+            setIsLoggingOut(false);
+        }
     };
 
     // Filter navigation items based on user role
@@ -156,15 +169,20 @@ function SidebarContent({
             <div className="p-4 border-t border-sidebar-border">
                 <Button
                     variant="ghost"
-                    onClick={handleSignOut}
+                    onClick={onSignOut}
+                    disabled={isLoggingOut}
                     className={cn(
-                        "w-full rounded-full text-sidebar-foreground/80 hover:bg-red-500/10 hover:text-red-500 transition-all group",
+                        "w-full rounded-full text-sidebar-foreground/80 hover:bg-red-500/10 hover:text-red-500 transition-all group disabled:opacity-50",
                         isCollapsed ? "justify-center px-0 py-6" : "justify-start gap-3 px-4 py-6"
                     )}
                     title={isCollapsed ? "Logout" : undefined}
                 >
-                    <LogOut className="h-5 w-5 min-w-[20px]" />
-                    {!isCollapsed && <span>Logout</span>}
+                    {isLoggingOut ? (
+                        <Loader2 className="h-5 w-5 min-w-[20px] animate-spin" />
+                    ) : (
+                        <LogOut className="h-5 w-5 min-w-[20px]" />
+                    )}
+                    {!isCollapsed && <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>}
                 </Button>
             </div>
         </div >

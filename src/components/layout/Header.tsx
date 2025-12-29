@@ -1,10 +1,13 @@
 "use client";
 
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import { Bell, Search, LogOut, User, Settings } from "lucide-react";
+import { useState } from "react";
+import { Bell, Search, LogOut, User, Settings, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { handleSignOut } from "@/lib/auth-utils";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 export function Header() {
   const { data: session } = useSession();
   const pathname = usePathname();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   if (pathname === "/login") return null;
 
@@ -30,10 +34,18 @@ export function Header() {
       .slice(0, 2);
   };
 
-  const handleSignOut = async () => {
-    // Use absolute URL for proper redirect in deployment
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    await signOut({ callbackUrl: `${baseUrl}/login` });
+  const onSignOut = async () => {
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+    try {
+      await handleSignOut();
+    } catch (error) {
+      toast.error("Gagal logout", {
+        description: "Silakan coba lagi atau refresh halaman",
+      });
+      setIsLoggingOut(false);
+    }
   };
 
   const userName = session?.user?.name || "Guest";
@@ -99,11 +111,16 @@ export function Header() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className="text-red-600 focus:text-red-600 cursor-pointer"
-              onClick={handleSignOut}
+              className="text-red-600 focus:text-red-600 cursor-pointer disabled:opacity-50"
+              onClick={onSignOut}
+              disabled={isLoggingOut}
             >
-              <LogOut className="mr-2 h-4 w-4" />
-              Log out
+              {isLoggingOut ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <LogOut className="mr-2 h-4 w-4" />
+              )}
+              {isLoggingOut ? "Logging out..." : "Log out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
