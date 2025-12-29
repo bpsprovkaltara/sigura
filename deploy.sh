@@ -1,59 +1,189 @@
 #!/bin/bash
 
 # SIGURA Deployment Script
-# Quick deploy dengan Docker Compose
+# Usage: ./deploy.sh [--skip-backup] [--no-cache]
 
-set -e
+set -e  # Exit on error
 
-echo "🚀 SIGURA Deployment"
-echo "===================="
-echo ""
+echo "🚀 SIGURA Deployment Script"
+echo "================================"
 
-# Check if docker-compose is installed
-if ! command -v docker-compose &> /dev/null; then
-    echo "❌ docker-compose not found. Please install Docker Compose first."
-    exit 1
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# Parse arguments
+SKIP_BACKUP=false
+NO_CACHE=false
+for arg in "$@"; do
+  case $arg in
+    --skip-backup)
+      SKIP_BACKUP=true
+      shift
+      ;;
+    --no-cache)
+      NO_CACHE=true
+      shift
+      ;;
+  esac
+done
+
+# Step 1: Pull latest changes
+echo -e "\n${YELLOW}📥 Step 1: Pulling latest changes...${NC}"
+git pull origin main
+
+# Step 2: Backup database
+BACKUP_FILE="backup_$(date +%Y%m%d_%H%M%S).sql"
+if [ "$SKIP_BACKUP" = false ]; then
+  echo -e "\n${YELLOW}💾 Step 2: Backing up database...${NC}"
+  docker exec sigura-db pg_dump -U sigura sigura_production > "$BACKUP_FILE"
+  echo -e "${GREEN}✓ Backup created: $BACKUP_FILE ($(du -h $BACKUP_FILE | cut -f1))${NC}"
+else
+  echo -e "\n${YELLOW}⚠️  Step 2: Skipping backup (--skip-backup flag)${NC}"
 fi
 
-# Stop existing containers
-echo "📦 Stopping existing containers..."
+# Step 3: Check for schema changes
+echo -e "\n${YELLOW}🔍 Step 3: Checking for schema changes...${NC}"
+SCHEMA_CHANGED=false
+
+# Check if KBLICategory enum exists
+if ! docker exec sigura-db psql -U sigura -d sigura_production -tAc "SELECT 1 FROM pg_type WHERE typname = 'KBLICategory'" | grep -q 1; then
+  echo -e "${BLUE}→ KBLICategory enum not found, migration needed${NC}"
+  SCHEMA_CHANGED=true
+else
+  echo -e "${GREEN}✓ KBLICategory enum exists${NC}"
+fi
+
+# Check Business.category column type
+CURRENT_TYPE=$(docker exec sigura-db psql -U sigura -d sigura_production -tAc "SELECT udt_name FROM information_schema.columns WHERE table_name = 'Business' AND column_name = 'category'")
+if [ "$CURRENT_TYPE" != "KBLICategory" ]; then
+  echo -e "${BLUE}→ Business.category type is '$CURRENT_TYPE', needs migration to KBLICategory${NC}"
+  SCHEMA_CHANGED=true
+else
+  echo -e "${GREEN}✓ Business.category type is correct${NC}"
+fi
+
+# Step 4: Run migration if needed
+if [ "$SCHEMA_CHANGED" = true ]; then
+  echo -e "\n${YELLOW}🔄 Step 4: Running database migration...${NC}"
+  
+  # Check if migration file exists
+  if [ ! -f "prisma/migrations/migrate_to_kbli_category.sql" ]; then
+    echo -e "${RED}✗ Migration file not found: prisma/migrations/migrate_to_kbli_category.sql${NC}"
+    exit 1
+  fi
+  
+  # Copy migration file to container
+  docker cp prisma/migrations/migrate_to_kbli_category.sql sigura-db:/tmp/
+  
+  # Run migration
+  echo -e "${BLUE}→ Executing migration SQL...${NC}"
+  docker exec sigura-db psql -U sigura -d sigura_production -f /tmp/migrate_to_kbli_category.sql
+  
+  # Verify migration
+  if docker exec sigura-db psql -U sigura -d sigura_production -tAc "SELECT 1 FROM pg_type WHERE typname = 'KBLICategory'" | grep -q 1; then
+    echo -e "${GREEN}✓ Migration completed successfully${NC}"
+  else
+    echo -e "${RED}✗ Migration failed${NC}"
+    exit 1
+  fi
+else
+  echo -e "\n${GREEN}✓ Step 4: No schema changes detected, skipping migration${NC}"
+fi
+
+# Step 5: Stop containers
+echo -e "\n${YELLOW}🛑 Step 5: Stopping containers...${NC}"
 docker-compose down
 
-# Rebuild images
-echo "🔨 Building Docker images..."
-docker-compose build --no-cache
+# Step 6: Build new image
+echo -e "\n${YELLOW}🔨 Step 6: Building new image...${NC}"
+export DOCKER_BUILDKIT=1
+if [ "$NO_CACHE" = true ]; then
+  echo -e "${BLUE}→ Building with --no-cache${NC}"
+  docker-compose build --no-cache app
+else
+  echo -e "${BLUE}→ Building with cache${NC}"
+  docker-compose build app
+fi
 
-# Start containers
-echo "🚀 Starting containers..."
+# Step 7: Start services
+echo -e "\n${YELLOW}▶️  Step 7: Starting services...${NC}"
 docker-compose up -d
 
-# Wait for containers to be healthy
-echo "⏳ Waiting for containers to be ready..."
-sleep 5
+# Step 8: Wait for healthcheck
+echo -e "\n${YELLOW}⏳ Step 8: Waiting for services to be ready...${NC}"
+for i in {1..10}; do
+  if docker ps | grep -q sigura-app; then
+    echo -e "${GREEN}✓ Containers started (${i}s)${NC}"
+    break
+  fi
+  sleep 1
+done
 
-# Check container status
-echo ""
-echo "📊 Container Status:"
-docker-compose ps
+# Step 9: Regenerate Prisma Client in container
+echo -e "\n${YELLOW}🔧 Step 9: Regenerating Prisma client in container...${NC}"
+docker exec sigura-app bunx prisma generate > /dev/null 2>&1 && echo -e "${GREEN}✓ Prisma client generated${NC}" || echo -e "${YELLOW}⚠️  Prisma client generation skipped${NC}"
 
-# Check uploads volume
-echo ""
-echo "💾 Uploads Volume:"
-docker volume inspect pustaka_uploads_data --format '{{ .Mountpoint }}' || echo "Volume not found"
+# Step 10: Verify deployment
+echo -e "\n${YELLOW}✅ Step 10: Verifying deployment...${NC}"
+
+# Check if app is running
+if docker ps | grep -q sigura-app; then
+  echo -e "${GREEN}✓ App container is running${NC}"
+else
+  echo -e "${RED}✗ App container is not running${NC}"
+  docker logs sigura-app --tail=50
+  exit 1
+fi
+
+# Check if database is accessible
+if docker exec sigura-app bunx prisma db execute --stdin <<< "SELECT 1" &> /dev/null; then
+  echo -e "${GREEN}✓ Database connection OK${NC}"
+else
+  echo -e "${RED}✗ Database connection failed${NC}"
+  exit 1
+fi
+
+# Verify KBLICategory enum in app
+ENUM_COUNT=$(docker exec sigura-db psql -U sigura -d sigura_production -tAc "SELECT count(*) FROM pg_enum WHERE enumtypid = (SELECT oid FROM pg_type WHERE typname = 'KBLICategory')")
+if [ "$ENUM_COUNT" -eq "21" ]; then
+  echo -e "${GREEN}✓ KBLICategory enum has all 21 values (A-U)${NC}"
+else
+  echo -e "${YELLOW}⚠️  KBLICategory has $ENUM_COUNT values (expected 21)${NC}"
+fi
+
+# Check HTTP endpoint
+sleep 3
+if curl -s -f http://localhost:3000/api/auth/providers > /dev/null 2>&1; then
+  echo -e "${GREEN}✓ HTTP endpoint OK${NC}"
+else
+  echo -e "${RED}✗ HTTP endpoint not responding${NC}"
+  exit 1
+fi
+
+# Check for startup errors
+ERROR_COUNT=$(docker logs sigura-app --since 1m 2>&1 | grep -i error | grep -v "prisma:error" | wc -l)
+if [ "$ERROR_COUNT" -gt "0" ]; then
+  echo -e "${YELLOW}⚠️  Found $ERROR_COUNT errors in logs${NC}"
+else
+  echo -e "${GREEN}✓ No errors in recent logs${NC}"
+fi
 
 # Show logs
-echo ""
-echo "📋 Recent Logs:"
-docker-compose logs --tail=20
+echo -e "\n${YELLOW}📋 Recent logs:${NC}"
+docker logs sigura-app --tail=20
 
-echo ""
-echo "✅ Deployment complete!"
-echo ""
-echo "🌐 Application: http://localhost:3000"
-echo "📊 Database: postgresql://sigura:***@localhost:5432/sigura_production"
-echo ""
-echo "Commands:"
-echo "  - View logs:    docker-compose logs -f"
-echo "  - Stop:         docker-compose down"
-echo "  - Restart:      docker-compose restart"
-echo ""
+# Show container stats
+echo -e "\n${YELLOW}📊 Container stats:${NC}"
+docker stats sigura-app --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}"
+
+echo -e "\n${GREEN}================================${NC}"
+echo -e "${GREEN}✅ Deployment completed successfully!${NC}"
+echo -e "${GREEN}================================${NC}"
+echo -e "\n📍 Application URL: ${YELLOW}http://localhost:3000${NC}"
+echo -e "📋 View logs: ${YELLOW}docker logs -f sigura-app${NC}"
+echo -e "💾 Backup file: ${YELLOW}$BACKUP_FILE${NC}"
+echo -e "🔄 Rollback: ${YELLOW}docker-compose down && docker exec -i sigura-db psql -U sigura -d sigura_production < $BACKUP_FILE${NC}"

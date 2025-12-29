@@ -67,3 +67,43 @@ Central type definitions in `src/types/index.ts`. Separate Dexie types in `src/l
 - UI components from shadcn/ui in `src/components/ui/`
 - Forms use react-hook-form with zod validation
 - Toast notifications via sonner
+
+## Deployment
+
+### Docker Deployment (Production)
+
+**One-command deploy:**
+```bash
+./deploy.sh
+```
+
+**Manual deployment:**
+See `DEPLOY.md` for detailed instructions or `DEPLOY_QUICKREF.md` for quick reference.
+
+**Key files:**
+- `Dockerfile` - Multi-stage build (Bun deps → Node build → Bun runtime)
+- `docker-compose.yml` - Services configuration
+- `deploy.sh` - Automated deployment script with DB migration
+- `rollback.sh` - Rollback script for disaster recovery
+- `prisma/migrations/migrate_to_kbli_category.sql` - Database migration
+
+**Docker Build:**
+- Uses BuildKit for caching (`DOCKER_BUILDKIT=1`)
+- Hybrid approach: Bun for dependencies & runtime, Node.js for stable build
+- Image size: ~370MB
+- Startup time: ~85ms (with Bun)
+
+**Database Migration:**
+Always run migration before deploying code changes that modify schema:
+```bash
+docker cp prisma/migrations/migrate_to_kbli_category.sql sigura-db:/tmp/
+docker exec sigura-db psql -U sigura -d sigura_production -f /tmp/migrate_to_kbli_category.sql
+```
+
+### Environment Variables
+
+Required for production:
+- `DATABASE_URL` - PostgreSQL connection string
+- `NEXTAUTH_URL` - Application URL
+- `NEXTAUTH_SECRET` - Secret for JWT signing
+- `DEMO_MODE` - Set to "false" for production
