@@ -31,6 +31,7 @@ export interface Business {
     createdAt: Date;
     syncedAt?: Date;
     isSynced: boolean;
+    userId?: string; // User ID who created this business (populated after sync)
 }
 
 export class AppDatabase extends Dexie {

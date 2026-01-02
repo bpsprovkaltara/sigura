@@ -12,12 +12,14 @@ import {
     Building2,
     Users,
     Loader2,
+    Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { handleSignOut } from "@/lib/auth-utils";
 import { toast } from "sonner";
+import { useMapStore } from "@/store/useMapStore";
 
 const sidebarItems = [
     {
@@ -132,6 +134,27 @@ function SidebarContent({
                     {!isCollapsed && <span>SIGURA</span>}
                 </div>
             </div>
+
+            {/* Add Geotagging Button - Only for ADMIN */}
+            {userRole === "ADMIN" && (
+                <div className="px-3 pb-2">
+                    <Link
+                        href="/map"
+                        onClick={() => {
+                            useMapStore.getState().setIsAddingBusiness(true);
+                        }}
+                        className={cn(
+                            "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-all duration-200 group relative",
+                            "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white",
+                            isCollapsed && "justify-center"
+                        )}
+                        title={isCollapsed ? "Tambah Geotagging" : undefined}
+                    >
+                        <Plus className="h-5 w-5 min-w-[20px]" />
+                        {!isCollapsed && <span>Tambah Geotagging</span>}
+                    </Link>
+                </div>
+            )}
 
             {/* Navigation */}
             <div className="flex-1 px-3 py-6 space-y-2 overflow-y-auto">

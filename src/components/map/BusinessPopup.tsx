@@ -18,20 +18,24 @@
 import { Business } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Briefcase, Calendar, Edit, Trash2 } from "lucide-react";
+import { getPhotoUrl } from "@/lib/photo-utils";
 
 /** Props untuk BusinessPopup component */
 interface BusinessPopupProps {
     /** Data usaha yang akan ditampilkan */
     business: Business;
     /** Callback saat tombol Edit ditekan */
-    onEdit: () => void;
+    onEdit?: () => void;
     /** Callback saat tombol Hapus ditekan */
-    onDelete: () => void;
+    onDelete?: () => void;
+    /** Mode hanya baca (sembunyikan tombol aksi) */
+    readonly?: boolean;
 }
 
-export function BusinessPopup({ business, onEdit, onDelete }: BusinessPopupProps) {
+export function BusinessPopup({ business, onEdit, onDelete, readonly = false }: BusinessPopupProps) {
     // Prioritaskan photoUrl (server) dibanding photo (local base64)
-    const photoSrc = business.photoUrl || business.photo;
+    // Gunakan getPhotoUrl untuk handle berbagai format URL
+    const photoSrc = getPhotoUrl(business.photoUrl) || getPhotoUrl(business.photo);
 
     return (
         <div className="p-0 overflow-hidden rounded-2xl shadow-xl font-sans w-[280px] border border-orange-100 bg-white">
@@ -95,25 +99,27 @@ export function BusinessPopup({ business, onEdit, onDelete }: BusinessPopupProps
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1 h-9 text-xs rounded-xl border-orange-200 text-orange-700 hover:bg-orange-50 hover:text-orange-800 transition-colors"
-                        onClick={onEdit}
-                    >
-                        <Edit className="h-3.5 w-3.5 mr-1.5" />
-                        Edit Data
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-9 w-9 rounded-xl text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors"
-                        onClick={onDelete}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                </div>
+                {!readonly && (
+                    <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1 h-9 text-xs rounded-xl border-orange-200 text-orange-700 hover:bg-orange-50 hover:text-orange-800 transition-colors"
+                            onClick={onEdit}
+                        >
+                            <Edit className="h-3.5 w-3.5 mr-1.5" />
+                            Edit Data
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-9 w-9 rounded-xl text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+                            onClick={onDelete}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )}
             </div>
         </div>
     );

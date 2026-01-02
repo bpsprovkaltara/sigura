@@ -41,6 +41,7 @@ import { Business } from "@/lib/db";
 import { useEffect } from "react";
 import { useSLSDetection } from "@/hooks/useSLSDetection";
 import { Save, X, MapPin, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { getPhotoUrl } from "@/lib/photo-utils";
 
 /** Kategori KBLI 2025 */
 const KBLI_CATEGORIES = [
@@ -212,9 +213,9 @@ export function EditBusinessForm({
                 <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
                     {/* Header Image / Map Location Info */}
                     <div className="relative rounded-2xl overflow-hidden shadow-lg mb-8 group ring-4 ring-white bg-slate-100 h-48 flex items-center justify-center">
-                        {initialData?.photoUrl || initialData?.photo ? (
+                        {(initialData?.photoUrl || initialData?.photo) ? (
                             <img
-                                src={initialData.photoUrl || initialData.photo}
+                                src={getPhotoUrl(initialData.photoUrl) || getPhotoUrl(initialData.photo)}
                                 className="w-full h-full object-cover"
                                 alt="Business"
                             />
