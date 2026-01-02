@@ -36,8 +36,10 @@ services:
       # Database
       DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
 
-      # NextAuth
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      # NextAuth Configuration
+      # PENTING: Untuk production, set ini ke domain Anda!
+      # Contoh: https://sigura.backstack.my.id
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-https://sigura.backstack.my.id}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme_1234567890_secure_key}
 
       # App Config
@@ -55,6 +57,7 @@ services:
       - ./data:/app/data:ro
       # ✅ Mount uploads folder untuk persistent photo storage
       - uploads_data:/app/public/uploads
+
   # Nginx (optional - for SSL/reverse proxy)
   # Uncomment if you want to use Nginx for SSL termination
   # nginx:
