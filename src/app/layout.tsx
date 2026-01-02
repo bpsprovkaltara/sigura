@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { VersionChecker } from "@/components/VersionChecker";
 
 const figtree = Figtree({ subsets: ["latin"] });
 
@@ -37,6 +38,7 @@ export default function RootLayout({
       </head>
       <body className={`${figtree.className} antialiased`}>
         <SessionProvider>
+          <VersionChecker />
           <div className="flex h-screen w-full bg-slate-50 overflow-hidden">
             <div className="flex flex-col flex-1 h-full w-full relative overflow-hidden">
               <Header />
