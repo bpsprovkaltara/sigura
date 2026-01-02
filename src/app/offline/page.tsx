@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Halaman Offline Fallback
  * 
