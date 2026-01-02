@@ -13,6 +13,7 @@ import {
     LogOut,
     Plus,
     Loader2,
+    User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { handleSignOut } from "@/lib/auth-utils";
@@ -31,6 +32,12 @@ const navItems = [
         href: "/businesses",
         icon: Building2,
         roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"], // All roles
+    },
+    {
+        title: "Profil",
+        href: "/profile",
+        icon: User,
+        roles: ["SUPERVISOR", "ENUMERATOR"], // Non-admin only
     },
     {
         title: "Users",

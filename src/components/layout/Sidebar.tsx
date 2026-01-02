@@ -13,6 +13,7 @@ import {
     Users,
     Loader2,
     Plus,
+    User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -33,6 +34,12 @@ const sidebarItems = [
         href: "/businesses",
         icon: Building2,
         roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"],
+    },
+    {
+        title: "Profil",
+        href: "/profile",
+        icon: User,
+        roles: ["SUPERVISOR", "ENUMERATOR"], // Non-admin only
     },
     {
         title: "Users",
