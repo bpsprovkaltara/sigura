@@ -5,18 +5,46 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db, Business } from "@/lib/db";
 import { useEffect, useState } from "react";
 
-// Extended Business type with sync status
+/**
+ * Extended Business type that includes synchronization status.
+ * This type is used to unify data from local IndexedDB and the remote server.
+ */
 export type BusinessWithSyncStatus = Business & {
+    /**
+     * The synchronization status of the business record:
+     * - `synced`: Exists in both local DB and Server (and is marked synced locally).
+     * - `local`: Exists only in local DB (or is unsynced modifications).
+     * - `database`: Exists only on the Server (fetched via API, not yet in local DB).
+     */
     syncStatus: "synced" | "local" | "database";
 };
 
+/**
+ * BusinessesPage Component
+ *
+ * The main page for managing business data. It implements a "Hybrid Data Strategy":
+ * 1. fetches local data from IndexedDB (offline-first).
+ * 2. fetches remote data from the API (online-only).
+ * 3. Merges them into a unified list, handling duplicates and determining sync status.
+ *
+ * It also handles the "Delete" and "Update" logic, which differs based on the sync status
+ * of the record (e.g., deleting from server vs deleting locally).
+ *
+ * @page
+ */
 export default function BusinessesPage() {
+    // 1. Live Query to IndexedDB: Automatically updates when local data changes
     const localBusinesses = useLiveQuery(() => db.businesses.toArray().then(items => items.reverse()), []);
+
+    // 2. React State for Server Data and Merged Data
     const [serverBusinesses, setServerBusinesses] = useState<any[]>([]);
     const [mergedBusinesses, setMergedBusinesses] = useState<BusinessWithSyncStatus[]>([]);
     const [isLoadingServer, setIsLoadingServer] = useState(true);
 
-    // Fetch server data
+    /**
+     * Fetch all businesses from the server API.
+     * This is an expensive operation and happens on mount or after actions.
+     */
     const fetchServerBusinesses = async () => {
         try {
             setIsLoadingServer(true);
@@ -32,37 +60,46 @@ export default function BusinessesPage() {
         }
     };
 
+    // Initial fetch on mount
     useEffect(() => {
         fetchServerBusinesses();
     }, []);
 
-    // Merge local and server data
+    /**
+     * HYBRID MERGING LOGIC
+     *
+     * This effect runs whenever `localBusinesses` or `serverBusinesses` change.
+     * It combines them into a single list (`mergedBusinesses`), prioritizing local data
+     * but enriching it with server status.
+     */
     useEffect(() => {
         if (!localBusinesses) return;
 
         const merged: BusinessWithSyncStatus[] = [];
         const processedServerIds = new Set<string>();
 
-        // Process local businesses
+        // Step 1: Process ALL Local Businesses first
         localBusinesses.forEach(localBusiness => {
             if (localBusiness.isSynced && localBusiness.serverId) {
-                // Find matching server business
+                // If local claims to be synced, check if it really exists on server
                 const serverBusiness = serverBusinesses.find(sb => sb.id === localBusiness.serverId);
                 if (serverBusiness) {
+                    // Match found! It is effectively "Synced".
                     processedServerIds.add(serverBusiness.id);
                     merged.push({
                         ...localBusiness,
                         syncStatus: "synced"
                     });
                 } else {
-                    // Synced but not found on server (edge case)
+                    // Edge case: Local says synced, but server doesn't have it (maybe deleted on server?)
+                    // Treat as "local" so user sees it exists locally.
                     merged.push({
                         ...localBusiness,
                         syncStatus: "local"
                     });
                 }
             } else {
-                // Not synced, local only
+                // Not marked synced, so it is purely "Local" (unsynced changes or new item)
                 merged.push({
                     ...localBusiness,
                     syncStatus: "local"
@@ -70,10 +107,12 @@ export default function BusinessesPage() {
             }
         });
 
-        // Add server-only businesses (not in local IndexedDB)
+        // Step 2: process Server-Only Businesses
+        // These are records that exist on the server but are NOT in the user's local DB yet.
         serverBusinesses.forEach(serverBusiness => {
             if (!processedServerIds.has(serverBusiness.id)) {
-                // Convert server business to local format
+                // Convert server response format to internal Business format
+                // Note: We set `id` (local ID) to undefined/special value since it's not in Dexie.
                 merged.push({
                     id: undefined, // No local ID
                     serverId: serverBusiness.id,
@@ -95,13 +134,13 @@ export default function BusinessesPage() {
                     latitude: serverBusiness.latitude,
                     longitude: serverBusiness.longitude,
                     accuracy: serverBusiness.accuracy,
-                    photo: "", // No local photo
+                    photo: "", // Server data only has photoUrl, no local blob
                     photoUrl: serverBusiness.photoUrl,
                     slsCode: serverBusiness.slsCode,
                     createdAt: new Date(serverBusiness.createdAt),
                     syncedAt: serverBusiness.syncedAt ? new Date(serverBusiness.syncedAt) : undefined,
                     isSynced: true,
-                    syncStatus: "database"
+                    syncStatus: "database" // Key indicator that this is server-only
                 });
             }
         });
@@ -109,16 +148,17 @@ export default function BusinessesPage() {
         setMergedBusinesses(merged);
     }, [localBusinesses, serverBusinesses]);
 
+    /**
+     * Handles deletion of a business.
+     * Logic varies depending on whether the data is Local, Synced, or Server-only.
+     *
+     * @param business The business object to delete
+     */
     const handleDelete = async (business: BusinessWithSyncStatus) => {
-        console.log("🗑️  DELETE OPERATION START");
-        console.log("   Business:", {
-            localId: business.id,
-            serverId: business.serverId,
-            name: business.name,
-            syncStatus: business.syncStatus,
-        });
+        console.log("🗑️  DELETE OPERATION START", business.name);
 
-        // Server-only business (database status)
+        // Case 1: Server-only business (exists only in Database)
+        // Action: Delete directly from API.
         if (business.syncStatus === "database" && business.serverId) {
             console.log("   🌐 Server-only business, deleting from server...");
             const response = await fetch(`/api/businesses/${business.serverId}`, {
@@ -127,21 +167,18 @@ export default function BusinessesPage() {
 
             if (!response.ok) {
                 const error = await response.json();
-                console.error("   ❌ API DELETE failed:", error);
                 throw new Error(error.error || "Gagal menghapus dari server");
             }
             console.log("   ✅ Deleted from server successfully");
-            console.log("🗑️  DELETE OPERATION COMPLETE\n");
             return;
         }
 
-        // Local or synced business
+        // Case 2: Local or Synced business (exists in IndexedDB)
         if (!business.id) {
-            console.error("   ❌ No local ID found");
             throw new Error("Business ID tidak ditemukan");
         }
 
-        // If synced with server, delete from server first
+        // Sub-case: If it WAS synced, we must ALSO delete it from the server
         if (business.isSynced && business.serverId) {
             console.log("   ✅ Synced business, deleting from server first...");
             const response = await fetch(`/api/businesses/${business.serverId}`, {
@@ -150,28 +187,28 @@ export default function BusinessesPage() {
 
             if (!response.ok) {
                 const error = await response.json();
-                console.error("   ❌ API DELETE failed:", error);
                 throw new Error(error.error || "Gagal menghapus dari server");
             }
-            console.log("   ✅ Deleted from server successfully");
         }
 
-        // Delete from local IndexedDB
+        // Final Step: Always delete from Local DB (IndexedDB)
         console.log("   🔄 Deleting from IndexedDB...");
         await db.businesses.delete(business.id);
         console.log("   ✅ Deleted from IndexedDB");
-        console.log("🗑️  DELETE OPERATION COMPLETE\n");
     };
 
+    /**
+     * Handles updates to a business.
+     * Similar to delete, logic varies by sync status.
+     *
+     * @param business The original business object
+     * @param data The new data fields to update
+     */
     const handleUpdate = async (business: BusinessWithSyncStatus, data: Record<string, unknown>) => {
-        console.log("✏️  UPDATE OPERATION START");
-        console.log("   Business:", {
-            localId: business.id,
-            serverId: business.serverId,
-            syncStatus: business.syncStatus,
-        });
+        console.log("✏️  UPDATE OPERATION START", business.name);
 
-        // Server-only business (database status)
+        // Case 1: Server-only business
+        // Action: Update directly via API.
         if (business.syncStatus === "database" && business.serverId) {
             console.log("   🌐 Server-only business, updating on server...");
             const response = await fetch(`/api/businesses/${business.serverId}`, {
@@ -186,17 +223,15 @@ export default function BusinessesPage() {
                 const error = await response.json();
                 throw new Error(error.error || "Gagal memperbarui di server");
             }
-            console.log("   ✅ Updated on server successfully");
-            console.log("✏️  UPDATE OPERATION COMPLETE\n");
             return;
         }
 
-        // Local or synced business
+        // Case 2: Local or Synced business
         if (!business.id) {
             throw new Error("Business ID tidak ditemukan");
         }
 
-        // If synced with server, update on server first
+        // Sub-case: If synced, update Server first
         if (business.isSynced && business.serverId) {
             console.log("   ✅ Synced business, updating on server first...");
             const response = await fetch(`/api/businesses/${business.serverId}`, {
@@ -211,14 +246,12 @@ export default function BusinessesPage() {
                 const error = await response.json();
                 throw new Error(error.error || "Gagal memperbarui di server");
             }
-            console.log("   ✅ Updated on server successfully");
         }
 
-        // Update in local IndexedDB
+        // Final Step: Update Local DB
         console.log("   🔄 Updating in IndexedDB...");
         await db.businesses.update(business.id, data);
         console.log("   ✅ Updated in IndexedDB");
-        console.log("✏️  UPDATE OPERATION COMPLETE\n");
     };
 
     const isLoading = !localBusinesses || isLoadingServer;

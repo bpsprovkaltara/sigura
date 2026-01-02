@@ -5,8 +5,9 @@
  *
  * Menampilkan daftar usaha dalam bentuk tabel dengan fitur:
  * - Pencarian berdasarkan nama, pemilik, atau alamat
- * - Edit data usaha melalui dialog
- * - Hapus data usaha
+ * - Edit data usaha melalui dialog (Sheet)
+ * - Hapus data usaha dengan konfirmasi
+ * - Indikator status sinkronisasi
  *
  * @component
  * @example
@@ -29,18 +30,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -51,50 +40,28 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Edit, Trash2, MoreHorizontal, Search, Cloud, HardDrive, CheckCircle2 } from "lucide-react";
+import { Edit, Trash2, Search, Cloud, HardDrive, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { Business } from "@/lib/db";
 import { BusinessWithSyncStatus } from "@/app/businesses/page";
 import { EditBusinessForm } from "./EditBusinessForm";
 
 /** Props untuk BusinessList component */
 interface BusinessListProps {
-    /** Array data usaha yang akan ditampilkan */
+    /** Array data usaha yang akan ditampilkan (Local + Server merged) */
     data: BusinessWithSyncStatus[];
     /** Callback saat tombol hapus ditekan */
     onDelete: (business: BusinessWithSyncStatus) => void;
     /** Callback saat data usaha diupdate */
     onUpdate: (business: BusinessWithSyncStatus, data: Record<string, unknown>) => Promise<void>;
-    /** Callback after successful deletion for refreshing data */
+    /** Callback setelah berhasil menghapus data (untuk refresh) */
     onDeleteSuccess?: () => void;
 }
 
 /**
- * Menampilkan status usaha dengan badge berwarna
- *
- * @param status - Status usaha (ACTIVE/INACTIVE/CLOSED)
- */
-function StatusBadge({ status }: { status: string | undefined }) {
-    const isActive = status === "ACTIVE";
-
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${isActive
-                ? "bg-accent/20 text-primary-foreground border-accent"
-                : "bg-red-50 text-red-600 border-red-100"
-                }`}
-        >
-            <span
-                className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-primary" : "bg-red-500"
-                    }`}
-            />
-            {isActive ? "Aktif" : "Tutup"}
-        </span>
-    );
-}
-
-/**
- * Display sync status badge
+ * Menampilkan status sinkronisasi data dengan badge.
+ * - Tersinkron (Hijau): Data ada di lokal dan server.
+ * - Lokal (Orange): Data hanya ada di lokal (belum di-sync).
+ * - Database (Biru): Data hanya ada di server (belum di-cache lokal).
  */
 function SyncStatusBadge({ status }: { status: "synced" | "local" | "database" }) {
     const configs = {
@@ -131,15 +98,16 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
     const [editingBusiness, setEditingBusiness] = useState<BusinessWithSyncStatus | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
 
-    /**
-     * Filter data berdasarkan search term
-     * Mencari di: nama usaha, nama pemilik, alamat
-     */
+    // -- Pagination State --
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
 
     /**
-     * Filter data based on search term
+     * Filter data berdasarkan search term.
+     * Mencari kecocokan case-insensitive pada:
+     * - Nama Usaha
+     * - Nama Pemilik
+     * - Alamat
      */
     const filteredData = data.filter(
         (item) =>
@@ -148,9 +116,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
             item.address.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    /**
-     * Pagination Logic
-     */
+    // -- Pagination Logic --
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
     const paginatedData = filteredData.slice(
         (currentPage - 1) * itemsPerPage,
@@ -166,7 +132,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
     };
 
     /**
-     * Handler to open edit sheet
+     * Membuka form edit untuk usaha yang dipilih
      */
     const handleEdit = (business: BusinessWithSyncStatus) => {
         setEditingBusiness(business);
@@ -174,7 +140,8 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
     };
 
     /**
-     * Handler to save changes
+     * Menyimpan perubahan dari form edit.
+     * Memanggil prop `onUpdate` dan menampilkan notifikasi toast.
      */
     const handleSaveEdit = async (formData: Record<string, unknown>) => {
         if (editingBusiness) {
@@ -205,7 +172,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
                         value={searchTerm}
                         onChange={(e) => {
                             setSearchTerm(e.target.value);
-                            setCurrentPage(1); // Reset to page 1 on search
+                            setCurrentPage(1); // Reset ke halaman 1 saat mencari
                         }}
                         className="pl-10 rounded-full border-slate-200"
                     />
@@ -257,6 +224,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center justify-end gap-2">
+                                            {/* Edit Button */}
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
@@ -269,6 +237,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
                                                 <Edit className="h-4 w-4" />
                                             </Button>
 
+                                            {/* Delete Button with Confirmation Dialog */}
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild onClick={(e) => e.stopPropagation()}>
                                                     <Button
@@ -307,7 +276,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
                                                                 e.stopPropagation();
                                                                 try {
                                                                     await onDelete(business);
-                                                                    // Close edit form if it's open for this business
+                                                                    // Tutup form edit jika sedang terbuka untuk bisnis yang dihapus
                                                                     if (editingBusiness?.id === business.id ||
                                                                         editingBusiness?.serverId === business.serverId) {
                                                                         setIsEditOpen(false);
@@ -317,7 +286,7 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
                                                                         description: "Data usaha telah dihapus dari penyimpanan.",
                                                                         icon: <Trash2 className="w-5 h-5 text-red-500" />,
                                                                     });
-                                                                    // Trigger refresh
+                                                                    // Trigger refresh data parent
                                                                     onDeleteSuccess?.();
                                                                 } catch (error) {
                                                                     console.error("Delete failed:", error);
@@ -369,13 +338,13 @@ export function BusinessList({ data, onDelete, onUpdate, onDeleteSuccess }: Busi
                 </div>
             </div>
 
-            {/* Edit Sheet (No Dialog Wrapper) */}
+            {/* Edit Sheet */}
             {editingBusiness && (
                 <EditBusinessForm
                     open={isEditOpen}
                     onOpenChange={setIsEditOpen}
                     initialData={editingBusiness}
-                    onSubmit={(values) => handleSaveEdit(values as any)} // Cast safely as types align
+                    onSubmit={(values) => handleSaveEdit(values as any)}
                 />
             )}
         </div>

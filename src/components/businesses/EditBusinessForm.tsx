@@ -43,7 +43,10 @@ import { useSLSDetection } from "@/hooks/useSLSDetection";
 import { Save, X, MapPin, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { getPhotoUrl } from "@/lib/photo-utils";
 
-/** Kategori KBLI 2025 */
+/** 
+ * Daftar Kategori KBLI 2025 yang disederhanakan untuk dropdown.
+ * Meliputi kategori A sampai U.
+ */
 const KBLI_CATEGORIES = [
     { value: "A", label: "A - Pertanian, Kehutanan dan Perikanan" },
     { value: "B", label: "B - Pertambangan dan Penggalian" },
@@ -69,10 +72,11 @@ const KBLI_CATEGORIES = [
 ] as const;
 
 /**
- * Schema validasi form edit usaha (Identik dengan CreateBusinessForm)
+ * Schema validasi form edit usaha menggunakan Zod.
+ * Identik dengan CreateBusinessForm untuk konsistensi.
  */
 const editBusinessSchema = z.object({
-    // 5 Field Wajib
+    // -- 5 Field Wajib --
     name: z.string().min(1, "Nama usaha wajib diisi"),
     businessActivity: z.string().min(1, "Kegiatan usaha wajib diisi"),
     yearEstablished: z.number()
@@ -81,12 +85,12 @@ const editBusinessSchema = z.object({
     address: z.string().min(1, "Alamat wajib diisi"),
     phone: z.string().min(1, "Nomor telepon wajib diisi"),
 
-    // Field Opsional (visible) - Detail Tambahan
+    // -- Field Opsional (visible) --
     ownerName: z.string().optional(),
     category: z.string().optional(), // Kategori KBLI 2025 (A-U)
     kbli: z.string().optional(), // Kode KBLI 5 digit
 
-    // Field Hidden (dengan default)
+    // -- Field Hidden / Default --
     commercialName: z.string().optional(),
     whatsapp: z.string().optional(),
     email: z.string().optional(),
@@ -95,7 +99,7 @@ const editBusinessSchema = z.object({
     nib: z.string().optional(),
     status: z.enum(["ACTIVE", "INACTIVE", "CLOSED"]).optional(),
 
-    // Koordinat
+    // -- Koordinat (Read-only/Hidden) --
     latitude: z.number(),
     longitude: z.number(),
 });
@@ -103,10 +107,15 @@ const editBusinessSchema = z.object({
 type EditBusinessFormValues = z.infer<typeof editBusinessSchema>;
 
 interface EditBusinessFormProps {
+    /** Status visibilitas sheet */
     open: boolean;
+    /** Callback untuk mengubah visibilitas sheet */
     onOpenChange: (open: boolean) => void;
+    /** Data awal usaha yang akan diedit */
     initialData?: Business;
+    /** Callback saat form disubmit valid */
     onSubmit: (data: EditBusinessFormValues) => void;
+    /** Indikator loading saat submit */
     isLoading?: boolean;
 }
 
@@ -126,7 +135,7 @@ export function EditBusinessForm({
             address: "",
             phone: "",
             ownerName: "",
-            category: undefined, // Kategori KBLI 2025 (A-U)
+            category: undefined,
             kbli: "",
             commercialName: "-",
             whatsapp: "",
@@ -140,13 +149,18 @@ export function EditBusinessForm({
         },
     });
 
-    // Detect SLS based on business location (stored info)
+    /**
+     * Hook untuk mendeteksi SLS (Satuan Lingkungan Setempat) secara otomatis
+     * berdasarkan koordinat latitude/longitude yang ada di initialData.
+     */
     const { slsInfo, loading: slsLoading } = useSLSDetection(
         initialData?.latitude ?? null,
         initialData?.longitude ?? null
     );
 
-    // Populate form with initial data
+    /**
+     * Effect: Mengisi form dengan data awal ketika `initialData` berubah.
+     */
     useEffect(() => {
         if (initialData) {
             form.reset({
@@ -157,7 +171,7 @@ export function EditBusinessForm({
                 phone: initialData.phone || "",
 
                 ownerName: initialData.ownerName,
-                category: initialData.category || undefined, // Kategori KBLI 2025 (A-U)
+                category: initialData.category || undefined,
                 kbli: initialData.kbli || "",
 
                 commercialName: initialData.commercialName || "-",
@@ -174,6 +188,10 @@ export function EditBusinessForm({
         }
     }, [initialData, form]);
 
+    /**
+     * Handler submit form.
+     * Memanggil prop `onSubmit` dan menutup sheet jika berhasil.
+     */
     const handleSubmit = async (values: EditBusinessFormValues) => {
         try {
             await onSubmit(values);
@@ -269,6 +287,7 @@ export function EditBusinessForm({
 
                     <Form {...form}>
                         <form id="edit-business-form" onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
+                            {/* Section: Informasi Utama */}
                             <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
                                 <h3 className="font-bold text-primary mb-4 flex items-center gap-2">
                                     <div className="w-1 h-4 bg-accent rounded-full" />
@@ -353,6 +372,7 @@ export function EditBusinessForm({
                                 </div>
                             </div>
 
+                            {/* Section: Detail Tambahan */}
                             <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
                                 <h3 className="font-bold text-primary mb-4 flex items-center gap-2">
                                     <div className="w-1 h-4 bg-orange-400 rounded-full" />
@@ -374,7 +394,6 @@ export function EditBusinessForm({
                                         )}
                                     />
 
-                                    {/* Kategori KBLI 2025 */}
                                     <FormField
                                         control={form.control}
                                         name="category"
@@ -423,7 +442,6 @@ export function EditBusinessForm({
                                         )}
                                     />
 
-                                    {/* Kode KBLI Spesifik */}
                                     <FormField
                                         control={form.control}
                                         name="kbli"
@@ -443,7 +461,7 @@ export function EditBusinessForm({
                     </Form>
                 </div>
 
-                {/* Footer */}
+                {/* Footer Buttons */}
                 <div className="p-4 pb-8 md:pb-4 bg-white border-t border-gray-100 flex gap-3 z-30 flex-none shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] pb-safe">
                     <Button
                         type="button"
