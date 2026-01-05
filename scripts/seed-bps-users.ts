@@ -1,5 +1,4 @@
 import { PrismaClient } from "@prisma/client";
-import { hash } from "bcryptjs";
 import { readFileSync } from "fs";
 import { join } from "path";
 
@@ -22,8 +21,11 @@ async function seedBpsUsers() {
 
         console.log(`📋 Found ${usernames.length} usernames in bps_username.txt\n`);
 
-        // Hash password once (same for all users)
-        const hashedPassword = await hash(DEFAULT_PASSWORD, 10);
+        // Hash password once using Bun's native bcrypt (same for all users)
+        const hashedPassword = await Bun.password.hash(DEFAULT_PASSWORD, {
+            algorithm: "bcrypt",
+            cost: 10,
+        });
 
         let created = 0;
         let skipped = 0;
