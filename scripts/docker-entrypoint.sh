@@ -38,6 +38,70 @@ async function checkAdmin() {
 checkAdmin().catch(console.error);
 "
 
+# Seed BPS users from bps_username.txt
+echo "👥 Seeding BPS users..."
+node -e "
+const { PrismaClient } = require('@prisma/client');
+const { hash } = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
+
+const prisma = new PrismaClient();
+
+async function seedBpsUsers() {
+  try {
+    const filePath = path.join(process.cwd(), 'bps_username.txt');
+    
+    if (!fs.existsSync(filePath)) {
+      console.log('⚠️  bps_username.txt not found, skipping BPS users seeding');
+      return;
+    }
+
+    const content = fs.readFileSync(filePath, 'utf-8');
+    const usernames = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    
+    // Count existing BPS users
+    const existingCount = await prisma.user.count({
+      where: { email: { endsWith: '@bps.go.id' } }
+    });
+    
+    if (existingCount >= usernames.length) {
+      console.log('✅ BPS users already seeded:', existingCount, 'users');
+      return;
+    }
+
+    const hashedPassword = await hash('se2026', 10);
+    let created = 0;
+
+    for (const username of usernames) {
+      const email = username + '@bps.go.id';
+      const exists = await prisma.user.findUnique({ where: { email } });
+      
+      if (!exists) {
+        await prisma.user.create({
+          data: {
+            email,
+            password: hashedPassword,
+            name: username.replace(/[._-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+            role: 'ENUMERATOR',
+            isActive: true,
+          },
+        });
+        created++;
+      }
+    }
+
+    console.log('✅ BPS users seeded:', created, 'new users created');
+  } catch (error) {
+    console.error('⚠️  BPS users seeding failed:', error.message);
+  } finally {
+    await prisma.\$disconnect();
+  }
+}
+
+seedBpsUsers();
+"
+
 # Check if SLS boundaries are imported
 echo "🗺️  Checking SLS boundaries..."
 node -e "

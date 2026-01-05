@@ -14,7 +14,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Users, Building2, MapPin, Plus, Download, LogOut, Loader2 } from "lucide-react";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { Users, Building2, MapPin, Plus, Download, LogOut, Loader2, BarChart3, Map, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { handleSignOut } from "@/lib/auth-utils";
 
@@ -23,6 +31,19 @@ interface Stats {
     totalBusinesses: number;
     activeBusinesses: number;
     unsyncedBusinesses: number;
+}
+
+interface UserStat {
+    userId: string;
+    name: string;
+    email: string;
+    count: number;
+}
+
+interface RegionStats {
+    kabupaten: { name: string; count: number }[];
+    kecamatan: { kecamatan: string; kabupaten: string; count: number }[];
+    desa: { desa: string; kecamatan: string; kabupaten: string; count: number }[];
 }
 
 export default function AdminPage() {
@@ -36,6 +57,13 @@ export default function AdminPage() {
     });
     const [showAddUser, setShowAddUser] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    // Monitoring stats
+    const [userStats, setUserStats] = useState<UserStat[]>([]);
+    const [regionStats, setRegionStats] = useState<RegionStats | null>(null);
+    const [isLoadingStats, setIsLoadingStats] = useState(false);
+    const [expandedKab, setExpandedKab] = useState<string | null>(null);
+    const [expandedKec, setExpandedKec] = useState<string | null>(null);
 
     const [newUser, setNewUser] = useState({
         name: "",
@@ -55,6 +83,7 @@ export default function AdminPage() {
 
     useEffect(() => {
         loadStats();
+        loadMonitoringStats();
     }, []);
 
     const loadStats = async () => {
@@ -72,11 +101,27 @@ export default function AdminPage() {
                     totalUsers: users.length,
                     totalBusinesses: businesses.length,
                     activeBusinesses: businesses.filter((b: any) => b.status === "ACTIVE").length,
-                    unsyncedBusinesses: 0, // This would come from IndexedDB on client side
+                    unsyncedBusinesses: 0,
                 });
             }
         } catch (error) {
             console.error("Error loading stats:", error);
+        }
+    };
+
+    const loadMonitoringStats = async () => {
+        setIsLoadingStats(true);
+        try {
+            const response = await fetch("/api/stats");
+            if (response.ok) {
+                const data = await response.json();
+                setUserStats(data.byUser || []);
+                setRegionStats(data.byRegion || null);
+            }
+        } catch (error) {
+            console.error("Error loading monitoring stats:", error);
+        } finally {
+            setIsLoadingStats(false);
         }
     };
 
@@ -158,6 +203,18 @@ export default function AdminPage() {
         }
     };
 
+    // Get kecamatans for expanded kabupaten
+    const getKecamatansForKab = (kabName: string) => {
+        if (!regionStats) return [];
+        return regionStats.kecamatan.filter(k => k.kabupaten === kabName);
+    };
+
+    // Get desas for expanded kecamatan
+    const getDesasForKec = (kabName: string, kecName: string) => {
+        if (!regionStats) return [];
+        return regionStats.desa.filter(d => d.kabupaten === kabName && d.kecamatan === kecName);
+    };
+
     if (status === "loading" || !session || session.user.role !== "ADMIN") {
         return null;
     }
@@ -172,12 +229,13 @@ export default function AdminPage() {
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button onClick={() => loadStats()} variant="outline" size="sm" className="rounded-full border-orange-200 text-primary hover:bg-orange-50">
+                    <Button onClick={() => { loadStats(); loadMonitoringStats(); }} variant="outline" size="sm" className="rounded-full border-orange-200 text-primary hover:bg-orange-50">
                         Refresh Data
                     </Button>
                 </div>
             </div>
 
+            {/* Summary Stats Cards */}
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <Card className="rounded-3xl shadow-sm border-slate-100 hover:shadow-md transition-shadow">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -224,6 +282,161 @@ export default function AdminPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-slate-800">{stats.unsyncedBusinesses}</div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Monitoring Section */}
+            <div className="grid gap-6 lg:grid-cols-2">
+                {/* Geotagging per User */}
+                <Card className="rounded-3xl shadow-sm border-slate-100">
+                    <CardHeader>
+                        <div className="flex items-center gap-2">
+                            <BarChart3 className="h-5 w-5 text-primary" />
+                            <CardTitle className="text-xl text-primary">Geotagging per Pengguna</CardTitle>
+                        </div>
+                        <CardDescription>
+                            Jumlah data usaha yang diambil oleh setiap petugas
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {isLoadingStats ? (
+                            <div className="h-32 flex items-center justify-center">
+                                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                            </div>
+                        ) : userStats.length === 0 ? (
+                            <div className="h-32 flex items-center justify-center text-slate-400">
+                                Belum ada data
+                            </div>
+                        ) : (
+                            <div className="max-h-80 overflow-y-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="text-xs">Pengguna</TableHead>
+                                            <TableHead className="text-xs text-right">Jumlah</TableHead>
+                                            <TableHead className="text-xs w-24">Progress</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {userStats.slice(0, 10).map((user) => {
+                                            const maxCount = userStats[0]?.count || 1;
+                                            const percentage = (user.count / maxCount) * 100;
+                                            return (
+                                                <TableRow key={user.userId}>
+                                                    <TableCell className="py-2">
+                                                        <div className="flex flex-col">
+                                                            <span className="text-sm font-medium">{user.name}</span>
+                                                            <span className="text-xs text-slate-400">{user.email}</span>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-right font-bold text-primary">{user.count}</TableCell>
+                                                    <TableCell>
+                                                        <div className="w-full bg-slate-100 rounded-full h-2">
+                                                            <div
+                                                                className="bg-primary h-2 rounded-full transition-all"
+                                                                style={{ width: `${percentage}%` }}
+                                                            />
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Progress per Region */}
+                <Card className="rounded-3xl shadow-sm border-slate-100">
+                    <CardHeader>
+                        <div className="flex items-center gap-2">
+                            <Map className="h-5 w-5 text-primary" />
+                            <CardTitle className="text-xl text-primary">Progress per Wilayah</CardTitle>
+                        </div>
+                        <CardDescription>
+                            Klik untuk melihat detail kecamatan dan desa
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {isLoadingStats ? (
+                            <div className="h-32 flex items-center justify-center">
+                                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                            </div>
+                        ) : !regionStats || regionStats.kabupaten.length === 0 ? (
+                            <div className="h-32 flex items-center justify-center text-slate-400">
+                                Belum ada data wilayah
+                            </div>
+                        ) : (
+                            <div className="max-h-80 overflow-y-auto space-y-1">
+                                {regionStats.kabupaten.map((kab) => (
+                                    <div key={kab.name} className="border border-slate-100 rounded-xl overflow-hidden">
+                                        {/* Kabupaten Row */}
+                                        <button
+                                            onClick={() => setExpandedKab(expandedKab === kab.name ? null : kab.name)}
+                                            className="w-full flex items-center justify-between p-3 hover:bg-slate-50 transition-colors"
+                                        >
+                                            <div className="flex items-center gap-2">
+                                                {expandedKab === kab.name ? (
+                                                    <ChevronDown className="h-4 w-4 text-slate-400" />
+                                                ) : (
+                                                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                )}
+                                                <span className="font-medium text-sm">{kab.name}</span>
+                                            </div>
+                                            <span className="text-sm font-bold text-primary bg-orange-50 px-2 py-0.5 rounded-full">
+                                                {kab.count}
+                                            </span>
+                                        </button>
+
+                                        {/* Kecamatan List */}
+                                        {expandedKab === kab.name && (
+                                            <div className="bg-slate-50/50 border-t border-slate-100">
+                                                {getKecamatansForKab(kab.name).map((kec) => (
+                                                    <div key={`${kec.kabupaten}-${kec.kecamatan}`}>
+                                                        <button
+                                                            onClick={() => setExpandedKec(
+                                                                expandedKec === `${kec.kabupaten}-${kec.kecamatan}`
+                                                                    ? null
+                                                                    : `${kec.kabupaten}-${kec.kecamatan}`
+                                                            )}
+                                                            className="w-full flex items-center justify-between px-6 py-2 hover:bg-slate-100/50 transition-colors"
+                                                        >
+                                                            <div className="flex items-center gap-2">
+                                                                {expandedKec === `${kec.kabupaten}-${kec.kecamatan}` ? (
+                                                                    <ChevronDown className="h-3 w-3 text-slate-400" />
+                                                                ) : (
+                                                                    <ChevronRight className="h-3 w-3 text-slate-400" />
+                                                                )}
+                                                                <span className="text-sm text-slate-600">{kec.kecamatan}</span>
+                                                            </div>
+                                                            <span className="text-xs font-medium text-slate-500">{kec.count}</span>
+                                                        </button>
+
+                                                        {/* Desa List */}
+                                                        {expandedKec === `${kec.kabupaten}-${kec.kecamatan}` && (
+                                                            <div className="bg-white border-t border-slate-100">
+                                                                {getDesasForKec(kec.kabupaten, kec.kecamatan).map((desa) => (
+                                                                    <div
+                                                                        key={`${desa.kabupaten}-${desa.kecamatan}-${desa.desa}`}
+                                                                        className="flex items-center justify-between px-10 py-1.5 text-xs"
+                                                                    >
+                                                                        <span className="text-slate-500">{desa.desa}</span>
+                                                                        <span className="text-slate-400">{desa.count}</span>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </div>

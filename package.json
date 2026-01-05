@@ -22,7 +22,8 @@
     "simulate:sync": "bun scripts/simulate-sync.ts",
     "create:admin": "bun scripts/create-admin.ts",
     "create:offline-data": "bun scripts/create-offline-data.ts",
-    "fix:serverids": "bun scripts/fix-synced-serverids.ts"
+    "fix:serverids": "bun scripts/fix-synced-serverids.ts",
+    "seed:bps-users": "bun scripts/seed-bps-users.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
