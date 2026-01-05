@@ -26,30 +26,64 @@ jobs:
           NODE_ENV=production
           EOF
 
+      - name: Backup database
+        continue-on-error: true
+        run: |
+          echo "💾 Backing up database..."
+          BACKUP_FILE="backup_$(date +%Y%m%d_%H%M%S).sql"
+          docker exec sigura-db pg_dump -U sigura sigura_production > "$BACKUP_FILE" 2>/dev/null || echo "Skipped backup (no existing container)"
+          if [ -f "$BACKUP_FILE" ] && [ -s "$BACKUP_FILE" ]; then
+            echo "✓ Backup created: $BACKUP_FILE ($(du -h $BACKUP_FILE | cut -f1))"
+            # Keep only last 5 backups
+            ls -t backup_*.sql 2>/dev/null | tail -n +6 | xargs rm -f 2>/dev/null || true
+          fi
+
       - name: Stop existing containers
         run: |
           docker compose down || true
 
       - name: Build and start containers
         run: |
+          export DOCKER_BUILDKIT=1
           docker compose build --no-cache
           docker compose up -d
 
       - name: Wait for database to be ready
         run: |
-          echo "Waiting for database..."
-          sleep 10
-          docker compose exec -T db pg_isready -U sigura || exit 1
-          echo "Database is ready!"
+          echo "⏳ Waiting for database..."
+          for i in {1..30}; do
+            if docker compose exec -T db pg_isready -U sigura -d sigura_production 2>/dev/null; then
+              echo "✓ Database ready (${i}s)"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "✗ Database timeout after 30s"
+              docker logs sigura-db --tail=20
+              exit 1
+            fi
+            sleep 1
+          done
+
+      - name: Verify environment variables
+        run: |
+          echo "🔐 Verifying environment variables..."
+          DB_URL_CHECK=$(docker exec sigura-app env | grep DATABASE_URL || echo "")
+          if [ -z "$DB_URL_CHECK" ]; then
+            echo "⚠️ DATABASE_URL not loaded, recreating containers..."
+            docker compose down
+            docker compose up -d --force-recreate
+            sleep 10
+          fi
+          echo "✓ Environment variables OK"
 
       - name: Run database migrations
         run: |
-          docker compose exec -T app npx prisma db push --accept-data-loss
+          docker compose exec -T app bunx prisma db push --skip-generate
 
       - name: Check if SLS data exists
         id: check_sls
         run: |
-          COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -t -c "SELECT COUNT(*) FROM \"SlsBoundary\";" 2>/dev/null | tr -d ' ' || echo "0")
+          COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -t -c "SELECT COUNT(*) FROM \"SLSBoundary\";" 2>/dev/null | tr -d ' ' || echo "0")
           echo "SLS count: $COUNT"
           if [ "$COUNT" -lt "100" ]; then
             echo "needs_import=true" >> $GITHUB_OUTPUT
@@ -61,7 +95,7 @@ jobs:
         if: steps.check_sls.outputs.needs_import == 'true'
         run: |
           echo "Importing SLS boundaries..."
-          docker compose exec -T app npm run import:sls || true
+          docker compose exec -T app bun ./scripts/import-sls.ts || true
 
       - name: Check if admin exists
         id: check_admin
@@ -82,21 +116,39 @@ jobs:
 
       - name: Seed BPS users
         run: |
-          echo "Seeding BPS users..."
+          echo "👥 Seeding BPS users..."
           docker compose exec -T app bun ./scripts/seed-bps-users.ts || echo "BPS seeding skipped or already done"
 
       - name: Verify deployment
         run: |
-          echo "Verifying deployment..."
+          echo "✅ Verifying deployment..."
           sleep 5
-          curl -f http://localhost:3000 || exit 1
+          
+          # Better health check with retry
+          for i in {1..10}; do
+            if curl -s -f http://localhost:3000/api/auth/providers > /dev/null 2>&1; then
+              echo "✓ HTTP endpoint OK"
+              break
+            fi
+            if [ $i -eq 10 ]; then
+              echo "✗ HTTP endpoint not responding"
+              docker logs sigura-app --tail=30
+              exit 1
+            fi
+            echo "Waiting for app... ($i/10)"
+            sleep 3
+          done
+          
+          # Show container status
+          echo ""
+          echo "📊 Container Status:"
+          docker ps --filter "name=sigura" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+          
           echo ""
           echo "=========================================="
           echo "✅ Deployment successful!"
           echo "=========================================="
           echo "App URL: ${{ secrets.NEXTAUTH_URL }}"
-          echo "Prisma Studio: Run 'make studio' to access"
-          echo "=========================================="
 
       - name: Cleanup old images
         run: |

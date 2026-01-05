@@ -240,6 +240,14 @@ else
   exit 1
 fi
 
+# Step 12: Seed BPS users
+echo -e "\n${YELLOW}👥 Step 12: Seeding BPS users...${NC}"
+if docker exec sigura-app bun ./scripts/seed-bps-users.ts 2>&1; then
+  echo -e "${GREEN}✓ BPS users seeding completed${NC}"
+else
+  echo -e "${YELLOW}⚠️  BPS users seeding skipped or had issues${NC}"
+fi
+
 # Check for startup errors
 ERROR_COUNT=$(docker logs sigura-app --since 1m 2>&1 | grep -i error | grep -v "prisma:error" | wc -l)
 if [ "$ERROR_COUNT" -gt "0" ]; then
