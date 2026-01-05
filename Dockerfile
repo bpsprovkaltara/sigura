@@ -87,6 +87,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 # Copy bps_username.txt for user seeding
 COPY --chown=nextjs:nodejs bps_username.txt ./bps_username.txt
 
+# Make entrypoint executable
+RUN chmod +x ./scripts/docker-entrypoint.sh
+
 USER nextjs
 
 EXPOSE 3000
@@ -94,4 +97,8 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
+# Use entrypoint script for initialization (db migrations, user seeding)
+ENTRYPOINT ["./scripts/docker-entrypoint.sh"]
+
+# Default command passed to entrypoint
 CMD ["bun", "server.js"]
