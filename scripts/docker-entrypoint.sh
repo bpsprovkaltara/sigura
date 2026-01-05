@@ -1,24 +1,35 @@
 #!/bin/sh
 set -e
 
-echo "🚀 Starting SIGURA deployment..."
+echo "🚀 Starting SIGURA initialization..."
 
 # Wait for database to be ready
 echo "⏳ Waiting for database..."
-until npx prisma db push --skip-generate 2>/dev/null; do
-  echo "Database is unavailable - sleeping"
+max_attempts=30
+attempt=0
+
+while [ $attempt -lt $max_attempts ]; do
+  if bunx prisma db push --skip-generate 2>/dev/null; then
+    echo "✅ Database is ready"
+    break
+  fi
+  attempt=$((attempt + 1))
+  echo "Database is unavailable - attempt $attempt/$max_attempts"
   sleep 2
 done
 
-echo "✅ Database is ready"
+if [ $attempt -eq $max_attempts ]; then
+  echo "❌ Database connection timeout after $max_attempts attempts"
+  exit 1
+fi
 
 # Run database migrations
 echo "📦 Running Prisma migrations..."
-npx prisma db push --skip-generate
+bunx prisma db push --skip-generate
 
 # Check if admin user exists
 echo "👤 Checking for admin user..."
-node -e "
+bun -e "
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
@@ -40,7 +51,7 @@ checkAdmin().catch(console.error);
 
 # Seed BPS users from bps_username.txt
 echo "👥 Seeding BPS users..."
-node -e "
+bun -e "
 const { PrismaClient } = require('@prisma/client');
 const { hash } = require('bcryptjs');
 const fs = require('fs');
@@ -104,7 +115,7 @@ seedBpsUsers();
 
 # Check if SLS boundaries are imported
 echo "🗺️  Checking SLS boundaries..."
-node -e "
+bun -e "
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
