@@ -77,6 +77,10 @@ model SLSBoundary {
   kabupaten     String
   provinsi      String    @default("Kalimantan Utara")
   geojson       Json
+  
+  // Centroid coordinates for efficient spatial queries
+  centroidLat   Float?
+  centroidLng   Float?
 
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -85,6 +89,7 @@ model SLSBoundary {
   @@index([desa])
   @@index([kecamatan])
   @@index([kabupaten])
+  @@index([centroidLat, centroidLng])
 }
 
 enum Role {

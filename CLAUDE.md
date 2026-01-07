@@ -8,20 +8,41 @@ SIGURA (Sistem Geotagging Usaha) is an offline-first Progressive Web App for geo
 
 ## Commands
 
+### Development
 ```bash
-bun run dev          # Start development server (port 3000)
-bun run dev:https    # Dev with HTTPS proxy (port 3001) - needed for camera/geolocation
-bun run build        # Build for production (runs prisma generate first)
-bun run lint         # Run ESLint
+bun run dev              # Start dev server (port 3000)
+bun run dev:https        # Dev with HTTPS proxy (port 3001) - needed for camera/geolocation
+bun run build            # Build for production (runs prisma generate first)
+bun run build:node       # Build using Node.js (fallback)
+bun run start            # Start production server
+bun run lint             # Run ESLint
+```
 
-# Database
-bun run db:push      # Push schema changes to database
-bun run db:seed      # Seed the database
-bun run db:studio    # Open Prisma Studio
+### Database
+```bash
+bun run db:push          # Push schema changes to database
+bun run db:seed          # Seed the database
+bun run db:studio        # Open Prisma Studio
+```
 
-# Utilities
-bun run create:admin # Create admin user
-bun run import:sls   # Import SLS boundary data
+### Testing & Debugging
+```bash
+bun run test:db          # Test database connection
+bun run test:sls         # Test SLS auto-detection
+bun run test:sync        # Test sync status
+bun run test:crud        # Test CRUD operations
+bun run test:delete-e2e  # Test delete end-to-end
+bun run test:delete-api  # Test delete API
+```
+
+### Utilities
+```bash
+bun run create:admin         # Create admin user
+bun run import:sls           # Import SLS boundary data (3,155 polygons)
+bun run create:offline-data  # Create test offline data
+bun run simulate:sync        # Simulate sync process
+bun run fix:serverids        # Fix synced server IDs
+bun run seed:bps-users       # Seed BPS users
 ```
 
 ## Architecture
@@ -61,49 +82,126 @@ Located in `src/app/api/`:
 ### Types
 Central type definitions in `src/types/index.ts`. Separate Dexie types in `src/lib/db.ts`.
 
+### Business Model
+Key fields (updated with KBLI 2025):
+- `category` - KBLI Category (A-U enum)
+- `kbli` - 5-digit KBLI code (optional)
+- `businessActivity` - Kegiatan Usaha (required)
+- `products` - Produk Utama (required)
+- `commercialName` - Nama Komersial (required)
+- `ownerName` - Nama Pemilik (required in DB, optional in form)
+- Contact fields: `phone`, `whatsapp`, `email`, `website` (all optional)
+- `yearEstablished` - Tahun Berdiri (optional)
+- `nib` - Nomor Induk Berusaha (optional)
+- `status` - Business status enum
+- Location: `latitude`, `longitude`, `accuracy`, `slsCode`
+- Photos: `photoUrl` (server), `photoBlob` (local)
+
 ## Key Patterns
 
-- Path alias `@/*` maps to `./src/*`
-- UI components from shadcn/ui in `src/components/ui/`
-- Forms use react-hook-form with zod validation
-- Toast notifications via sonner
+- **Runtime**: Bun is primary runtime (faster startup ~85ms), Node.js for build compatibility
+- **Path alias**: `@/*` maps to `./src/*`
+- **UI components**: shadcn/ui in `src/components/ui/`
+- **Forms**: react-hook-form with zod validation
+- **Notifications**: Toast via sonner
+- **Styling**: Tailwind CSS v4 with PostCSS
+- **Icons**: lucide-react
+- **Theming**: next-themes for dark mode support
 
 ## Deployment
 
 ### Docker Deployment (Production)
 
-**One-command deploy:**
+**Quick Deploy:**
 ```bash
-./deploy.sh
+./deploy.sh              # Full deployment with checks and backup
+./scripts/quick-deploy.sh # Quick Docker setup (development)
 ```
 
-**Manual deployment:**
-See `DEPLOY.md` for detailed instructions or `DEPLOY_QUICKREF.md` for quick reference.
+**Troubleshooting:**
+```bash
+./quick-fix.sh           # Fix DATABASE_URL issues
+./debug-db.sh            # Database diagnostics
+./rollback.sh            # Rollback to previous version
+```
 
-**Key files:**
+**Key Files:**
 - `Dockerfile` - Multi-stage build (Bun deps → Node build → Bun runtime)
 - `docker-compose.yml` - Services configuration
-- `deploy.sh` - Automated deployment script with DB migration
-- `rollback.sh` - Rollback script for disaster recovery
-- `prisma/migrations/migrate_to_kbli_category.sql` - Database migration
+- `deploy.sh` - Production deployment with backup & verification
+- `scripts/docker-entrypoint.sh` - Container entrypoint with DB checks
+- `scripts/quick-deploy.sh` - Quick Docker setup script
+- `scripts/setup-runner.sh` - Setup GitHub Actions runner
 
 **Docker Build:**
 - Uses BuildKit for caching (`DOCKER_BUILDKIT=1`)
-- Hybrid approach: Bun for dependencies & runtime, Node.js for stable build
+- Hybrid approach: Bun for deps & runtime, Node.js for build
+- Multi-platform support: amd64, arm64
 - Image size: ~370MB
 - Startup time: ~85ms (with Bun)
+- Health checks with retry mechanism
 
-**Database Migration:**
-Always run migration before deploying code changes that modify schema:
-```bash
-docker cp prisma/migrations/migrate_to_kbli_category.sql sigura-db:/tmp/
-docker exec sigura-db psql -U sigura -d sigura_production -f /tmp/migrate_to_kbli_category.sql
-```
+**Database Setup:**
+The entrypoint script automatically:
+- Waits for PostgreSQL (with retries)
+- Runs `prisma generate`
+- Pushes schema changes (`prisma db push`)
+- Seeds initial data if needed
 
 ### Environment Variables
 
-Required for production:
-- `DATABASE_URL` - PostgreSQL connection string
-- `NEXTAUTH_URL` - Application URL
-- `NEXTAUTH_SECRET` - Secret for JWT signing
-- `DEMO_MODE` - Set to "false" for production
+**Required for production:**
+- `DATABASE_URL` - PostgreSQL connection string (e.g., `postgresql://user:pass@host:5432/dbname`)
+- `NEXTAUTH_URL` - Application URL (e.g., `https://sigura.example.com`)
+- `NEXTAUTH_SECRET` - Secret for JWT signing (generate with `scripts/generate-secret.sh`)
+- `DEMO_MODE` - Set to `"false"` for production, `"true"` for demo mode
+
+**Optional:**
+- `NODE_ENV` - Environment mode (`development`, `production`)
+- `PORT` - Server port (default: 3000)
+
+## Tech Stack
+
+**Frontend:**
+- Next.js 16 (App Router)
+- React 19
+- TypeScript 5
+- Tailwind CSS 4
+- MapLibre GL JS - Interactive maps
+- Dexie.js - IndexedDB wrapper for offline storage
+- Zustand - State management
+- React Hook Form + Zod - Form validation
+
+**Backend:**
+- Bun - JavaScript runtime (development & production)
+- Node.js - Build compatibility
+- NextAuth.js - Authentication
+- Prisma ORM - Database toolkit
+- PostgreSQL 14+ - Primary database
+
+**PWA:**
+- next-pwa - Service worker generation
+- Workbox - Offline caching strategies
+- Web APIs: Camera, Geolocation, IndexedDB
+
+**UI Components:**
+- shadcn/ui - Component library
+- Radix UI - Accessible primitives
+- Lucide React - Icons
+- Sonner - Toast notifications
+- next-themes - Dark mode
+
+**Geospatial:**
+- Turf.js - Point-in-polygon detection
+- GeoJSON - Boundary data format
+- MapLibre GL - Map rendering
+
+## Documentation
+
+For detailed documentation, see:
+- **[DEPLOY.md](DEPLOY.md)** - Complete deployment guide
+- **[DEPLOY_QUICKREF.md](DEPLOY_QUICKREF.md)** - Quick reference
+- **[SCRIPTS.md](SCRIPTS.md)** - All scripts documentation
+- **[TROUBLESHOOT.md](TROUBLESHOOT.md)** - Troubleshooting guide
+- **[README.md](README.md)** - Project overview
+- **[docs/](docs/)** - Comprehensive documentation folder

@@ -20,6 +20,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { createRoot } from "react-dom/client";
+import { RefreshCw, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useSession } from "next-auth/react";
 import { useMapStore } from "@/store/useMapStore";
 import { db, Business } from "@/lib/db";
@@ -120,28 +122,112 @@ export default function Map() {
     const [businessToDelete, setBusinessToDelete] = useState<Business | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
+    // Loading progress state
+    const [loadingProgress, setLoadingProgress] = useState(0);
+    const [loadingStage, setLoadingStage] = useState<"map" | "sls" | "businesses" | "complete">("map");
+    const [loadingError, setLoadingError] = useState<string | null>(null);
+    const [isTimedOut, setIsTimedOut] = useState(false);
+    const abortControllerRef = useRef<AbortController | null>(null);
+
     // Load data usaha dari IndexedDB (reactive) - local businesses
     const localBusinesses = useLiveQuery(() => db.businesses.toArray(), []);
 
     /**
-     * Load SLS boundaries dari API
+     * Load SLS boundaries dari API dengan timeout dan progress tracking
+     * Menggunakan viewport-based loading untuk mengurangi data dari 12MB ke hanya yang terlihat
      */
-    const loadSLSBoundaries = useCallback(async () => {
+    const loadSLSBoundaries = useCallback(async (isInitialLoad: boolean = true) => {
+        // Reset error states only on initial load
+        if (isInitialLoad) {
+            setLoadingError(null);
+            setIsTimedOut(false);
+            setLoadingStage("sls");
+            setLoadingProgress(30);
+        }
+
+        // Create abort controller for timeout
+        abortControllerRef.current = new AbortController();
+        const timeoutId = setTimeout(() => {
+            abortControllerRef.current?.abort();
+            if (isInitialLoad) {
+                setIsTimedOut(true);
+                setLoadingError("Koneksi timeout. Silakan coba lagi.");
+                setIsLoadingSLS(false);
+            }
+        }, 30000); // 30 second timeout
+
         try {
-            // Loading already started on mount, just fetch data
-            const response = await fetch("/api/sls-boundaries");
-            if (!response.ok) return;
+            if (isInitialLoad) {
+                setLoadingProgress(40);
+            }
+
+            // Build viewport params if map is available
+            let url = "/api/sls-boundaries/viewport";
+            if (map.current) {
+                const bounds = map.current.getBounds();
+                const params = new URLSearchParams({
+                    minLng: bounds.getWest().toString(),
+                    minLat: bounds.getSouth().toString(),
+                    maxLng: bounds.getEast().toString(),
+                    maxLat: bounds.getNorth().toString(),
+                });
+                url = `/api/sls-boundaries/viewport?${params}`;
+            }
+
+            const response = await fetch(url, {
+                signal: abortControllerRef.current.signal,
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+
+            if (isInitialLoad) {
+                setLoadingProgress(60);
+                setLoadingStage("sls");
+            }
 
             const geojsonData = await response.json();
+
+            if (isInitialLoad) {
+                setLoadingProgress(80);
+            }
+
             const source = map.current?.getSource("sls-boundaries") as maplibregl.GeoJSONSource | undefined;
             source?.setData(geojsonData);
+
+            if (isInitialLoad) {
+                setLoadingProgress(100);
+                setLoadingStage("complete");
+            }
         } catch (error) {
-            console.error("Error loading SLS boundaries:", error);
+            clearTimeout(timeoutId);
+
+            if (error instanceof Error && error.name === "AbortError") {
+                // Timeout already handled
+                console.log("Request was aborted due to timeout");
+            } else {
+                console.error("Error loading SLS boundaries:", error);
+                if (isInitialLoad) {
+                    setLoadingError("Gagal memuat data wilayah. Silakan coba lagi.");
+                }
+            }
         } finally {
-            // Stop loading after SLS boundaries are loaded
-            setIsLoadingSLS(false);
+            if (isInitialLoad) {
+                setIsLoadingSLS(false);
+            }
         }
     }, []);
+
+    /**
+     * Debounced SLS reload for viewport changes
+     */
+    const debouncedLoadSLS = useCallback(
+        debounce(() => loadSLSBoundaries(false), 500),
+        [loadSLSBoundaries]
+    );
 
     /**
      * Load businesses within viewport from server API
@@ -310,6 +396,10 @@ export default function Map() {
     useEffect(() => {
         if (map.current || !mapContainer.current) return;
 
+        // Set initial loading progress
+        setLoadingStage("map");
+        setLoadingProgress(10);
+
         // Create map instance
         map.current = new maplibregl.Map({
             container: mapContainer.current,
@@ -365,6 +455,9 @@ export default function Map() {
         // Setup map layers on load
         map.current.on("load", () => {
             if (!map.current) return;
+
+            // Update loading progress - map base loaded
+            setLoadingProgress(20);
 
             // Add SLS boundaries source
             map.current.addSource("sls-boundaries", {
@@ -568,15 +661,18 @@ export default function Map() {
                 if (map.current) map.current.getCanvas().style.cursor = "";
             });
 
-            // Load businesses when viewport changes
-            map.current.on("moveend", debouncedLoadBusinesses);
+            // Load businesses and SLS when viewport changes
+            map.current.on("moveend", () => {
+                debouncedLoadBusinesses();
+                debouncedLoadSLS();
+            });
 
             // Load SLS data, trigger geolocation, and load initial businesses
-            loadSLSBoundaries();
+            loadSLSBoundaries(true);
             geolocateControl.trigger();
             loadBusinessesInViewport();
         });
-    }, [setCurrentLocation, loadSLSBoundaries, loadBusinessesInViewport, debouncedLoadBusinesses]);
+    }, [setCurrentLocation, loadSLSBoundaries, loadBusinessesInViewport, debouncedLoadBusinesses, debouncedLoadSLS]);
 
     /**
      * Update markers for LOCAL unsynced businesses only
@@ -637,19 +733,68 @@ export default function Map() {
             />
 
             {/* Loading SLS Overlay */}
-            {isLoadingSLS && (
+            {(isLoadingSLS || loadingError) && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/50 backdrop-blur-sm">
-                    <div className="flex flex-col items-center gap-3 bg-white p-6 rounded-3xl shadow-xl border border-orange-100">
-                        <div className="relative">
-                            <div className="w-12 h-12 rounded-full border-4 border-orange-100 border-t-primary animate-spin" />
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <div className="w-2 h-2 rounded-full bg-primary" />
-                            </div>
-                        </div>
-                        <div className="flex flex-col items-center">
-                            <span className="font-bold text-gray-800">Memuat Peta</span>
-                            <span className="text-xs text-gray-500">Mengunduh batas wilayah SLS...</span>
-                        </div>
+                    <div className="flex flex-col items-center gap-4 bg-white p-6 rounded-3xl shadow-xl border border-orange-100 min-w-[280px]">
+                        {/* Error State */}
+                        {loadingError ? (
+                            <>
+                                <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center">
+                                    <AlertCircle className="w-8 h-8 text-red-500" />
+                                </div>
+                                <div className="flex flex-col items-center gap-1">
+                                    <span className="font-bold text-gray-800">Gagal Memuat</span>
+                                    <span className="text-xs text-gray-500 text-center max-w-[200px]">{loadingError}</span>
+                                </div>
+                                <Button
+                                    onClick={() => {
+                                        setIsLoadingSLS(true);
+                                        setLoadingProgress(0);
+                                        loadSLSBoundaries(true);
+                                    }}
+                                    className="mt-2 bg-primary hover:bg-primary/90 text-white rounded-xl px-6"
+                                >
+                                    <RefreshCw className="w-4 h-4 mr-2" />
+                                    Coba Lagi
+                                </Button>
+                            </>
+                        ) : (
+                            <>
+                                {/* Spinner */}
+                                <div className="relative">
+                                    <div className="w-14 h-14 rounded-full border-4 border-orange-100 border-t-primary animate-spin" />
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <span className="text-xs font-bold text-primary">{loadingProgress}%</span>
+                                    </div>
+                                </div>
+
+                                {/* Progress Bar */}
+                                <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                                    <div
+                                        className="bg-gradient-to-r from-primary to-orange-400 h-full rounded-full transition-all duration-300 ease-out"
+                                        style={{ width: `${loadingProgress}%` }}
+                                    />
+                                </div>
+
+                                {/* Loading Stage Info */}
+                                <div className="flex flex-col items-center gap-1">
+                                    <span className="font-bold text-gray-800">Memuat Peta</span>
+                                    <span className="text-xs text-gray-500">
+                                        {loadingStage === "map" && "Menginisialisasi peta..."}
+                                        {loadingStage === "sls" && "Mengunduh batas wilayah SLS..."}
+                                        {loadingStage === "businesses" && "Memuat data usaha..."}
+                                        {loadingStage === "complete" && "Selesai!"}
+                                    </span>
+                                </div>
+
+                                {/* Timeout Warning after 15 seconds */}
+                                {loadingProgress > 0 && loadingProgress < 60 && (
+                                    <span className="text-[10px] text-gray-400 text-center">
+                                        Mohon tunggu, sedang mengunduh data...
+                                    </span>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
             )}
