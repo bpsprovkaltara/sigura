@@ -29,12 +29,16 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        setError("Email atau password salah");
+        // Show specific error message from server
+        const errorMessage = decodeURIComponent(result.error);
+        console.warn("[LOGIN]", errorMessage, { email });
+        setError(errorMessage);
       } else {
         router.push("/map");
         router.refresh();
       }
     } catch (error) {
+      console.error("[LOGIN] Unexpected error:", error);
       setError("Terjadi kesalahan sistem. Silakan coba lagi.");
     } finally {
       setIsLoading(false);

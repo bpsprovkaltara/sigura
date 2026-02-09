@@ -31,11 +31,10 @@ Panduan debug dan fix masalah:
 Analisa dan riset teknis:
 - **[PHOTO_STORAGE_ANALYSIS.md](analysis/PHOTO_STORAGE_ANALYSIS.md)** - Analisa strategi penyimpanan foto (base64 vs file storage)
 
-### 📦 Archive (`archive/`)
-Dokumentasi lama/deprecated:
-- **[SIGURA_RENAME.md](archive/SIGURA_RENAME.md)** - Riwayat rename aplikasi
-- **[RENAME_SUMMARY.md](archive/RENAME_SUMMARY.md)** - Summary rename process
-- **[QUICK_SETUP_SLS.md](archive/QUICK_SETUP_SLS.md)** - Old SLS setup guide
+### 📦 Migration (`migration/`)
+Panduan migrasi dan konversi:
+- **[CODE_CONVERSION_GUIDE.md](migration/CODE_CONVERSION_GUIDE.md)** - Panduan konversi kode
+- **[MIGRATION_QUICK_START.md](migration/MIGRATION_QUICK_START.md)** - Quick start migrasi
 
 ## 🎓 Learning Path
 

@@ -42,7 +42,7 @@ make create-admin
 - Email: `admin@sigura.local`
 - Password: `admin123`
 
-📖 **Full Docker Guide:** [DOCKER_DEPLOYMENT.md](./DOCKER_DEPLOYMENT.md)
+📖 **Full Docker Guide:** [DEPLOY.md](./DEPLOY.md)
 
 ---
 

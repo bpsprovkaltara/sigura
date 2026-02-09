@@ -199,7 +199,8 @@ The entrypoint script automatically:
 ## Documentation
 
 For detailed documentation, see:
-- **[DEPLOY.md](DEPLOY.md)** - Complete deployment guide
+- **[DEPLOY.md](DEPLOY.md)** - Deployment guide (Docker)
+- **[DEPLOY_MANUAL.md](DEPLOY_MANUAL.md)** - Deployment guide (Manual, tanpa Docker)
 - **[DEPLOY_QUICKREF.md](DEPLOY_QUICKREF.md)** - Quick reference
 - **[SCRIPTS.md](SCRIPTS.md)** - All scripts documentation
 - **[TROUBLESHOOT.md](TROUBLESHOOT.md)** - Troubleshooting guide

@@ -94,47 +94,6 @@ Full diagnostic untuk troubleshooting database issues.
 
 ---
 
-### `fix-deploy.sh` - Quick Fix After Deploy Failure
-Quick fix untuk memperbaiki deployment yang gagal.
-
-```bash
-./fix-deploy.sh
-```
-
-**Fitur:**
-- Wait for database ready (30s timeout)
-- Regenerate Prisma client
-- Restart app container
-- Test database connection
-- Test HTTP endpoint
-
-**Kapan digunakan:**
-- Setelah `deploy.sh` gagal
-- Container running tapi app tidak responding
-- Database connection timeout
-
----
-
-### `fix-prisma-env.sh` - Fix Prisma Environment Variables
-Khusus untuk memperbaiki DATABASE_URL tidak ter-load.
-
-```bash
-./fix-prisma-env.sh
-```
-
-**Fitur:**
-- Show current DATABASE_URL
-- Show expected DATABASE_URL from docker-compose
-- Restart containers
-- Verify DATABASE_URL loaded
-- Test Prisma connection
-
-**Kapan digunakan:**
-- Alternatif untuk `quick-fix.sh`
-- Debugging environment variable issues
-
----
-
 ## 📚 Documentation
 
 ### `DEPLOY.md` - Complete Deployment Guide
@@ -291,8 +250,6 @@ chmod +x deploy.sh
 chmod +x rollback.sh
 chmod +x quick-fix.sh
 chmod +x debug-db.sh
-chmod +x fix-deploy.sh
-chmod +x fix-prisma-env.sh
 ```
 
 Atau set all at once:

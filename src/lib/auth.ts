@@ -5,8 +5,30 @@ import { MOCK_USERS, DEMO_PASSWORD } from "@/lib/mock-data";
 
 // Check if in demo mode
 const isDemoMode = process.env.DEMO_MODE === "true";
+const isDev = process.env.NODE_ENV === "development";
+
+// Auth logger - prefixed for easy filtering
+function authLog(level: "info" | "warn" | "error", message: string, meta?: Record<string, unknown>) {
+  const timestamp = new Date().toISOString();
+  const prefix = `[AUTH ${timestamp}]`;
+  const metaStr = meta ? ` ${JSON.stringify(meta)}` : "";
+
+  switch (level) {
+    case "info":
+      console.log(`${prefix} ${message}${metaStr}`);
+      break;
+    case "warn":
+      console.warn(`${prefix} ${message}${metaStr}`);
+      break;
+    case "error":
+      console.error(`${prefix} ${message}${metaStr}`);
+      break;
+  }
+}
 
 export const authOptions: NextAuthOptions = {
+  // Enable debug logging in development
+  debug: isDev,
   session: {
     strategy: "jwt",
   },
@@ -21,7 +43,10 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
+        authLog("info", "Login attempt", { email: credentials?.email, mode: isDemoMode ? "demo" : "database" });
+
         if (!credentials?.email || !credentials?.password) {
+          authLog("warn", "Login failed: missing credentials");
           throw new Error("Email dan password harus diisi");
         }
 
@@ -32,15 +57,18 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!mockUser) {
-            throw new Error("Email atau password salah");
+            authLog("warn", "Login failed (demo): user not found", { email: credentials.email });
+            throw new Error("Email tidak ditemukan");
           }
 
           // Simple password check for demo (admin123, enumerator123, supervisor123)
           const validPasswords = ["admin123", "enumerator123", "supervisor123"];
           if (!validPasswords.includes(credentials.password)) {
-            throw new Error("Email atau password salah");
+            authLog("warn", "Login failed (demo): invalid password", { email: credentials.email });
+            throw new Error("Password salah");
           }
 
+          authLog("info", "Login success (demo)", { email: mockUser.email, role: mockUser.role });
           return {
             id: mockUser.id,
             email: mockUser.email,
@@ -50,37 +78,59 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Production mode - use database
-        const { prisma } = await import("@/lib/prisma");
+        try {
+          const { prisma } = await import("@/lib/prisma");
 
-        const user = await prisma.user.findUnique({
-          where: {
+          const user = await prisma.user.findUnique({
+            where: {
+              email: credentials.email,
+            },
+          });
+
+          if (!user) {
+            authLog("warn", "Login failed: user not found in database", { email: credentials.email });
+            throw new Error("Email tidak ditemukan");
+          }
+
+          if (!user.isActive) {
+            authLog("warn", "Login failed: account inactive", { email: credentials.email, userId: user.id });
+            throw new Error("Akun Anda tidak aktif. Hubungi administrator.");
+          }
+
+          const isPasswordValid = await compare(
+            credentials.password,
+            user.password
+          );
+
+          if (!isPasswordValid) {
+            authLog("warn", "Login failed: invalid password", { email: credentials.email, userId: user.id });
+            throw new Error("Password salah");
+          }
+
+          authLog("info", "Login success", { email: user.email, role: user.role, userId: user.id });
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+          };
+        } catch (error) {
+          // Re-throw auth errors (from the checks above)
+          if (error instanceof Error && (
+            error.message.includes("tidak ditemukan") ||
+            error.message.includes("tidak aktif") ||
+            error.message.includes("Password salah")
+          )) {
+            throw error;
+          }
+
+          // Log unexpected errors (database connection, etc.)
+          authLog("error", "Login failed: unexpected error", {
             email: credentials.email,
-          },
-        });
-
-        if (!user) {
-          throw new Error("Email atau password salah");
+            error: error instanceof Error ? error.message : String(error),
+          });
+          throw new Error("Gagal terhubung ke database. Periksa koneksi server.");
         }
-
-        if (!user.isActive) {
-          throw new Error("Akun Anda tidak aktif. Hubungi administrator.");
-        }
-
-        const isPasswordValid = await compare(
-          credentials.password,
-          user.password
-        );
-
-        if (!isPasswordValid) {
-          throw new Error("Email atau password salah");
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        };
       },
     }),
   ],
