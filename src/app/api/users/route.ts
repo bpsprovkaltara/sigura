@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { MOCK_USERS, MOCK_BUSINESSES } from "@/lib/mock-data";
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
 

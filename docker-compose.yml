@@ -10,6 +10,8 @@ services:
       POSTGRES_USER: sigura
       POSTGRES_PASSWORD: sigura_password_2026
       POSTGRES_DB: sigura_production
+      # Tune for concurrent connections
+      POSTGRES_MAX_CONNECTIONS: 200
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -20,6 +22,75 @@ services:
       test: [ "CMD-SHELL", "pg_isready -U sigura -d sigura_production" ]
       interval: 10s
       timeout: 5s
+      retries: 5
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=1GB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "wal_buffers=16MB"
+      - "-c"
+      - "default_statistics_target=100"
+      - "-c"
+      - "random_page_cost=1.1"
+      - "-c"
+      - "effective_io_concurrency=200"
+      - "-c"
+      - "work_mem=2621kB"
+      - "-c"
+      - "min_wal_size=1GB"
+      - "-c"
+      - "max_wal_size=4GB"
+
+  # PgBouncer - Connection Pooler
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: sigura-pgbouncer
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 25
+      MIN_POOL_SIZE: 10
+      RESERVE_POOL_SIZE: 5
+      RESERVE_POOL_TIMEOUT: 3
+      MAX_DB_CONNECTIONS: 50
+      MAX_USER_CONNECTIONS: 50
+      SERVER_IDLE_TIMEOUT: 600
+      SERVER_LIFETIME: 3600
+    ports:
+      - "6432:5432"
+    networks:
+      - sigura-network
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Redis - Caching & Rate Limiting
+  redis:
+    image: redis:7-alpine
+    container_name: sigura-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - sigura-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
       retries: 5
 
   # Next.js Application
@@ -32,9 +103,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      pgbouncer:
+        condition: service_started
+      redis:
+        condition: service_healthy
     environment:
-      # Database
-      DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+      # Database - Use PgBouncer for connection pooling
+      DATABASE_URL: postgresql://sigura:sigura_password_2026@pgbouncer:5432/sigura_production
+      # Connection pool settings
+      DATABASE_CONNECTION_LIMIT: 30
+      DATABASE_POOL_TIMEOUT: 20
+
+      # Redis for rate limiting and caching
+      REDIS_URL: redis://redis:6379
 
       # NextAuth Configuration
       # PENTING: Untuk production, set ini ke domain Anda!
@@ -57,6 +138,15 @@ services:
       - ./data:/app/data:ro
       # ✅ Mount uploads folder untuk persistent photo storage
       - uploads_data:/app/public/uploads
+    # Resource limits for predictable performance
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
 
   # Nginx (optional - for SSL/reverse proxy)
   # Uncomment if you want to use Nginx for SSL termination
@@ -79,6 +169,8 @@ volumes:
   postgres_data:
     driver: local
   uploads_data:
+    driver: local
+  redis_data:
     driver: local
 
 networks:

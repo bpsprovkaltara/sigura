@@ -1,7 +1,8 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { compare } from "bcryptjs";
+import { compare } from "bcrypt";
 import { MOCK_USERS, DEMO_PASSWORD } from "@/lib/mock-data";
+import { prisma } from "@/lib/prisma";
 
 // Check if in demo mode
 const isDemoMode = process.env.DEMO_MODE === "true";
@@ -79,8 +80,6 @@ export const authOptions: NextAuthOptions = {
 
         // Production mode - use database
         try {
-          const { prisma } = await import("@/lib/prisma");
-
           const user = await prisma.user.findUnique({
             where: {
               email: credentials.email,

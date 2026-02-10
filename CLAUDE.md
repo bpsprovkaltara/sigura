@@ -47,6 +47,12 @@ bun run seed:bps-users       # Seed BPS users
 
 ## Architecture
 
+### Performance-Optimized Stack (100+ Concurrent Users)
+- **Connection Pooling**: Prisma (30 connections) → PgBouncer (transaction pooling) → PostgreSQL (200 max)
+- **Rate Limiting**: Redis-backed (10 req/min per IP), with in-memory fallback
+- **Native bcrypt**: Non-blocking password hashing via worker threads
+- **Static imports**: No dynamic imports in hot paths
+
 ### Dual Storage Pattern
 - **Dexie (IndexedDB)**: Client-side storage in `src/lib/db.ts`. Used for offline data capture. Business records stored with `isSynced` flag.
 - **Prisma (PostgreSQL)**: Server-side storage. Schema in `prisma/schema.prisma`. Used when online.
@@ -151,7 +157,10 @@ The entrypoint script automatically:
 ### Environment Variables
 
 **Required for production:**
-- `DATABASE_URL` - PostgreSQL connection string (e.g., `postgresql://user:pass@host:5432/dbname`)
+- `DATABASE_URL` - PostgreSQL connection string via PgBouncer (e.g., `postgresql://user:pass@pgbouncer:5432/dbname`)
+- `DATABASE_CONNECTION_LIMIT` - Prisma connection pool size (default: 30)
+- `DATABASE_POOL_TIMEOUT` - Connection timeout in seconds (default: 20)
+- `REDIS_URL` - Redis connection string for rate limiting (e.g., `redis://redis:6379`)
 - `NEXTAUTH_URL` - Application URL (e.g., `https://sigura.example.com`)
 - `NEXTAUTH_SECRET` - Secret for JWT signing (generate with `scripts/generate-secret.sh`)
 - `DEMO_MODE` - Set to `"false"` for production, `"true"` for demo mode
@@ -159,6 +168,8 @@ The entrypoint script automatically:
 **Optional:**
 - `NODE_ENV` - Environment mode (`development`, `production`)
 - `PORT` - Server port (default: 3000)
+- `UPSTASH_REDIS_REST_URL` - Upstash Redis URL (alternative to REDIS_URL for managed Redis)
+- `UPSTASH_REDIS_REST_TOKEN` - Upstash Redis token
 
 ## Tech Stack
 
@@ -202,6 +213,8 @@ For detailed documentation, see:
 - **[DEPLOY.md](DEPLOY.md)** - Deployment guide (Docker)
 - **[DEPLOY_MANUAL.md](DEPLOY_MANUAL.md)** - Deployment guide (Manual, tanpa Docker)
 - **[DEPLOY_QUICKREF.md](DEPLOY_QUICKREF.md)** - Quick reference
+- **[PERFORMANCE.md](PERFORMANCE.md)** - Performance optimization for 100+ concurrent users
+- **[MIGRATION_GUIDE.md](MIGRATION_GUIDE.md)** - Migration guide to performance-optimized architecture
 - **[SCRIPTS.md](SCRIPTS.md)** - All scripts documentation
 - **[TROUBLESHOOT.md](TROUBLESHOOT.md)** - Troubleshooting guide
 - **[README.md](README.md)** - Project overview

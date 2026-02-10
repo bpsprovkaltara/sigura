@@ -171,6 +171,10 @@ Untuk diagnostics lengkap:
 - 📖 [SCRIPTS.md](SCRIPTS.md) - All deployment & troubleshooting scripts
 - 📖 [TROUBLESHOOT.md](TROUBLESHOOT.md) - Troubleshooting DATABASE_URL issues
 
+**Performance & Scaling:**
+- ⚡ [PERFORMANCE.md](PERFORMANCE.md) - Performance optimization for 100+ concurrent users
+- 🔄 [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md) - Migration guide to performance-optimized architecture
+
 ---
 
 ## 📚 Documentation
