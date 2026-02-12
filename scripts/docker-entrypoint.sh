@@ -8,8 +8,11 @@ echo "⏳ Waiting for database..."
 max_attempts=30
 attempt=0
 
+# Use direct connection (bypass PgBouncer) for migrations
+MIGRATION_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}"
+
 while [ $attempt -lt $max_attempts ]; do
-  if bunx prisma db push --skip-generate 2>/dev/null; then
+  if DATABASE_URL="$MIGRATION_URL" bunx prisma db push --skip-generate 2>/dev/null; then
     echo "✅ Database is ready"
     break
   fi
@@ -23,9 +26,9 @@ if [ $attempt -eq $max_attempts ]; then
   exit 1
 fi
 
-# Run database migrations
+# Run database migrations (using direct connection, bypass PgBouncer)
 echo "📦 Running Prisma migrations..."
-bunx prisma db push --skip-generate
+DATABASE_URL="$MIGRATION_URL" bunx prisma db push --skip-generate
 
 # Seed BPS users using the standalone script
 echo "👥 Seeding BPS users..."
