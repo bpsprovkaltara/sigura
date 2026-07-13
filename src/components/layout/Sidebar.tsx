@@ -14,6 +14,9 @@ import {
     Loader2,
     Plus,
     User,
+    Globe2,
+    Layers,
+    FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -51,6 +54,24 @@ const sidebarItems = [
         title: "Dashboard",
         href: "/admin",
         icon: LayoutDashboard,
+        roles: ["ADMIN"],
+    },
+    {
+        title: "Peta Tematik",
+        href: "/peta-tematik",
+        icon: Layers,
+        roles: ["ADMIN", "SUPERVISOR"],
+    },
+    {
+        title: "Data Tematik",
+        href: "/data-tematik",
+        icon: FileSpreadsheet,
+        roles: ["ADMIN"],
+    },
+    {
+        title: "Wilkerstat",
+        href: "/wilkerstat",
+        icon: Globe2,
         roles: ["ADMIN"],
     },
 ];

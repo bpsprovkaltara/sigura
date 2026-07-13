@@ -128,3 +128,112 @@ enum BusinessStatus {
   INACTIVE
   CLOSED
 }
+
+// ============================================================
+// SIGURA V2 — Master Wilayah Versioned (Wilkerstat) + Tematik
+// ============================================================
+
+enum AreaLevel {
+  PROVINSI
+  KABUPATEN
+  KECAMATAN
+  DESA
+  SLS
+  SUB_SLS // enum saja — belum ada code path import/UI (spekulatif)
+}
+
+enum VersionStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum CorrespondenceType {
+  SPLIT
+  MERGE
+  RENAME
+  UNCHANGED
+  NEW
+  DELETED
+}
+
+model WilkerstatVersion {
+  id         String            @id @default(cuid())
+  code       String            @unique // "2024.1", "2026.2"
+  year       Int
+  semester   Int // 1 | 2
+  status     VersionStatus     @default(DRAFT)
+  sourceFile String?
+  importedAt DateTime?
+  areas      Area[]
+  datasets   ThematicDataset[]
+
+  @@index([status])
+}
+
+model Area {
+  id         String            @id @default(cuid())
+  versionId  String
+  version    WilkerstatVersion @relation(fields: [versionId], references: [id])
+  level      AreaLevel
+  code       String // idsls-style, panjang sesuai level (2/4/7/10/14 digit)
+  parentCode String? // substring dari code; disimpan untuk index murah
+  name       String
+  attrs      Json? // luas, muatan, kk, dsb dari properti dump
+
+  // Kolom PostGIS ditambahkan via scripts/setup-postgis.ts (raw SQL),
+  // TIDAK dimodelkan di sini — proyek pakai `prisma db push`:
+  //   geom            geometry(MultiPolygon,4326)  -- full precision
+  //   geom_simplified geometry(MultiPolygon,4326)  -- untuk serving peta
+  //   GIST(geom); GIST(geom_simplified)
+
+  @@unique([versionId, code])
+  @@index([versionId, level])
+  @@index([versionId, parentCode])
+}
+
+model AreaCorrespondence {
+  id            String             @id @default(cuid())
+  fromVersionId String
+  toVersionId   String
+  fromCode      String
+  toCode        String
+  type          CorrespondenceType
+
+  @@index([fromVersionId, fromCode])
+  @@index([toVersionId, toCode])
+}
+
+model ThematicDataset {
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  source      String? // asal data (dinas, sektor, dsb)
+  versionId   String // pin ke versi wilkerstat
+  version     WilkerstatVersion @relation(fields: [versionId], references: [id])
+  level       AreaLevel // satu dataset = satu level agregasi
+  columns     Json // [{key, label, type: "number"|"string", unit?}]
+  createdById String
+  createdAt   DateTime          @default(now())
+  rows        ThematicRow[]
+
+  @@index([versionId, level])
+}
+
+model ThematicRow {
+  id        String          @id @default(cuid())
+  datasetId String
+  dataset   ThematicDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  areaCode  String // join ke Area.code dalam versi dataset
+  data      Json // {kolKey: value}
+
+  @@unique([datasetId, areaCode])
+}
+
+model ApiClient {
+  id        String   @id @default(cuid())
+  name      String
+  keyHash   String   @unique // sha256 hash API key, bukan plaintext
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
