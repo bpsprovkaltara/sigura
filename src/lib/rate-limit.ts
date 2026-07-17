@@ -40,7 +40,7 @@ class InMemoryRatelimit {
 }
 
 // Create rate limiter based on environment
-function createRateLimiter() {
+export function createRateLimiter(maxRequests: number, windowSeconds: number, prefix: string) {
   const redisUrl = process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.REDIS_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -53,27 +53,30 @@ function createRateLimiter() {
 
     return new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(10, "60 s"), // 10 requests per minute
+      limiter: Ratelimit.slidingWindow(maxRequests, `${windowSeconds} s`),
       analytics: true,
-      prefix: "sigura:ratelimit",
+      prefix: `sigura:ratelimit:${prefix}`,
     });
   }
 
   // Fallback to in-memory (single instance only)
   console.warn("[RATE-LIMIT] Redis not configured, using in-memory rate limiter (not suitable for multi-instance deployment)");
-  return new InMemoryRatelimit(10, 60000); // 10 requests per minute
+  return new InMemoryRatelimit(maxRequests, windowSeconds * 1000);
 }
 
-export const loginRateLimiter = createRateLimiter();
+export const loginRateLimiter = createRateLimiter(10, 60, "login");
+export const submissionRateLimiter = createRateLimiter(5, 60, "submission");
 
-// Helper to get client identifier (IP or user agent fallback)
-export function getClientIdentifier(request: Request): string {
-  // Try to get real IP from various headers
+// Try to get real client IP from proxy headers
+export function getClientIp(request: Request): string {
   const forwardedFor = request.headers.get("x-forwarded-for");
   const realIp = request.headers.get("x-real-ip");
   const cfConnectingIp = request.headers.get("cf-connecting-ip");
 
-  const ip = cfConnectingIp || realIp || forwardedFor?.split(",")[0] || "unknown";
+  return cfConnectingIp || realIp || forwardedFor?.split(",")[0] || "unknown";
+}
 
-  return `login:${ip}`;
+// Helper to get client identifier (IP or user agent fallback)
+export function getClientIdentifier(request: Request): string {
+  return `login:${getClientIp(request)}`;
 }

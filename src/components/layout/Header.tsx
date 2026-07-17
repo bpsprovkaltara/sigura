@@ -23,7 +23,7 @@ export function Header() {
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  if (pathname === "/login") return null;
+  if (pathname === "/login" || pathname.startsWith("/isi/")) return null;
 
   const getInitials = (name: string) => {
     return name

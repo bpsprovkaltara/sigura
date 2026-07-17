@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { FIELD_TYPES } from "./palette";
+
+export const createFormSchema = z.object({
+  projectId: z.string().cuid(),
+  name: z.string().min(3, "Nama minimal 3 karakter").max(200),
+  slug: z
+    .string()
+    .min(3)
+    .max(100)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug hanya huruf kecil, angka, dan tanda hubung"),
+  description: z.string().max(2000).optional(),
+  location: z.enum(["required", "optional", "none"]).default("required"),
+  photosMin: z.coerce.number().int().min(0).max(10).default(0),
+  photosMax: z.coerce.number().int().min(0).max(10).default(3),
+  enumerator: z.boolean().default(false),
+  selfSubmission: z.boolean().default(true),
+});
+
+export type CreateFormInput = z.infer<typeof createFormSchema>;
+
+const fieldConfigSchema = z.object({
+  key: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, "Key harus mulai huruf, tanpa spasi"),
+  type: z.enum(FIELD_TYPES),
+  label: z.string().min(1, "Label wajib diisi").max(200),
+  required: z.boolean().optional(),
+  options: z.array(z.string().min(1)).optional(),
+});
+
+export const publishFormVersionSchema = z.object({
+  formId: z.string().cuid(),
+  fields: z.array(fieldConfigSchema).min(1, "Minimal 1 field"),
+});
+
+export type PublishFormVersionInput = z.infer<typeof publishFormVersionSchema>;

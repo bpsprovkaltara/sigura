@@ -17,6 +17,7 @@ import {
     Globe2,
     Layers,
     FileSpreadsheet,
+    ClipboardList,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -74,6 +75,12 @@ const sidebarItems = [
         icon: Globe2,
         roles: ["ADMIN"],
     },
+    {
+        title: "Kegiatan",
+        href: "/kegiatan",
+        icon: ClipboardList,
+        roles: ["ADMIN"],
+    },
 ];
 
 interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
@@ -83,7 +90,7 @@ export function Sidebar({ className }: SidebarProps) {
     const { data: session } = useSession();
     const [isCollapsed, setIsCollapsed] = useState(true);
 
-    if (pathname === "/login") return null;
+    if (pathname === "/login" || pathname.startsWith("/isi/")) return null;
 
     const userRole = session?.user?.role;
 
