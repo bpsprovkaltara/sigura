@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import * as turf from "@turf/turf";
+import { detectAreaWithFallback } from "@/modules/spatial";
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,62 +14,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create point from coordinates
-    const point = turf.point([lng, lat]);
+    console.log(`Checking point [${lng}, ${lat}] via PostGIS Area (fallback Turf/SLSBoundary)`);
 
-    // Load all SLS boundaries from database
-    const boundaries = await prisma.sLSBoundary.findMany({
-      select: {
-        slsCode: true,
-        slsName: true,
-        desa: true,
-        kecamatan: true,
-        kabupaten: true,
-        provinsi: true,
-        geojson: true,
-      },
-    });
+    const hit = await detectAreaWithFallback(lat, lng);
 
-    console.log(
-      `Checking point [${lng}, ${lat}] against ${boundaries.length} SLS boundaries`
-    );
-
-    // Find which SLS contains this point
-    for (const boundary of boundaries) {
-      try {
-        // Check if point is inside polygon
-        const isInside = turf.booleanPointInPolygon(
-          point,
-          boundary.geojson as any
-        );
-
-        if (isInside) {
-          console.log(`Point found in SLS: ${boundary.slsCode} - ${boundary.slsName}`);
-
-          return NextResponse.json({
-            found: true,
-            sls: {
-              slsCode: boundary.slsCode,
-              slsName: boundary.slsName,
-              desa: boundary.desa,
-              kecamatan: boundary.kecamatan,
-              kabupaten: boundary.kabupaten,
-              provinsi: boundary.provinsi,
-            },
-          });
-        }
-      } catch (err) {
-        // Skip invalid geometries
-        console.warn(`Error checking boundary ${boundary.slsCode}:`, err);
-        continue;
-      }
+    if (hit) {
+      console.log(`Point found in SLS: ${hit.areaCode} - ${hit.areaName}`);
+      return NextResponse.json({
+        found: true,
+        sls: {
+          slsCode: hit.areaCode,
+          slsName: hit.areaName,
+          desa: hit.desa,
+          kecamatan: hit.kecamatan,
+          kabupaten: hit.kabupaten,
+          provinsi: hit.provinsi,
+        },
+        wilkerstatVersionCode: hit.wilkerstatVersionCode,
+      });
     }
 
-    // Point not in any SLS
     console.log("Point not found in any SLS");
     return NextResponse.json({
       found: false,
       message: "Koordinat tidak berada dalam wilayah SLS yang terdaftar",
+      wilkerstatVersionCode: null,
     });
   } catch (error) {
     console.error("Error detecting SLS:", error);

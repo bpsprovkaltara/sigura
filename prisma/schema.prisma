@@ -1,11 +1,13 @@
 generator client {
   provider = "prisma-client-js"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
 }
 
 model User {
@@ -21,6 +23,14 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   businesses    Business[]
+
+  // SIGURA V2 — Core Platform
+  createdProjects       Project[]
+  projectMemberships    ProjectMember[]
+  publishedFormVersions FormVersion[]
+  submissions           Submission[]
+  statusLogs            StatusLog[]
+  assignments           Assignment[]
 
   @@index([email])
   @@index([role])
@@ -181,11 +191,13 @@ model Area {
   name       String
   attrs      Json? // luas, muatan, kk, dsb dari properti dump
 
-  // Kolom PostGIS ditambahkan via scripts/setup-postgis.ts (raw SQL),
-  // TIDAK dimodelkan di sini — proyek pakai `prisma db push`:
-  //   geom            geometry(MultiPolygon,4326)  -- full precision
-  //   geom_simplified geometry(MultiPolygon,4326)  -- untuk serving peta
-  //   GIST(geom); GIST(geom_simplified)
+  // Unsupported() = Prisma melacak KEBERADAAN kolom (aman dari drop saat
+  // `db push`) tapi tidak mengetik-kannya — Prisma Client tidak bisa
+  // query/tulis field ini, semua akses tetap $queryRaw di modules/spatial.
+  // GIST index & pengisian nilai tetap via scripts/setup-postgis.ts (raw SQL) —
+  // Prisma tidak bisa membuat index GIST.
+  geom           Unsupported("geometry(MultiPolygon,4326)")? // full precision
+  geomSimplified Unsupported("geometry(MultiPolygon,4326)")? @map("geom_simplified") // untuk serving peta
 
   @@unique([versionId, code])
   @@index([versionId, level])
@@ -236,4 +248,191 @@ model ApiClient {
   keyHash   String   @unique // sha256 hash API key, bukan plaintext
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
+}
+
+// ============================================================
+// SIGURA V2 — Core Platform (Project → Form → Submission)
+// ============================================================
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum ProjectRole {
+  MANAGER
+  REVIEWER
+  VIEWER
+}
+
+enum SubmissionStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  REVISION
+}
+
+enum SubmissionMode {
+  ENUMERATOR
+  SELF
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String?
+  periodStart DateTime?
+  periodEnd   DateTime?
+  status      ProjectStatus @default(DRAFT)
+  settings    Json?
+
+  createdById String
+  createdBy   User          @relation(fields: [createdById], references: [id])
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  members     ProjectMember[]
+  forms       Form[]
+  submissions Submission[]
+
+  @@index([status])
+  @@index([createdById])
+}
+
+model ProjectMember {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  role      ProjectRole
+
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, projectId])
+  @@index([projectId])
+}
+
+model Form {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id])
+  name        String
+  slug        String
+  description String?
+  geoConfig   Json     // { location: required|optional|none, photos: {min,max}, geotagPhoto, accuracyThreshold?, enforceArea? }
+  modes       Json     // { enumerator: bool, selfSubmission: bool } + override geoConfig per mode
+
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions    FormVersion[]
+  assignments Assignment[]
+
+  @@unique([projectId, slug])
+  @@index([projectId])
+}
+
+model FormVersion {
+  id            String   @id @default(cuid())
+  formId        String
+  form          Form     @relation(fields: [formId], references: [id], onDelete: Restrict) // immutable — Form tidak boleh hapus versi
+  version       Int
+  schema        Json     // JSON Schema
+  uiSchema      Json?
+  publishedAt   DateTime @default(now())
+  publishedById String
+  publishedBy   User     @relation(fields: [publishedById], references: [id])
+
+  submissions   Submission[]
+
+  @@unique([formId, version])
+  @@index([formId])
+}
+
+model Submission {
+  id                    String           @id @default(cuid())
+  formVersionId         String
+  formVersion           FormVersion      @relation(fields: [formVersionId], references: [id], onDelete: Restrict) // immutable — versi tidak boleh hapus submission
+  projectId             String           // denormalized — query murah per-kegiatan
+  project               Project          @relation(fields: [projectId], references: [id])
+  data                  Json
+  latitude              Float?
+  longitude             Float?
+  accuracy              Float?
+  areaCode              String?
+  wilkerstatVersionCode String?
+  status                SubmissionStatus @default(PENDING)
+  mode                  SubmissionMode
+  submittedById         String?          // null = submission publik
+  submittedBy           User?            @relation(fields: [submittedById], references: [id])
+
+  // Unsupported() — lihat komentar Area.geom. Nilai/GIST/GIN tetap dari
+  // scripts/setup-postgis.ts.
+  geom                  Unsupported("geometry(Point,4326)")?
+
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  attachments           Attachment[]
+  statusLogs            StatusLog[]
+
+  @@index([projectId, status])
+  @@index([formVersionId])
+  @@index([areaCode])
+  @@index([submittedById])
+}
+
+model Attachment {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  url          String
+  exif         Json?
+  orderIndex   Int        @default(0)
+
+  // Unsupported() — lihat komentar Area.geom.
+  geom         Unsupported("geometry(Point,4326)")?
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([submissionId])
+}
+
+model StatusLog {
+  id           String            @id @default(cuid())
+  submissionId String
+  submission   Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  fromStatus   SubmissionStatus?
+  toStatus     SubmissionStatus
+  changedById  String?
+  changedBy    User?             @relation(fields: [changedById], references: [id])
+  note         String?
+  createdAt    DateTime          @default(now())
+
+  @@index([submissionId])
+}
+
+model Assignment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id])
+  areaCode  String   // kode wilayah wilkerstat (mis. kode SLS)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, formId, areaCode])
+  @@index([formId])
+  @@index([areaCode])
 }

@@ -5,8 +5,17 @@ import { NextRequest, NextResponse } from "next/server";
 
 const handler = NextAuth(authOptions);
 
+type RouteContext = { params: Promise<{ nextauth: string[] }> };
+
+async function GET(req: NextRequest, context: RouteContext) {
+  const params = await context.params;
+  return handler(req, { params });
+}
+
 // Wrap POST handler with rate limiting
-async function POST(req: NextRequest) {
+async function POST(req: NextRequest, context: RouteContext) {
+  const params = await context.params;
+
   // Only rate limit credential logins (not session refresh)
   const url = new URL(req.url);
   const isCredentialLogin = url.pathname.endsWith("/callback/credentials");
@@ -34,7 +43,7 @@ async function POST(req: NextRequest) {
     }
   }
 
-  return handler(req);
+  return handler(req, { params });
 }
 
-export { handler as GET, POST };
+export { GET, POST };

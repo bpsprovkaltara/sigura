@@ -3,8 +3,11 @@ version: '3.8'
 services:
   # PostgreSQL Database
   db:
-    # PostGIS wajib untuk Area.geom (wilkerstat) — PG major sama, volume existing kompatibel
-    image: postgis/postgis:14-3.5-alpine
+    # PostGIS wajib untuk Area.geom (wilkerstat) — PG major sama, volume existing kompatibel.
+    # imresamu/postgis (bukan postgis/postgis resmi): sama persis kontennya, tapi
+    # publish multi-arch (amd64+arm64) — postgis/postgis:14-3.5-alpine hanya amd64,
+    # jadi lewat emulasi QEMU di server/dev arm64 (mis. Apple Silicon, AWS Graviton).
+    image: imresamu/postgis:14-3.5-alpine
     container_name: sigura-db
     restart: unless-stopped
     environment:
