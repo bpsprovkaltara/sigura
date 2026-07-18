@@ -35,6 +35,8 @@ export function CreateFormDialog({ projectId, projectSlug }: { projectId: string
   const [slugTouched, setSlugTouched] = useState(false);
   const [selfSubmission, setSelfSubmission] = useState(true);
   const [enumerator, setEnumerator] = useState(false);
+  const [enforceArea, setEnforceArea] = useState(false);
+  const [geotagPhoto, setGeotagPhoto] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +50,8 @@ export function CreateFormDialog({ projectId, projectSlug }: { projectId: string
       photosMax: 3,
       enumerator,
       selfSubmission,
+      enforceArea,
+      geotagPhoto,
     });
     setPending(false);
 
@@ -116,9 +120,25 @@ export function CreateFormDialog({ projectId, projectSlug }: { projectId: string
             <div className="flex items-center gap-2">
               <Checkbox id="enum" checked={enumerator} onCheckedChange={(v) => setEnumerator(!!v)} />
               <Label htmlFor="enum" className="font-normal">
-                Bisa diisi enumerator (F4, belum aktif)
+                Bisa diisi enumerator (lapangan, perlu Assignment)
               </Label>
             </div>
+            {enumerator && (
+              <div className="ml-6 flex flex-col gap-3 border-l pl-4">
+                <div className="flex items-center gap-2">
+                  <Checkbox id="enforceArea" checked={enforceArea} onCheckedChange={(v) => setEnforceArea(!!v)} />
+                  <Label htmlFor="enforceArea" className="font-normal">
+                    Validasi wilayah ketat (tolak titik di luar area assignment)
+                  </Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox id="geotagPhoto" checked={geotagPhoto} onCheckedChange={(v) => setGeotagPhoto(!!v)} />
+                  <Label htmlFor="geotagPhoto" className="font-normal">
+                    Foto wajib geotag (butuh GPS aktif)
+                  </Label>
+                </div>
+              </div>
+            )}
           </div>
 
           <DialogFooter>

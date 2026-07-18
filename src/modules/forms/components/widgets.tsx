@@ -24,6 +24,25 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+/** Resize+compress via canvas — angka sama dengan src/components/camera/CameraCapture.tsx. */
+function compressDataUrl(dataUrl: string, maxWidth = 800, maxHeight = 600, quality = 0.6): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(maxWidth / img.width, maxHeight / img.height, 1);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas tidak didukung"));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
 export const TextareaWidget = ({ id, value, required, disabled, readonly, placeholder, onChange, onBlur }: WidgetProps) => (
   <Textarea
     id={id}
@@ -135,6 +154,61 @@ export const PhotoWidget = ({ id, value, disabled, readonly, onChange }: WidgetP
             />
           </label>
         </Button>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Foto enumerator (lapangan/outbox): sama seperti PhotoWidget, tapi tombol
+ * nonaktif sampai GPS fix ada (formContext.geoReady) dan hasil dikompresi
+ * sebelum masuk outbox — foto offline bisa numpuk sebelum sempat sync.
+ */
+export const OutboxPhotoWidget = ({ id, value, disabled, readonly, onChange, registry }: WidgetProps) => {
+  const preview = typeof value === "string" ? value : undefined;
+  // formContext bukan prop widget langsung — rjsf hanya meneruskannya lewat registry.
+  const geoReady = !!(registry.formContext as { geoReady?: boolean } | undefined)?.geoReady;
+
+  return (
+    <div className="space-y-2">
+      {preview ? (
+        <div className="relative w-40">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="Foto" className="w-40 rounded-md border object-cover" />
+          {!disabled && !readonly && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon"
+              className="absolute -right-2 -top-2 size-6"
+              onClick={() => onChange(undefined)}
+            >
+              <X className="size-3.5" />
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <Button type="button" variant="outline" disabled={disabled || readonly || !geoReady} asChild>
+            <label htmlFor={id} className={geoReady ? "cursor-pointer" : "cursor-not-allowed"}>
+              <Camera className="size-4" />
+              Ambil Foto
+              <input
+                id={id}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                disabled={disabled || readonly || !geoReady}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onChange(await compressDataUrl(await fileToDataUrl(file)));
+                }}
+              />
+            </label>
+          </Button>
+          {!geoReady && <p className="text-xs text-muted-foreground">Tunggu GPS aktif...</p>}
+        </div>
       )}
     </div>
   );

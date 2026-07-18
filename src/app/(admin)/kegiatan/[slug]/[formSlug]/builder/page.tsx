@@ -1,9 +1,12 @@
 import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
+import Link from "next/link";
 import { getPublishedForm } from "@/modules/forms/queries";
 import { schemaToFieldConfigs } from "@/modules/forms/palette";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
+import { Button } from "@/components/ui/button";
+import { Users } from "lucide-react";
 import { FormBuilder } from "./FormBuilder";
 
 export default async function FormBuilderPage({
@@ -23,23 +26,33 @@ export default async function FormBuilderPage({
     ? schemaToFieldConfigs(latest.schema as RJSFSchema, (latest.uiSchema as UiSchema) ?? undefined)
     : [];
 
-  const modes = form.modes as { selfSubmission?: boolean };
+  const modes = form.modes as { selfSubmission?: boolean; enumerator?: boolean };
   const publicUrl = latest && modes.selfSubmission ? `/isi/${form.project.slug}/${form.slug}` : null;
 
   return (
     <div className="container mx-auto flex max-w-5xl flex-col gap-6 p-4">
-      <div>
-        <h1 className="text-2xl font-bold">{form.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {form.project.name} · {latest ? `versi aktif v${latest.version}` : "belum pernah dipublish"}
-        </p>
-        {publicUrl && (
-          <p className="mt-1 text-sm">
-            Link publik:{" "}
-            <a href={publicUrl} target="_blank" rel="noreferrer" className="text-primary underline">
-              {publicUrl}
-            </a>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">{form.name}</h1>
+          <p className="text-sm text-muted-foreground">
+            {form.project.name} · {latest ? `versi aktif v${latest.version}` : "belum pernah dipublish"}
           </p>
+          {publicUrl && (
+            <p className="mt-1 text-sm">
+              Link publik:{" "}
+              <a href={publicUrl} target="_blank" rel="noreferrer" className="text-primary underline">
+                {publicUrl}
+              </a>
+            </p>
+          )}
+        </div>
+        {modes.enumerator && (
+          <Link href={`/kegiatan/${form.project.slug}/${form.slug}/assignments`}>
+            <Button variant="outline">
+              <Users className="size-4" />
+              Assignment
+            </Button>
+          </Link>
         )}
       </div>
       <FormBuilder formId={form.id} initialFields={initialFields} />

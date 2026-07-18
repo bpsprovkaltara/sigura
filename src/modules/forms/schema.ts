@@ -15,6 +15,8 @@ export const createFormSchema = z.object({
   photosMax: z.coerce.number().int().min(0).max(10).default(3),
   enumerator: z.boolean().default(false),
   selfSubmission: z.boolean().default(true),
+  enforceArea: z.boolean().default(false),
+  geotagPhoto: z.boolean().default(false),
 });
 
 export type CreateFormInput = z.infer<typeof createFormSchema>;

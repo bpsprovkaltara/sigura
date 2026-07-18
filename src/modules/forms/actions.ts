@@ -23,7 +23,19 @@ export async function createForm(input: CreateFormInput) {
   if (!parsed.success) {
     return { success: false as const, error: parsed.error.issues[0]?.message ?? "Input tidak valid" };
   }
-  const { projectId, name, slug, description, location, photosMin, photosMax, enumerator, selfSubmission } = parsed.data;
+  const {
+    projectId,
+    name,
+    slug,
+    description,
+    location,
+    photosMin,
+    photosMax,
+    enumerator,
+    selfSubmission,
+    enforceArea,
+    geotagPhoto,
+  } = parsed.data;
 
   const user = await requireProjectManager(projectId);
   if (!user) return { success: false as const, error: "Tidak diizinkan" };
@@ -37,7 +49,7 @@ export async function createForm(input: CreateFormInput) {
       name,
       slug,
       description,
-      geoConfig: { location, photos: { min: photosMin, max: photosMax }, geotagPhoto: false },
+      geoConfig: { location, photos: { min: photosMin, max: photosMax }, geotagPhoto, enforceArea },
       modes: { enumerator, selfSubmission },
     },
   });
@@ -80,4 +92,42 @@ export async function publishFormVersion(input: PublishFormVersionInput) {
 
   revalidatePath(`/kegiatan/${form.project.slug}`);
   return { success: true as const, version };
+}
+
+export async function createAssignment(input: { formId: string; userId: string; areaCode: string }) {
+  const form = await prisma.form.findUnique({
+    where: { id: input.formId },
+    select: { projectId: true, project: { select: { slug: true } } },
+  });
+  if (!form) return { success: false as const, error: "Form tidak ditemukan" };
+
+  const user = await requireProjectManager(form.projectId);
+  if (!user) return { success: false as const, error: "Tidak diizinkan" };
+
+  const target = await prisma.user.findUnique({ where: { id: input.userId }, select: { role: true } });
+  if (!target) return { success: false as const, error: "User tidak ditemukan" };
+
+  const existing = await prisma.assignment.findUnique({
+    where: { userId_formId_areaCode: { userId: input.userId, formId: input.formId, areaCode: input.areaCode } },
+  });
+  if (existing) return { success: false as const, error: "Assignment ini sudah ada" };
+
+  const assignment = await prisma.assignment.create({ data: input });
+  revalidatePath(`/kegiatan/${form.project.slug}/${input.formId}/assignments`);
+  return { success: true as const, assignment };
+}
+
+export async function deleteAssignment(id: string) {
+  const assignment = await prisma.assignment.findUnique({
+    where: { id },
+    select: { form: { select: { projectId: true, project: { select: { slug: true } } } } },
+  });
+  if (!assignment) return { success: false as const, error: "Assignment tidak ditemukan" };
+
+  const user = await requireProjectManager(assignment.form.projectId);
+  if (!user) return { success: false as const, error: "Tidak diizinkan" };
+
+  await prisma.assignment.delete({ where: { id } });
+  revalidatePath(`/kegiatan/${assignment.form.project.slug}`);
+  return { success: true as const };
 }

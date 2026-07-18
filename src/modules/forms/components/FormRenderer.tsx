@@ -16,6 +16,10 @@ interface FormRendererProps {
   /** Submit sedang diproses — field & tombol nonaktif sementara, tombol tetap tampil. */
   submitting?: boolean;
   submitLabel?: string;
+  /** Override widget tertentu (mis. enumerator pakai OutboxPhotoWidget) — di-merge di atas default formWidgets. */
+  widgets?: Record<string, unknown>;
+  /** Data non-schema yang diteruskan rjsf ke tiap widget lewat props.formContext (mis. { geoReady }). */
+  formContext?: Record<string, unknown>;
   onSubmit: (data: Record<string, unknown>) => void;
 }
 
@@ -27,6 +31,8 @@ export function FormRenderer({
   disabled,
   submitting,
   submitLabel = "Kirim",
+  widgets,
+  formContext,
   onSubmit,
 }: FormRendererProps) {
   return (
@@ -36,7 +42,8 @@ export function FormRenderer({
       formData={formData}
       validator={validator}
       disabled={disabled || submitting}
-      widgets={formWidgets}
+      widgets={{ ...formWidgets, ...widgets }}
+      formContext={formContext}
       templates={{ BaseInputTemplate, FieldTemplate, ObjectFieldTemplate }}
       onSubmit={({ formData }) => onSubmit(formData as Record<string, unknown>)}
       showErrorList={false}
