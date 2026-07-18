@@ -348,6 +348,7 @@ model FormVersion {
   version       Int
   schema        Json     // JSON Schema
   uiSchema      Json?
+  builderConfig Json?    // FieldConfig[] apa adanya — sumber kebenaran builder (F5), schema/uiSchema tetap output turunan
   publishedAt   DateTime @default(now())
   publishedById String
   publishedBy   User     @relation(fields: [publishedById], references: [id])

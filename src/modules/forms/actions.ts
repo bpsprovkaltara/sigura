@@ -86,6 +86,7 @@ export async function publishFormVersion(input: PublishFormVersionInput) {
       version: (latest?.version ?? 0) + 1,
       schema,
       uiSchema,
+      builderConfig: fields,
       publishedById: user.id,
     },
   });

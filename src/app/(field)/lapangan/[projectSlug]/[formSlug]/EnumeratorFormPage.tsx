@@ -9,7 +9,7 @@ import { Loader2, MapPin, RefreshCw, CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormRenderer } from "@/modules/forms/components/FormRenderer";
-import { OutboxPhotoWidget } from "@/modules/forms/components/widgets";
+import { OutboxAreaWidget, OutboxPhotoWidget } from "@/modules/forms/components/widgets";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { outboxDb } from "@/lib/outbox-db";
 
@@ -145,7 +145,7 @@ export function EnumeratorFormPage({
               uiSchema={uiSchema}
               submitting={saving}
               submitLabel={saving ? "Menyimpan..." : "Simpan (Offline)"}
-              widgets={{ PhotoWidget: OutboxPhotoWidget }}
+              widgets={{ PhotoWidget: OutboxPhotoWidget, AreaWidget: OutboxAreaWidget }}
               formContext={{ geoReady: hasCoords }}
               onSubmit={onSubmit}
             />

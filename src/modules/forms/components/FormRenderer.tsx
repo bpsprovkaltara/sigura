@@ -1,11 +1,13 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Form from "@rjsf/core";
 import validator from "@rjsf/validator-ajv8";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
 import { Button } from "@/components/ui/button";
 import { formWidgets } from "./widgets";
 import { BaseInputTemplate, FieldTemplate, ObjectFieldTemplate } from "./templates";
+import type { VisibleWhen } from "../palette";
 
 interface FormRendererProps {
   schema: RJSFSchema;
@@ -27,7 +29,7 @@ interface FormRendererProps {
 export function FormRenderer({
   schema,
   uiSchema,
-  formData,
+  formData: initialFormData,
   disabled,
   submitting,
   submitLabel = "Kirim",
@@ -35,17 +37,51 @@ export function FormRenderer({
   formContext,
   onSubmit,
 }: FormRendererProps) {
+  // Controlled: perlu data live buat menentukan visibilitas field berkondisi (visibleWhen).
+  const [data, setData] = useState<Record<string, unknown>>(initialFormData ?? {});
+
+  // Field dengan ui:options.visibleWhen yang nilai pengendalinya belum/tidak cocok → disembunyikan.
+  const hiddenKeys = useMemo(() => {
+    const hidden = new Set<string>();
+    if (!uiSchema) return hidden;
+    for (const [key, fieldUi] of Object.entries(uiSchema)) {
+      const visibleWhen = (fieldUi as { "ui:options"?: { visibleWhen?: VisibleWhen } } | undefined)?.[
+        "ui:options"
+      ]?.visibleWhen;
+      if (visibleWhen && data[visibleWhen.field] !== visibleWhen.equals) hidden.add(key);
+    }
+    return hidden;
+  }, [uiSchema, data]);
+
+  const effectiveUiSchema = useMemo(() => {
+    if (hiddenKeys.size === 0) return uiSchema;
+    const next: UiSchema = { ...uiSchema };
+    for (const key of hiddenKeys) {
+      next[key] = { ...(next[key] as object | undefined), "ui:widget": "hidden" };
+    }
+    return next;
+  }, [uiSchema, hiddenKeys]);
+
+  function handleSubmit(submitted: Record<string, unknown>) {
+    // Buang key tersembunyi dari payload — kalau tidak, jawaban basi dari cabang
+    // yang sudah tidak berlaku ikut tersimpan.
+    const cleaned = { ...submitted };
+    for (const key of hiddenKeys) delete cleaned[key];
+    onSubmit(cleaned);
+  }
+
   return (
     <Form
       schema={schema}
-      uiSchema={{ "ui:submitButtonOptions": { norender: true }, ...uiSchema }}
-      formData={formData}
+      uiSchema={{ "ui:submitButtonOptions": { norender: true }, ...effectiveUiSchema }}
+      formData={data}
       validator={validator}
       disabled={disabled || submitting}
       widgets={{ ...formWidgets, ...widgets }}
       formContext={formContext}
       templates={{ BaseInputTemplate, FieldTemplate, ObjectFieldTemplate }}
-      onSubmit={({ formData }) => onSubmit(formData as Record<string, unknown>)}
+      onChange={({ formData }) => setData((formData as Record<string, unknown>) ?? {})}
+      onSubmit={({ formData }) => handleSubmit((formData as Record<string, unknown>) ?? {})}
       showErrorList={false}
     >
       {!disabled && (

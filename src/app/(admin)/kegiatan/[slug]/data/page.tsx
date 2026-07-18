@@ -4,6 +4,7 @@ import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import { getProjectBySlug } from "@/modules/projects/queries";
 import { listSubmissions } from "@/modules/submissions/queries";
+import { formatAnswer } from "@/modules/submissions/format-answer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
@@ -153,7 +154,7 @@ export default async function DataPage({
                 <td className="max-w-xs truncate p-3 text-muted-foreground">
                   {Object.entries(r.data)
                     .filter(([k]) => !k.startsWith("_"))
-                    .map(([, v]) => String(v))
+                    .map(([, v]) => formatAnswer(v))
                     .join(" · ")}
                 </td>
               </tr>

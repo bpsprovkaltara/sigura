@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import type { WidgetProps } from "@rjsf/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +15,8 @@ import {
 } from "@/components/ui/select";
 import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AREA_CASCADE_LEVELS, type AreaLevelName } from "../palette";
+import { loadAreasDexie, loadAreasSession, type AreaRow } from "../areas";
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -88,6 +91,35 @@ export const RadioWidget = ({ id, options, value, required, disabled, readonly, 
         </div>
       ))}
     </RadioGroup>
+  );
+};
+
+/** multiselect: checkbox per opsi, value = string[] (rjsf ArrayAsMultiSelect meneruskan enumOptions & value array persis seperti SelectWidget). */
+export const CheckboxesWidget = ({ id, options, value, disabled, readonly, onChange }: WidgetProps) => {
+  const { enumOptions } = options;
+  const selected: string[] = Array.isArray(value) ? value : [];
+
+  function toggle(optValue: string, checked: boolean) {
+    const next = checked ? [...selected, optValue] : selected.filter((v) => v !== optValue);
+    onChange(next.length > 0 ? next : undefined);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {(enumOptions ?? []).map(({ value: optValue, label }) => (
+        <div key={String(optValue)} className="flex items-center gap-2">
+          <Checkbox
+            id={`${id}-${optValue}`}
+            checked={selected.includes(String(optValue))}
+            disabled={disabled || readonly}
+            onCheckedChange={(checked) => toggle(String(optValue), !!checked)}
+          />
+          <Label htmlFor={`${id}-${optValue}`} className="font-normal">
+            {label}
+          </Label>
+        </div>
+      ))}
+    </div>
   );
 };
 
@@ -214,10 +246,121 @@ export const OutboxPhotoWidget = ({ id, value, disabled, readonly, onChange, reg
   );
 };
 
+const AREA_LEVEL_LABEL: Record<AreaLevelName, string> = {
+  PROVINSI: "Provinsi",
+  KABUPATEN: "Kabupaten/Kota",
+  KECAMATAN: "Kecamatan",
+  DESA: "Desa/Kelurahan",
+  SLS: "SLS",
+  SUB_SLS: "Sub-SLS",
+};
+
+/** areas → Map(parentCode|"__root" -> children) + Map(code -> area), dipakai AreaWidget buat filter O(1) tiap level. */
+function useAreaLookups(areas: AreaRow[] | null) {
+  const byParent = useMemo(() => {
+    const map = new Map<string, AreaRow[]>();
+    for (const a of areas ?? []) {
+      const key = a.parentCode ?? "__root";
+      const bucket = map.get(key);
+      if (bucket) bucket.push(a);
+      else map.set(key, [a]);
+    }
+    return map;
+  }, [areas]);
+
+  const byCode = useMemo(() => new Map((areas ?? []).map((a) => [a.code, a])), [areas]);
+
+  return { byParent, byCode };
+}
+
+/** Widget cascading wilayah — N `<Select>` berantai PROVINSI..areaLevel, disaring di memori dari `loader()`. */
+function makeAreaWidget(loader: () => Promise<AreaRow[]>) {
+  return function AreaWidgetImpl({ id, value, disabled, readonly, options, onChange }: WidgetProps) {
+    const areaLevel = ((options as { areaLevel?: AreaLevelName }).areaLevel ?? "SLS") as AreaLevelName;
+    const levels = AREA_CASCADE_LEVELS.slice(0, AREA_CASCADE_LEVELS.indexOf(areaLevel as (typeof AREA_CASCADE_LEVELS)[number]) + 1);
+
+    const [areas, setAreas] = useState<AreaRow[] | null>(null);
+    useEffect(() => {
+      let alive = true;
+      loader().then((rows) => {
+        if (alive) setAreas(rows);
+      });
+      return () => {
+        alive = false;
+      };
+    }, []);
+    const { byParent, byCode } = useAreaLookups(areas);
+
+    // Rekonstruksi rantai terpilih dari value (kode daun) via parentCode — dipakai saat resume draft/preview.
+    const initialChain = useMemo(() => {
+      if (!areas || typeof value !== "string" || !value) return [];
+      const chain: string[] = [];
+      let current = byCode.get(value);
+      while (current) {
+        chain.unshift(current.code);
+        current = current.parentCode ? byCode.get(current.parentCode) : undefined;
+      }
+      return chain;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- byCode berubah identitas tiap render tapi isinya stabil selama `areas` sama
+    }, [areas, value]);
+
+    const [selected, setSelected] = useState<string[]>([]);
+    useEffect(() => {
+      if (initialChain.length > 0) setSelected(initialChain);
+    }, [initialChain]);
+
+    function selectAt(levelIdx: number, code: string) {
+      const next = selected.slice(0, levelIdx);
+      next[levelIdx] = code;
+      setSelected(next);
+      onChange(levelIdx === levels.length - 1 ? code : undefined);
+    }
+
+    if (areas === null) {
+      return <p className="text-sm text-muted-foreground">Memuat data wilayah...</p>;
+    }
+
+    return (
+      <div className="flex flex-col gap-2">
+        {levels.map((lvl, i) => {
+          const parentKey = i === 0 ? "__root" : selected[i - 1];
+          const opts = parentKey ? (byParent.get(parentKey) ?? []) : [];
+          return (
+            <Select
+              key={lvl}
+              value={selected[i] ?? undefined}
+              onValueChange={(v) => selectAt(i, v)}
+              disabled={disabled || readonly || (i > 0 && !selected[i - 1])}
+            >
+              <SelectTrigger id={i === 0 ? id : undefined} className="w-full">
+                <SelectValue placeholder={`Pilih ${AREA_LEVEL_LABEL[lvl]}...`} />
+              </SelectTrigger>
+              <SelectContent>
+                {opts.map((a) => (
+                  <SelectItem key={a.code} value={a.code}>
+                    {a.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          );
+        })}
+      </div>
+    );
+  };
+}
+
+/** Publik/admin/builder-preview: cache sessionStorage. */
+export const AreaWidget = makeAreaWidget(loadAreasSession);
+/** Enumerator lapangan: cache Dexie — cascading tetap jalan offline. */
+export const OutboxAreaWidget = makeAreaWidget(loadAreasDexie);
+
 export const formWidgets = {
   TextareaWidget,
   CheckboxWidget,
   RadioWidget,
   SelectWidget,
   PhotoWidget,
+  CheckboxesWidget,
+  AreaWidget,
 };

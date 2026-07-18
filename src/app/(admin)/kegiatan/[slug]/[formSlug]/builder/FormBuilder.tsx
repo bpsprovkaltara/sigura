@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,32 +15,121 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FIELD_TYPES, FIELD_TYPE_LABELS, fieldConfigsToSchema, type FieldConfig, type FieldType } from "@/modules/forms/palette";
+import {
+  FIELD_TYPES,
+  FIELD_TYPE_LABELS,
+  WILAYAH_LEAF_LEVELS,
+  fieldConfigsToSchema,
+  type FieldConfig,
+  type FieldType,
+} from "@/modules/forms/palette";
 import { FormRenderer } from "@/modules/forms/components/FormRenderer";
 import { publishFormVersion } from "@/modules/forms/actions";
 
-const OPTIONS_TYPES: FieldType[] = ["select", "radio"];
+const OPTIONS_TYPES: FieldType[] = ["select", "radio", "multiselect"];
+// Field pengendali "Tampilkan hanya jika" dibatasi ke tipe bernilai diskrit — cegah
+// siklus & nilai tak terhitung tanpa perlu penyelesai graf (hanya field di atasnya yang dipilihkan).
+const CONDITION_SOURCE_TYPES: FieldType[] = ["select", "radio", "checkbox"];
+const NO_CONDITION = "__none";
 
-function emptyField(): FieldConfig {
-  return { key: "", type: "text", label: "", required: false };
+// uid: identitas stabil buat React key + drag-drop reorder — client-only, tidak pernah dikirim ke publishFormVersion.
+type BuilderField = FieldConfig & { uid: string };
+
+function emptyField(): BuilderField {
+  return { uid: crypto.randomUUID(), key: "", type: "text", label: "", required: false };
+}
+
+/** Nilai yang bisa dipilih untuk field pengendali `f` (select/radio pakai options, checkbox Ya/Tidak). */
+function conditionValues(f: FieldConfig): { value: string; label: string }[] {
+  if (f.type === "checkbox") return [{ value: "true", label: "Ya" }, { value: "false", label: "Tidak" }];
+  return (f.options ?? []).map((o) => ({ value: o, label: o }));
+}
+
+function parseConditionValue(f: FieldConfig, raw: string): string | boolean {
+  return f.type === "checkbox" ? raw === "true" : raw;
+}
+
+/** Blok "Tampilkan hanya jika" — select field pengendali + select nilai. */
+function ConditionEditor({
+  field,
+  candidates,
+  onChange,
+}: {
+  field: FieldConfig;
+  candidates: FieldConfig[];
+  onChange: (visibleWhen: FieldConfig["visibleWhen"]) => void;
+}) {
+  const source = candidates.find((c) => c.key === field.visibleWhen?.field);
+  return (
+    <div className="flex flex-col gap-1.5 border-t pt-3">
+      <Label>Tampilkan hanya jika (opsional)</Label>
+      <div className="grid grid-cols-2 gap-2">
+        <Select
+          value={field.visibleWhen?.field ?? NO_CONDITION}
+          onValueChange={(v) => {
+            if (v === NO_CONDITION) return onChange(undefined);
+            const target = candidates.find((c) => c.key === v)!;
+            const firstValue = conditionValues(target)[0]?.value ?? "";
+            onChange({ field: v, equals: parseConditionValue(target, firstValue) });
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Tanpa kondisi" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_CONDITION}>Tanpa kondisi</SelectItem>
+            {candidates.map((c) => (
+              <SelectItem key={c.key} value={c.key}>
+                {c.label || c.key}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {source && field.visibleWhen && (
+          <Select
+            value={String(field.visibleWhen.equals)}
+            onValueChange={(v) => onChange({ field: source.key, equals: parseConditionValue(source, v) })}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {conditionValues(source).map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function FormBuilder({ formId, initialFields }: { formId: string; initialFields: FieldConfig[] }) {
-  const [fields, setFields] = useState<FieldConfig[]>(initialFields.length > 0 ? initialFields : [emptyField()]);
+  const [fields, setFields] = useState<BuilderField[]>(
+    initialFields.length > 0 ? initialFields.map((f) => ({ ...f, uid: crypto.randomUUID() })) : [emptyField()]
+  );
   const [publishing, setPublishing] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   function update(index: number, patch: Partial<FieldConfig>) {
     setFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
   }
 
-  function move(index: number, dir: -1 | 1) {
+  function reorder(from: number, to: number) {
     setFields((prev) => {
+      if (from === to || from < 0 || to < 0 || from >= prev.length || to >= prev.length) return prev;
       const next = [...prev];
-      const target = index + dir;
-      if (target < 0 || target >= next.length) return prev;
-      [next[index], next[target]] = [next[target], next[index]];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
       return next;
     });
+  }
+
+  function move(index: number, dir: -1 | 1) {
+    reorder(index, index + dir);
   }
 
   const { schema, uiSchema } = useMemo(() => {
@@ -57,6 +146,8 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
       return;
     }
     setPublishing(true);
+    // uid cuma identitas React key di client — publishFormVersionSchema (zod) tidak
+    // mengenalnya dan otomatis membuangnya (default strip), jadi tidak ikut ke builderConfig.
     const res = await publishFormVersion({ formId, fields });
     setPublishing(false);
 
@@ -71,8 +162,27 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="flex flex-col gap-3">
         {fields.map((field, i) => (
-          <Card key={i}>
+          <Card
+            key={field.uid}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (dragIndex !== null) reorder(dragIndex, i);
+              setDragIndex(null);
+            }}
+            className={dragIndex === i ? "opacity-50" : undefined}
+          >
             <CardContent className="flex flex-col gap-3 pt-6">
+              <button
+                type="button"
+                draggable
+                onDragStart={() => setDragIndex(i)}
+                onDragEnd={() => setDragIndex(null)}
+                className="flex w-fit cursor-grab items-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+                aria-label="Seret untuk urutkan"
+              >
+                <GripVertical className="size-4" />
+              </button>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <Label>Tipe</Label>
@@ -125,6 +235,40 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                   />
                 </div>
               )}
+
+              {field.type === "wilayah" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Level wilayah (daun cascading)</Label>
+                  <Select
+                    value={field.areaLevel ?? "SLS"}
+                    onValueChange={(v) => update(i, { areaLevel: v as FieldConfig["areaLevel"] })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WILAYAH_LEAF_LEVELS.map((lvl) => (
+                        <SelectItem key={lvl} value={lvl}>
+                          {lvl}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {(() => {
+                const candidates = fields.slice(0, i).filter((c) => c.key && CONDITION_SOURCE_TYPES.includes(c.type));
+                return (
+                  candidates.length > 0 && (
+                    <ConditionEditor
+                      field={field}
+                      candidates={candidates}
+                      onChange={(visibleWhen) => update(i, { visibleWhen })}
+                    />
+                  )
+                );
+              })()}
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

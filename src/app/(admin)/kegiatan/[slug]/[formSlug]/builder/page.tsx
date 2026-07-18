@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import Link from "next/link";
 import { getPublishedForm } from "@/modules/forms/queries";
-import { schemaToFieldConfigs } from "@/modules/forms/palette";
+import { schemaToFieldConfigs, type FieldConfig } from "@/modules/forms/palette";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
 import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
@@ -22,9 +22,11 @@ export default async function FormBuilderPage({
   if (!form) notFound();
 
   const latest = form.versions[0];
-  const initialFields = latest
-    ? schemaToFieldConfigs(latest.schema as RJSFSchema, (latest.uiSchema as UiSchema) ?? undefined)
-    : [];
+  // builderConfig (F5+) = sumber kebenaran apa adanya; form pra-F5 belum punya kolom ini,
+  // fallback ke decoder lossy schemaToFieldConfigs supaya form lama tetap terbuka.
+  const initialFields =
+    (latest?.builderConfig as FieldConfig[] | null) ??
+    (latest ? schemaToFieldConfigs(latest.schema as RJSFSchema, (latest.uiSchema as UiSchema) ?? undefined) : []);
 
   const modes = form.modes as { selfSubmission?: boolean; enumerator?: boolean };
   const publicUrl = latest && modes.selfSubmission ? `/isi/${form.project.slug}/${form.slug}` : null;

@@ -1,4 +1,5 @@
 import type { SubmissionRow } from "./queries";
+import { formatAnswer } from "./format-answer";
 
 const META_COLUMNS = ["id", "form", "version", "status", "createdAt", "latitude", "longitude", "areaCode"] as const;
 
@@ -32,7 +33,7 @@ export function submissionsToCsv(rows: SubmissionRow[]): string {
       r.longitude ?? "",
       r.areaCode ?? "",
     ];
-    const answers = [...dataKeys].map((k) => r.data[k]);
+    const answers = [...dataKeys].map((k) => formatAnswer(r.data[k]));
     lines.push([...meta, ...answers].map(csvEscape).join(","));
   }
   return lines.join("\n");
@@ -54,7 +55,11 @@ export function submissionsToGeoJson(rows: SubmissionRow[]) {
           status: r.status,
           createdAt: r.createdAt.toISOString(),
           areaCode: r.areaCode,
-          ...Object.fromEntries(Object.entries(r.data).filter(([k]) => !k.startsWith("_"))),
+          ...Object.fromEntries(
+            Object.entries(r.data)
+              .filter(([k]) => !k.startsWith("_"))
+              .map(([k, v]) => [k, formatAnswer(v)])
+          ),
         },
       })),
   };

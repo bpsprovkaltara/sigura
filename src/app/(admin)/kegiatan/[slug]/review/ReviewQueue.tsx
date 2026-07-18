@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getPhotoUrl } from "@/lib/photo-utils";
 import { reviewSubmission } from "@/modules/submissions/actions";
+import { formatAnswer } from "@/modules/submissions/format-answer";
 
 interface ReviewSubmissionItem {
   id: string;
@@ -63,7 +64,7 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt className="text-xs text-muted-foreground">{key}</dt>
-                    <dd className="truncate">{String(value ?? "-")}</dd>
+                    <dd className="truncate">{formatAnswer(value) || "-"}</dd>
                   </div>
                 ))}
             </dl>
