@@ -1,0 +1,58 @@
+import type { SubmissionRow } from "./queries";
+
+const META_COLUMNS = ["id", "form", "version", "status", "createdAt", "latitude", "longitude", "areaCode"] as const;
+
+function csvEscape(value: unknown): string {
+  const s = value == null ? "" : String(value);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** Flatten JSONB `data` ke CSV — kolom jawaban = union semua key dari seluruh baris. */
+export function submissionsToCsv(rows: SubmissionRow[]): string {
+  const dataKeys = new Set<string>();
+  for (const r of rows) {
+    for (const key of Object.keys(r.data)) {
+      if (!key.startsWith("_")) dataKeys.add(key);
+    }
+  }
+  const columns = [...META_COLUMNS, ...dataKeys];
+
+  const lines = [columns.join(",")];
+  for (const r of rows) {
+    const meta = [
+      r.id,
+      r.formName,
+      r.formVersion,
+      r.status,
+      r.createdAt.toISOString(),
+      r.latitude ?? "",
+      r.longitude ?? "",
+      r.areaCode ?? "",
+    ];
+    const answers = [...dataKeys].map((k) => r.data[k]);
+    lines.push([...meta, ...answers].map(csvEscape).join(","));
+  }
+  return lines.join("\n");
+}
+
+/** GeoJSON FeatureCollection — hanya baris dengan koordinat. */
+export function submissionsToGeoJson(rows: SubmissionRow[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: rows
+      .filter((r) => r.latitude != null && r.longitude != null)
+      .map((r) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [r.longitude, r.latitude] },
+        properties: {
+          id: r.id,
+          form: r.formName,
+          version: r.formVersion,
+          status: r.status,
+          createdAt: r.createdAt.toISOString(),
+          areaCode: r.areaCode,
+          ...Object.fromEntries(Object.entries(r.data).filter(([k]) => !k.startsWith("_"))),
+        },
+      })),
+  };
+}
