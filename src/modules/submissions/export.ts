@@ -3,8 +3,11 @@ import type { SubmissionRow } from "./queries";
 const META_COLUMNS = ["id", "form", "version", "status", "createdAt", "latitude", "longitude", "areaCode"] as const;
 
 function csvEscape(value: unknown): string {
-  const s = value == null ? "" : String(value);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = value == null ? "" : String(value);
+  // Jawaban submission publik tidak dipercaya — cegah formula injection
+  // (=, +, -, @) saat CSV dibuka di Excel/Sheets.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /** Flatten JSONB `data` ke CSV — kolom jawaban = union semua key dari seluruh baris. */
