@@ -25,6 +25,7 @@ import {
 } from "@/modules/forms/palette";
 import { FormRenderer } from "@/modules/forms/components/FormRenderer";
 import { publishFormVersion } from "@/modules/forms/actions";
+import { RESERVED_FIELD_KEYS } from "@/modules/submissions/export";
 
 const OPTIONS_TYPES: FieldType[] = ["select", "radio", "multiselect"];
 // Field pengendali "Tampilkan hanya jika" dibatasi ke tipe bernilai diskrit — cegah
@@ -143,6 +144,11 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
   async function onPublish() {
     if (fields.some((f) => !f.key || !f.label)) {
       toast.error("Semua field butuh key dan label");
+      return;
+    }
+    // Cermin cek server (publishFormVersionSchema) — umpan balik cepat, server tetap penjaga sebenarnya.
+    if (fields.some((f) => (RESERVED_FIELD_KEYS as readonly string[]).includes(f.key))) {
+      toast.error("Ada key yang dipakai kolom meta export (mis. status), pilih key lain");
       return;
     }
     setPublishing(true);

@@ -141,7 +141,7 @@ export function PetaSubmission({
             </div>
             <dl className="flex flex-col gap-2 text-sm">
               {Object.entries(selected)
-                .filter(([key]) => !HIDDEN_PROPS.has(key))
+                .filter(([key]) => !HIDDEN_PROPS.has(key) && !key.startsWith("_"))
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt className="text-xs text-muted-foreground">{key}</dt>

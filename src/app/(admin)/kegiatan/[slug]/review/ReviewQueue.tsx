@@ -22,8 +22,6 @@ interface ReviewSubmissionItem {
   attachments: { id: string; url: string }[];
 }
 
-const HIDDEN_KEYS = new Set(["_migratedFromBusinessId"]);
-
 export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem[] }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -60,7 +58,7 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
           <CardContent className="flex flex-col gap-3">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
               {Object.entries(s.data)
-                .filter(([key]) => !HIDDEN_KEYS.has(key))
+                .filter(([key]) => !key.startsWith("_"))
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt className="text-xs text-muted-foreground">{key}</dt>

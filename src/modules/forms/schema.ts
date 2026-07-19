@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FIELD_TYPES, WILAYAH_LEAF_LEVELS } from "./palette";
+import { RESERVED_FIELD_KEYS } from "@/modules/submissions/export";
 
 export const createFormSchema = z.object({
   projectId: z.string().cuid(),
@@ -26,7 +27,10 @@ const fieldConfigSchema = z.object({
     .string()
     .min(1)
     .max(60)
-    .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, "Key harus mulai huruf, tanpa spasi"),
+    .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, "Key harus mulai huruf, tanpa spasi")
+    .refine((k) => !(RESERVED_FIELD_KEYS as readonly string[]).includes(k), {
+      message: "Key ini dipakai kolom meta export, pilih key lain",
+    }),
   type: z.enum(FIELD_TYPES),
   label: z.string().min(1, "Label wajib diisi").max(200),
   required: z.boolean().optional(),

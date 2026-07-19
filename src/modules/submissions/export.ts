@@ -3,6 +3,15 @@ import { formatAnswer } from "./format-answer";
 
 const META_COLUMNS = ["id", "form", "version", "status", "createdAt", "latitude", "longitude", "areaCode"] as const;
 
+/** Satu sumber kebenaran key meta — dipakai juga sebagai daftar key terlarang saat publish form (lihat modules/forms/schema.ts). */
+export const RESERVED_FIELD_KEYS = META_COLUMNS;
+
+/** Key jawaban yang menabrak kolom meta di-emit sebagai <key>_jawaban — meta menang,
+ *  jawaban tetap selamat, properties tetap datar (panel detail peta & QGIS bergantung itu). */
+function exportKey(key: string): string {
+  return (RESERVED_FIELD_KEYS as readonly string[]).includes(key) ? `${key}_jawaban` : key;
+}
+
 function csvEscape(value: unknown): string {
   let s = value == null ? "" : String(value);
   // Jawaban submission publik tidak dipercaya — cegah formula injection
@@ -19,7 +28,7 @@ export function submissionsToCsv(rows: SubmissionRow[]): string {
       if (!key.startsWith("_")) dataKeys.add(key);
     }
   }
-  const columns = [...META_COLUMNS, ...dataKeys];
+  const columns = [...META_COLUMNS, ...[...dataKeys].map(exportKey)];
 
   const lines = [columns.join(",")];
   for (const r of rows) {
@@ -58,7 +67,7 @@ export function submissionsToGeoJson(rows: SubmissionRow[]) {
           ...Object.fromEntries(
             Object.entries(r.data)
               .filter(([k]) => !k.startsWith("_"))
-              .map(([k, v]) => [k, formatAnswer(v)])
+              .map(([k, v]) => [exportKey(k), formatAnswer(v)])
           ),
         },
       })),
