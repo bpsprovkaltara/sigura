@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
@@ -36,5 +36,11 @@ describe("struktur project SIGURA v2", () => {
   test("aset aktif berada pada folder berbasis fitur", () => {
     const missing = requiredPaths.filter((path) => !existsSync(resolve(root, path)));
     expect(missing).toEqual([]);
+  });
+
+  test("entrypoint tidak menghidupkan kembali schema sync destruktif", () => {
+    const entrypoint = readFileSync(resolve(root, "scripts/docker-entrypoint.sh"), "utf8");
+    expect(entrypoint).not.toContain("prisma db push");
+    expect(entrypoint).toContain("20260719000000_submission_idempotency_v1_retirement/migration.sql");
   });
 });
