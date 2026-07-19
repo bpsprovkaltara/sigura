@@ -14,6 +14,7 @@ const retiredPaths = [
   "src/store",
   "scripts/migrate-business-to-submission.ts",
   "scripts/migrate-sls-to-area.ts",
+  "data/final_provbysls_20241.geojson",
   "src/components/camera/CameraCapture.tsx",
   "src/components/ui/calendar.tsx",
   "src/components/ui/popover.tsx",
@@ -42,5 +43,15 @@ describe("struktur project SIGURA v2", () => {
     const entrypoint = readFileSync(resolve(root, "scripts/docker-entrypoint.sh"), "utf8");
     expect(entrypoint).not.toContain("prisma db push");
     expect(entrypoint).toContain("20260719000000_submission_idempotency_v1_retirement/migration.sql");
+  });
+
+  test("operational tooling tidak menyimpan credential default", () => {
+    const operationalFiles = ["scripts/create-admin.ts", "prisma/seed.ts", ".env.production.example"];
+    const bannedValues = ["admin123", "enumerator123", "sigura_password_2026", "mencatatekonomiindonesia"];
+    const leaks = operationalFiles.flatMap((path) => {
+      const content = readFileSync(resolve(root, path), "utf8");
+      return bannedValues.filter((value) => content.includes(value)).map((value) => `${path}:${value}`);
+    });
+    expect(leaks).toEqual([]);
   });
 });
