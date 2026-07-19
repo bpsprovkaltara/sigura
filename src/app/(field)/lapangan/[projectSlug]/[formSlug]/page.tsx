@@ -35,6 +35,8 @@ export default async function LapanganFormPage({
     <EnumeratorFormPage
       projectSlug={projectSlug}
       formSlug={formSlug}
+      formVersionId={version.id}
+      ownerUserId={session.user.id}
       formName={form.name}
       projectName={form.project.name}
       schema={version.schema as RJSFSchema}

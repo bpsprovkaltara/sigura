@@ -141,7 +141,7 @@ export function ThematicMap() {
         }
     }, [datasetLevelIdx, levelIdx, jumpToDepth]);
 
-    // Init peta (pola sama dengan src/components/map/Map.tsx)
+    // Inisialisasi peta tematik MapLibre.
     useEffect(() => {
         if (!mapContainer.current || map.current) return;
 

@@ -21,7 +21,7 @@ export default async function LapanganPage() {
           <p className="text-sm text-muted-foreground">Form yang ditugaskan ke Anda.</p>
         </div>
 
-        <OutboxStatus />
+        <OutboxStatus userId={session.user.id} />
 
         <div className="flex flex-col gap-3">
           {assigned.map(({ form, areaCodes }) => (

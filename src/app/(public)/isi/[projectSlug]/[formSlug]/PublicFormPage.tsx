@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
@@ -18,6 +18,7 @@ const LocationPicker = dynamic(
 interface PublicFormPageProps {
   projectSlug: string;
   formSlug: string;
+  formVersionId: string;
   formName: string;
   projectName: string;
   schema: RJSFSchema;
@@ -28,6 +29,7 @@ interface PublicFormPageProps {
 export function PublicFormPage({
   projectSlug,
   formSlug,
+  formVersionId,
   formName,
   projectName,
   schema,
@@ -38,6 +40,9 @@ export function PublicFormPage({
   const [manualCoords, setManualCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [areaVersionCode, setAreaVersionCode] = useState<string>();
+  const onAreaVersionResolved = useCallback((versionCode: string) => setAreaVersionCode(versionCode), []);
+  const formContext = useMemo(() => ({ onAreaVersionResolved }), [onAreaVersionResolved]);
 
   const lat = manualCoords?.lat ?? geo.latitude;
   const lng = manualCoords?.lng ?? geo.longitude;
@@ -55,9 +60,11 @@ export function PublicFormPage({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          formVersionId,
           projectSlug,
           formSlug,
           answers,
+          areaVersionCode,
           latitude: lat ?? undefined,
           longitude: lng ?? undefined,
           accuracy: geo.accuracy ?? undefined,
@@ -144,6 +151,7 @@ export function PublicFormPage({
               uiSchema={uiSchema}
               submitting={submitting}
               submitLabel={submitting ? "Mengirim..." : "Kirim"}
+              formContext={formContext}
               onSubmit={onSubmit}
             />
           </CardContent>

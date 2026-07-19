@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { submissionRateLimiter, getClientIp } from "@/lib/rate-limit";
-import { submitEnvelopeSchema } from "@/modules/submissions/schema";
+import { publicSubmitEnvelopeSchema } from "@/modules/submissions/schema";
 import { submitPublic } from "@/modules/submissions/submit";
 
 /** Submission publik (self-submission) — tanpa session, rate-limited per IP. */
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Body bukan JSON valid" }, { status: 400 });
   }
 
-  const parsed = submitEnvelopeSchema.safeParse(body);
+  const parsed = publicSubmitEnvelopeSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Envelope tidak valid", details: parsed.error.issues },

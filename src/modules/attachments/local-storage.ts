@@ -7,8 +7,7 @@ const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads", "photos");
 
 /**
  * Simpan foto base64 data-url ke disk lokal, kembalikan URL `/api/photos/...`.
- * Sama konvensi dengan `/api/upload` (V1 Business) — dipertahankan supaya
- * `/api/photos/[...path]` bisa serve tanpa perubahan.
+ * File disajikan kembali oleh `/api/photos/[...path]`.
  *
  * ponytail: satu implementasi lokal saja, bukan interface StorageAdapter —
  * upgrade ke S3/MinIO saat benar-benar dibutuhkan (per plans/ARSITEKTUR_SIGURA_V2.md).

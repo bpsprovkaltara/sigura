@@ -136,6 +136,7 @@ Admin buat Project → buat Form + geoConfig + mode → **Publish** (FormVersion
 | **F3 — Output** | Dashboard per kegiatan, tabel filter/search/export CSV+GeoJSON, peta admin per kegiatan/kuesioner. **+ F3.5 GIS Tematik (Jul 2026): impor data tematik Excel/CSV via wizard, endpoint choropleth, halaman peta tematik drill-down `(admin)/peta-tematik`.** | Nilai penuh untuk stakeholder |
 | **F4 — Enumerator** | Assignment, PWA offline outbox, validasi wilayah ketat, geotag foto wajib | Mode lapangan |
 | **F5 — Builder maturity** | Builder drag-drop matang, conditional logic, tipe lanjutan | Admin mandiri penuh |
+| **F6 — Penutupan V1 & hardening offline** | Hapus pipeline Business/SLSBoundary setelah audit migrasi, redirect/410 kompatibilitas satu release, pin FormVersion dan idempotency outbox, strict answer validation, serta E2E cold-relaunch offline | Satu pipeline produksi yang aman dan dapat dioperasikan |
 
 Yang sengaja TIDAK dibangun: GraphQL, event sourcing, multi-tenant SaaS (single-tenant per instansi via Docker deploy terpisah). **Revisi (Jul 2026): "tanpa microservices" dilonggarkan menjadi satu service tambahan — GIS service NestJS (`services/gis/`, share DB yang sama) karena sistem eksternal akan mengonsumsi API wilkerstat/tematik (auth X-API-Key per sistem); selain itu tetap modular monolith Next.js.** Detail keputusan: `/Users/fachri/.claude/plans/role-context-abstract-kazoo.md` (grilling session Jul 2026).
 
@@ -152,4 +153,5 @@ Yang sengaja TIDAK dibangun: GraphQL, event sourcing, multi-tenant SaaS (single-
 - F2: e2e browser halaman publik — initial load tanpa chunk maplibre/form-engine; GPS → map muncul → pin geser → submit → Submission PENDING + geom + areaCode + Attachment; bypass client (POST langsung, jawaban invalid) → 400; rate limit → 429.
 - F3: dashboard angka = query manual SQL; export CSV kolom flatten benar; peta klik marker → data versi form yang benar.
 - F4: airplane mode → isi form → outbox tersimpan → online → sync → server terima; validasi wilayah menolak titik di luar assignment.
+- F6: audit retirement read-only membuktikan parity Business/Submission dan SLSBoundary/Area sebelum transactional drop; cold relaunch offline tetap memakai snapshot versi terpin; publish versi baru tidak menggagalkan replay; unknown/inactive keys ditolak.
 - Regression tiap fase: login, role, kegiatan existing tetap jalan.

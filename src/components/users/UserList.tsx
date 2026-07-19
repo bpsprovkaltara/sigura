@@ -50,7 +50,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Pencil, Trash2, Loader2 } from "lucide-react";
+import { Pencil, UserX, Loader2 } from "lucide-react";
 
 interface User {
     id: string;
@@ -61,9 +61,6 @@ interface User {
     nip: string | null;
     isActive: boolean;
     createdAt: Date;
-    _count?: {
-        businesses: number;
-    };
 }
 
 interface UserListProps {
@@ -116,9 +113,9 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                 description: `Data ${selectedUser.name} telah diperbarui.`,
             });
             setSelectedUser(null);
-        } catch (error: any) {
+        } catch (error: unknown) {
             toast.error("Gagal Memperbarui Pengguna", {
-                description: error.message || "Terjadi kesalahan saat memperbarui pengguna.",
+                description: error instanceof Error ? error.message : "Terjadi kesalahan saat memperbarui pengguna.",
             });
         } finally {
             setIsUpdating(false);
@@ -131,14 +128,14 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
         try {
             setIsDeleting(true);
             await onDelete(userToDelete);
-            toast.success("Pengguna Berhasil Dihapus", {
-                description: `${userToDelete.name} telah dihapus dari sistem.`,
+            toast.success("Pengguna Berhasil Dinonaktifkan", {
+                description: `Akun ${userToDelete.name} telah dinonaktifkan.`,
             });
             setUserToDelete(null);
             onDeleteSuccess?.();
-        } catch (error: any) {
-            toast.error("Gagal Menghapus Pengguna", {
-                description: error.message || "Terjadi kesalahan saat menghapus pengguna.",
+        } catch (error: unknown) {
+            toast.error("Gagal Menonaktifkan Pengguna", {
+                description: error instanceof Error ? error.message : "Terjadi kesalahan saat menonaktifkan pengguna.",
             });
         } finally {
             setIsDeleting(false);
@@ -232,7 +229,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                                 setUserToDelete(user);
                                             }}
                                         >
-                                            <Trash2 className="h-4 w-4 text-red-600" />
+                                            <UserX className="h-4 w-4 text-amber-600" />
                                         </Button>
                                     </div>
                                 </TableCell>
@@ -383,10 +380,10 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
             <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Hapus Pengguna?</AlertDialogTitle>
+                        <AlertDialogTitle>Nonaktifkan Pengguna?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Apakah Anda yakin ingin menghapus <strong>{userToDelete?.name}</strong>?
-                            Tindakan ini tidak dapat dibatalkan.
+                            Akun <strong>{userToDelete?.name}</strong> tidak lagi dapat masuk setelah dinonaktifkan.
+                            Admin dapat mengaktifkannya kembali melalui editor pengguna.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -397,7 +394,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                             className="bg-red-600 hover:bg-red-700"
                         >
                             {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Hapus
+                            Nonaktifkan
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

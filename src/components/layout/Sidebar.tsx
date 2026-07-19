@@ -4,15 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
-    LayoutDashboard,
     Map as MapIcon,
     LogOut,
     ChevronLeft,
     ChevronRight,
-    Building2,
     Users,
     Loader2,
-    Plus,
     User,
     Globe2,
     Layers,
@@ -25,21 +22,8 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { handleSignOut } from "@/lib/auth-utils";
 import { toast } from "sonner";
-import { useMapStore } from "@/store/useMapStore";
 
 const sidebarItems = [
-    {
-        title: "Map",
-        href: "/map",
-        icon: MapIcon,
-        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"],
-    },
-    {
-        title: "Data Usaha",
-        href: "/businesses",
-        icon: Building2,
-        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"],
-    },
     {
         title: "Profil",
         href: "/profile",
@@ -50,12 +34,6 @@ const sidebarItems = [
         title: "Users",
         href: "/users",
         icon: Users,
-        roles: ["ADMIN"],
-    },
-    {
-        title: "Dashboard",
-        href: "/admin",
-        icon: LayoutDashboard,
         roles: ["ADMIN"],
     },
     {
@@ -90,7 +68,7 @@ const sidebarItems = [
     },
 ];
 
-interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
+type SidebarProps = React.HTMLAttributes<HTMLDivElement>;
 
 export function Sidebar({ className }: SidebarProps) {
     const pathname = usePathname();
@@ -150,7 +128,7 @@ function SidebarContent({
         setIsLoggingOut(true);
         try {
             await handleSignOut();
-        } catch (error) {
+        } catch {
             toast.error("Gagal logout", {
                 description: "Silakan coba lagi atau refresh halaman",
             });
@@ -176,27 +154,6 @@ function SidebarContent({
                     {!isCollapsed && <span>SIGURA</span>}
                 </div>
             </div>
-
-            {/* Add Geotagging Button - Only for ADMIN */}
-            {userRole === "ADMIN" && (
-                <div className="px-3 pb-2">
-                    <Link
-                        href="/map"
-                        onClick={() => {
-                            useMapStore.getState().setIsAddingBusiness(true);
-                        }}
-                        className={cn(
-                            "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-all duration-200 group relative",
-                            "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white",
-                            isCollapsed && "justify-center"
-                        )}
-                        title={isCollapsed ? "Tambah Geotagging" : undefined}
-                    >
-                        <Plus className="h-5 w-5 min-w-[20px]" />
-                        {!isCollapsed && <span>Tambah Geotagging</span>}
-                    </Link>
-                </div>
-            )}
 
             {/* Navigation */}
             <div className="flex-1 px-3 py-6 space-y-2 overflow-y-auto">

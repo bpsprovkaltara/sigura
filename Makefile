@@ -1,6 +1,6 @@
 # SIGURA Docker Deployment Makefile
 
-.PHONY: help build up down restart logs shell db-shell import-sls create-admin clean
+.PHONY: help build up down restart logs shell db-shell create-admin clean
 
 # Default target
 help:
@@ -13,7 +13,6 @@ help:
 	@echo "  make logs          - View application logs"
 	@echo "  make shell         - Open shell in app container"
 	@echo "  make db-shell      - Open PostgreSQL shell"
-	@echo "  make import-sls    - Import SLS boundaries"
 	@echo "  make create-admin  - Create admin user"
 	@echo "  make studio        - Start Prisma Studio (port 5555)"
 	@echo "  make clean         - Remove containers and volumes"
@@ -58,20 +57,15 @@ shell:
 db-shell:
 	docker-compose exec db psql -U sigura -d sigura_production
 
-# Import SLS boundaries
-import-sls:
-	@echo "📥 Importing SLS boundaries..."
-	docker-compose exec app npm run import:sls
-
 # Create admin user
 create-admin:
 	@echo "👤 Creating admin user..."
 	docker-compose exec app npm run create:admin
 
-# Database push
-db-push:
-	@echo "📦 Pushing database schema..."
-	docker-compose exec app npx prisma@5.22.0 db push
+# Apply the additive F6 migration. V1 drops only run through retire:v1.
+db-migrate:
+	@echo "📦 Applying additive runtime migration..."
+	docker-compose exec app npx prisma@5.22.0 db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 
 # Generate Prisma client
 db-generate:

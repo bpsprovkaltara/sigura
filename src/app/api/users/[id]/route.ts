@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
-const isDemoMode = process.env.DEMO_MODE === "true";
-
 export async function GET(
     req: NextRequest,
     { params }: { params: Promise<{ id: string }> }
@@ -18,13 +16,6 @@ export async function GET(
         // Only ADMIN can view user details
         if (session.user.role !== "ADMIN") {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-
-        if (isDemoMode) {
-            return NextResponse.json(
-                { error: "Demo mode does not support this operation" },
-                { status: 403 }
-            );
         }
 
         const { prisma } = await import("@/lib/prisma");
@@ -73,13 +64,6 @@ export async function PATCH(
         // Only ADMIN can update users
         if (session.user.role !== "ADMIN") {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-
-        if (isDemoMode) {
-            return NextResponse.json(
-                { error: "Cannot update users in demo mode" },
-                { status: 403 }
-            );
         }
 
         const { prisma } = await import("@/lib/prisma");
@@ -157,59 +141,9 @@ export async function PATCH(
     }
 }
 
-export async function DELETE(
-    req: NextRequest,
-    { params }: { params: Promise<{ id: string }> }
-) {
-    try {
-        const session = await getServerSession(authOptions);
-
-        if (!session) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        // Only ADMIN can delete users
-        if (session.user.role !== "ADMIN") {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-
-        if (isDemoMode) {
-            return NextResponse.json(
-                { error: "Cannot delete users in demo mode" },
-                { status: 403 }
-            );
-        }
-
-        const { prisma } = await import("@/lib/prisma");
-        const { id } = await params;
-
-        // Check if user exists
-        const existingUser = await prisma.user.findUnique({
-            where: { id },
-            include: {
-                _count: {
-                    select: {
-                        businesses: true,
-                    },
-                },
-            },
-        });
-
-        if (!existingUser) {
-            return NextResponse.json({ error: "User not found" }, { status: 404 });
-        }
-
-        // Delete user (cascade delete will handle related businesses)
-        await prisma.user.delete({
-            where: { id },
-        });
-
-        return NextResponse.json({ message: "User deleted successfully" });
-    } catch (error) {
-        console.error("Error deleting user:", error);
-        return NextResponse.json(
-            { error: "Terjadi kesalahan server" },
-            { status: 500 }
-        );
-    }
+export async function DELETE() {
+    return NextResponse.json(
+        { error: "User deletion is disabled; deactivate the account with PATCH instead" },
+        { status: 405, headers: { Allow: "GET, PATCH" } }
+    );
 }

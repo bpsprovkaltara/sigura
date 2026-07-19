@@ -12,7 +12,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: sigura
-      POSTGRES_PASSWORD: sigura_password_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di-set}
       POSTGRES_DB: sigura_production
       # Tune for concurrent connections
       POSTGRES_MAX_CONNECTIONS: 200
@@ -60,7 +60,7 @@ services:
     container_name: sigura-pgbouncer
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+      DATABASE_URL: postgresql://sigura:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di-set}@db:5432/sigura_production
       AUTH_TYPE: scram-sha-256
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 1000
@@ -114,9 +114,9 @@ services:
         condition: service_healthy
     environment:
       # Database - Use PgBouncer for connection pooling (runtime)
-      DATABASE_URL: postgresql://sigura:sigura_password_2026@pgbouncer:5432/sigura_production
+      DATABASE_URL: postgresql://sigura:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di-set}@pgbouncer:5432/sigura_production
       # Direct connection for migrations (bypasses PgBouncer)
-      DIRECT_DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+      DIRECT_DATABASE_URL: postgresql://sigura:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di-set}@db:5432/sigura_production
       # Connection pool settings
       DATABASE_CONNECTION_LIMIT: 30
       DATABASE_POOL_TIMEOUT: 20
@@ -131,7 +131,6 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET wajib di-set (openssl rand -base64 32)}
 
       # App Config
-      DEMO_MODE: ${DEMO_MODE:-false}
       NODE_ENV: production
       # Bun specific
       BUN_ENV: production
@@ -171,7 +170,7 @@ services:
         condition: service_healthy
     environment:
       # Langsung ke db (bukan pgbouncer): query PostGIS berat + koneksi sedikit
-      DATABASE_URL: postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+      DATABASE_URL: postgresql://sigura:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di-set}@db:5432/sigura_production
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET wajib di-set (openssl rand -base64 32)}
       PORT: 4000
     networks:

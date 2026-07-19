@@ -159,7 +159,7 @@ File `.github/workflows/deploy.yml` melakukan:
 2. **Create .env** - Membuat file environment dari secrets
 3. **Build & Start** - Build Docker image dan start containers
 4. **Database migrations** - Push schema Prisma
-5. **Import SLS** - Import data SLS jika belum ada
+5. **Verify Wilkerstat** - Pastikan versi ACTIVE memiliki data `Area`
 6. **Create admin** - Buat user admin jika belum ada
 7. **Verify** - Cek aplikasi berjalan dengan benar
 8. **Cleanup** - Hapus Docker images yang tidak terpakai
@@ -204,13 +204,14 @@ docker compose logs -f
 ### Database Error
 
 ```bash
-# Reset database
+# Recreate services (destructive database reset is not a recovery procedure)
 docker compose down -v
 docker compose up -d
-docker compose exec app npx prisma db push
-docker compose exec app npm run import:sls
+docker compose exec app npx prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 docker compose exec app npm run create:admin
 ```
+
+Master wilayah tidak diimpor otomatis oleh deployment. Muat `WilkerstatVersion` dan `Area` melalui workflow GIS yang disetujui sebelum deploy. Retirement database V1 juga wajib manual; lihat `deployment/V1_RETIREMENT.md`.
 
 ---
 

@@ -7,12 +7,13 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { VersionChecker } from "@/components/VersionChecker";
+import { LegacyDatabaseCleanup } from "@/components/LegacyDatabaseCleanup";
 
 const figtree = Figtree({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "SIGURA - Sistem Geotagging Usaha Kalimantan Utara",
-  description: "Sistem Geotagging Usaha untuk Sensus Ekonomi 2026 di Kalimantan Utara",
+  title: "SIGURA - Platform Pengumpulan Data Spasial",
+  description: "Platform pengumpulan, validasi, dan penyajian data spasial Kalimantan Utara",
   manifest: "/manifest.json",
 };
 
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body className={`${figtree.className} antialiased`}>
         <SessionProvider>
           <VersionChecker />
+          <LegacyDatabaseCleanup />
           <div className="flex h-screen w-full bg-slate-50 overflow-hidden">
             <div className="flex flex-col flex-1 h-full w-full relative overflow-hidden">
               <Header />

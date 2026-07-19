@@ -146,7 +146,7 @@ export function fieldConfigsToSchema(fields: FieldConfig[]): { schema: RJSFSchem
     }
   }
 
-  const schema: RJSFSchema = { type: "object", properties, required };
+  const schema: RJSFSchema = { type: "object", properties, required, additionalProperties: false };
   if (allOf.length > 0) schema.allOf = allOf;
 
   // Postgres jsonb TIDAK menyimpan urutan key objek (diurutkan panjang lalu bytewise), jadi

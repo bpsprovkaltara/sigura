@@ -10,7 +10,8 @@ const base = {
 
 describe("submission envelope version pin", () => {
   test("public submission wajib membawa formVersionId", () => {
-    const { formVersionId: _formVersionId, ...withoutVersion } = base;
+    const withoutVersion = { ...base } as Partial<typeof base>;
+    delete withoutVersion.formVersionId;
     expect(publicSubmitEnvelopeSchema.safeParse(withoutVersion).success).toBe(false);
     expect(publicSubmitEnvelopeSchema.safeParse(base).success).toBe(true);
   });

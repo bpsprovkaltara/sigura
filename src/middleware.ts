@@ -11,7 +11,6 @@ export const config = {
     "/",
     "/admin/:path*",
     "/profile/:path*",
-    "/api/businesses/:path*",
     "/api/users/:path*",
   ],
 };

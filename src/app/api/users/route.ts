@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { MOCK_USERS, MOCK_BUSINESSES } from "@/lib/mock-data";
 import { hash } from "bcrypt";
 
-const isDemoMode = process.env.DEMO_MODE === "true";
-
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     const session = await getServerSession(authOptions);
 
@@ -16,25 +13,6 @@ export async function GET(req: NextRequest) {
 
     if (session.user.role !== "ADMIN" && session.user.role !== "SUPERVISOR") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    // Demo mode - return mock users
-    if (isDemoMode) {
-      const usersWithCount = MOCK_USERS.map((user) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        nip: user.nip,
-        isActive: user.isActive,
-        createdAt: user.createdAt,
-        _count: {
-          businesses: MOCK_BUSINESSES.filter((b) => b.userId === user.id).length,
-        },
-      }));
-
-      return NextResponse.json(usersWithCount);
     }
 
     // Production mode - use database
@@ -50,11 +28,6 @@ export async function GET(req: NextRequest) {
         nip: true,
         isActive: true,
         createdAt: true,
-        _count: {
-          select: {
-            businesses: true,
-          },
-        },
       },
       orderBy: {
         createdAt: "desc",
@@ -109,14 +82,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Password must be at least 6 characters" },
         { status: 400 }
-      );
-    }
-
-    // Demo mode - not allowed to create users
-    if (isDemoMode) {
-      return NextResponse.json(
-        { error: "Cannot create users in demo mode" },
-        { status: 403 }
       );
     }
 

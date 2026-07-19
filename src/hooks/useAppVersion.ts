@@ -24,23 +24,19 @@ interface VersionState {
 }
 
 export function useAppVersion() {
-    const [state, setState] = useState<VersionState>({
-        currentVersion: APP_VERSION,
-        storedVersion: null,
-        needsUpdate: false,
+    const [state] = useState<VersionState>(() => {
+        const storedVersion = typeof window === "undefined" ? null : localStorage.getItem(VERSION_KEY);
+        return {
+            currentVersion: APP_VERSION,
+            storedVersion,
+            needsUpdate: storedVersion !== null && storedVersion !== APP_VERSION,
+        };
     });
 
     useEffect(() => {
         if (typeof window === "undefined") return;
 
-        const storedVersion = localStorage.getItem(VERSION_KEY);
-        const needsUpdate = storedVersion !== null && storedVersion !== APP_VERSION;
-
-        setState({
-            currentVersion: APP_VERSION,
-            storedVersion,
-            needsUpdate,
-        });
+        const { storedVersion, needsUpdate } = state;
 
         // Auto-update version on first visit or after update
         if (!storedVersion || needsUpdate) {
@@ -52,7 +48,7 @@ export function useAppVersion() {
                 }
             });
         }
-    }, []);
+    }, [state]);
 
     /**
      * Force clear semua cache dan reload halaman

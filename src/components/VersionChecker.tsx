@@ -7,24 +7,17 @@
  * jika ada update. Ditampilkan sebagai banner jika ada pembaruan.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppVersion } from "@/hooks/useAppVersion";
 import { RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function VersionChecker() {
     const { needsUpdate, currentVersion, forceUpdate } = useAppVersion();
-    const [showBanner, setShowBanner] = useState(false);
+    const [dismissed, setDismissed] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
 
-    useEffect(() => {
-        // Show banner only if needs update
-        if (needsUpdate) {
-            setShowBanner(true);
-        }
-    }, [needsUpdate]);
-
-    if (!showBanner) return null;
+    if (!needsUpdate || dismissed) return null;
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
@@ -49,7 +42,7 @@ export function VersionChecker() {
                         {isRefreshing ? "Memperbarui..." : "Perbarui Sekarang"}
                     </Button>
                     <button
-                        onClick={() => setShowBanner(false)}
+                        onClick={() => setDismissed(true)}
                         className="p-1 hover:bg-white/20 rounded"
                     >
                         <X className="h-4 w-4" />

@@ -22,7 +22,6 @@ NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="$NEXTAUTH_SECRET"
 
 # App Configuration
-DEMO_MODE="false"
 NODE_ENV="production"
 EOF
 
@@ -40,7 +39,7 @@ echo "This will:"
 echo "  1. Build Docker images"
 echo "  2. Start PostgreSQL database"
 echo "  3. Start Next.js application"
-echo "  4. Import SLS boundaries (3,155 records)"
+echo "  4. Verify an ACTIVE Wilkerstat master exists"
 echo "  5. Create admin user (admin@sigura.local)"
 echo ""
 read -p "Continue? [y/N] " -n 1 -r
@@ -72,13 +71,20 @@ done
 echo "✅ Database is ready"
 
 echo ""
-echo "📦 Step 3/5: Pushing database schema..."
-docker-compose exec -T app npx prisma db push --skip-generate
+echo "📦 Step 3/5: Applying additive runtime migration..."
+docker-compose exec -T app npx prisma db execute \
+    --schema=prisma/schema.prisma \
+    --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 
 echo ""
-echo "📥 Step 4/5: Importing SLS boundaries..."
-echo "   This may take 2-3 minutes..."
-docker-compose exec -T app npm run import:sls
+echo "🗺️  Step 4/5: Verifying active Wilkerstat master..."
+ACTIVE_AREAS=$(docker-compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM "Area" a JOIN "WilkerstatVersion" v ON v.id = a."versionId" WHERE v.status = '\''ACTIVE'\'';')
+if [ "$ACTIVE_AREAS" -lt "1" ]; then
+    echo "❌ No Area rows exist for an ACTIVE WilkerstatVersion."
+    echo "   Import the version through the approved GIS import workflow, then rerun deployment."
+    exit 1
+fi
+echo "✅ Active Wilkerstat master contains $ACTIVE_AREAS areas"
 
 echo ""
 echo "👤 Step 5/5: Creating admin user..."

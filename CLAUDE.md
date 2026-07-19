@@ -1,221 +1,53 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Panduan ringkas untuk agent yang bekerja pada SIGURA. Instruksi repository di `AGENTS.md` tetap menjadi otoritas utama bila tersedia.
 
-## Project Overview
+## Sistem
 
-SIGURA (Sistem Geotagging Usaha) is an offline-first Progressive Web App for geotagging businesses in Kalimantan Utara, Indonesia. Built for field enumerators conducting business surveys with limited connectivity.
+SIGURA adalah platform pengumpulan data spasial generik, bukan aplikasi CRUD usaha. Alur inti adalah `Project -> Form -> FormVersion (immutable) -> Submission`, dengan `Attachment`, `StatusLog`, `Assignment`, dan master wilayah versioned `WilkerstatVersion -> Area`.
 
-## Commands
+- Next.js 16/React 19 untuk aplikasi utama.
+- Bun sebagai package manager/runtime; Prisma + PostgreSQL/PostGIS untuk persistence.
+- rjsf/shadcn untuk rendering form JSON Schema.
+- Dexie hanya untuk outbox/snapshot lapangan V2.
+- MapLibre untuk peta; raw PostGIS query dipusatkan di modul spatial.
+- `services/gis/` adalah service NestJS terpisah untuk API wilkerstat/tematik.
 
-### Development
+## Perintah
+
 ```bash
-bun run dev              # Start dev server (port 3000)
-bun run dev:https        # Dev with HTTPS proxy (port 3001) - needed for camera/geolocation
-bun run build            # Build for production (runs prisma generate first)
-bun run build:node       # Build using Node.js (fallback)
-bun run start            # Start production server
-bun run lint             # Run ESLint
+bun run dev
+bun test
+bun run lint
+bunx tsc --noEmit
+bun run build
+bun run db:push
+bun run setup:postgis
+bun run create:admin
 ```
 
-### Database
-```bash
-bun run db:push          # Push schema changes to database
-bun run db:seed          # Seed the database
-bun run db:studio        # Open Prisma Studio
-```
+## Invariant implementasi
 
-### Testing & Debugging
-```bash
-bun run test:db          # Test database connection
-bun run test:sls         # Test SLS auto-detection
-bun run test:sync        # Test sync status
-bun run test:crud        # Test CRUD operations
-bun run test:delete-e2e  # Test delete end-to-end
-bun run test:delete-api  # Test delete API
-```
-
-### Utilities
-```bash
-bun run create:admin         # Create admin user
-bun run import:sls           # Import SLS boundary data (3,155 polygons)
-bun run create:offline-data  # Create test offline data
-bun run simulate:sync        # Simulate sync process
-bun run fix:serverids        # Fix synced server IDs
-bun run seed:bps-users       # Seed BPS users
-```
-
-## Architecture
-
-### Performance-Optimized Stack (100+ Concurrent Users)
-- **Connection Pooling**: Prisma (30 connections) → PgBouncer (transaction pooling) → PostgreSQL (200 max)
-- **Rate Limiting**: Redis-backed (10 req/min per IP), with in-memory fallback
-- **Native bcrypt**: Non-blocking password hashing via worker threads
-- **Static imports**: No dynamic imports in hot paths
-
-### Dual Storage Pattern
-- **Dexie (IndexedDB)**: Client-side storage in `src/lib/db.ts`. Used for offline data capture. Business records stored with `isSynced` flag.
-- **Prisma (PostgreSQL)**: Server-side storage. Schema in `prisma/schema.prisma`. Used when online.
-- **Sync flow**: `src/lib/sync.ts` handles uploading unsynced records, including photo upload via `/api/upload`, then marks local records as synced.
-
-### Key Data Flow
-1. User captures business data offline → stored in IndexedDB with `isSynced: false`
-2. Photos stored as base64 in `photo` field locally
-3. On sync: photos uploaded first → URL stored in `photoUrl` → business data sent to API → local `photo` blob cleared
-
-### State Management
-- **Zustand**: `src/store/useMapStore.ts` for map state (current location, selected business, businesses list)
-- **Dexie React Hooks**: `useLiveQuery` for reactive IndexedDB queries
-
-### Authentication
-- NextAuth with credentials provider (`src/lib/auth.ts`)
-- Roles: ADMIN, ENUMERATOR, SUPERVISOR
-- Demo mode available via `DEMO_MODE=true` env var (uses mock data)
-
-### Map Component
-Main map in `src/components/map/Map.tsx` using MapLibre GL:
-- SLS (Satuan Lingkungan Setempat) boundary overlays from `/api/sls-boundaries`
-- Business markers with popups
-- GPS tracking for user location
-
-### API Routes
-Located in `src/app/api/`:
-- `/api/businesses` - CRUD for businesses
-- `/api/upload` - Photo upload
-- `/api/detect-sls` - Auto-detect SLS code from coordinates
-- `/api/sls-boundaries` - GeoJSON boundaries
-
-### Types
-Central type definitions in `src/types/index.ts`. Separate Dexie types in `src/lib/db.ts`.
-
-### Business Model
-Key fields (updated with KBLI 2025):
-- `category` - KBLI Category (A-U enum)
-- `kbli` - 5-digit KBLI code (optional)
-- `businessActivity` - Kegiatan Usaha (required)
-- `products` - Produk Utama (required)
-- `commercialName` - Nama Komersial (required)
-- `ownerName` - Nama Pemilik (required in DB, optional in form)
-- Contact fields: `phone`, `whatsapp`, `email`, `website` (all optional)
-- `yearEstablished` - Tahun Berdiri (optional)
-- `nib` - Nomor Induk Berusaha (optional)
-- `status` - Business status enum
-- Location: `latitude`, `longitude`, `accuracy`, `slsCode`
-- Photos: `photoUrl` (server), `photoBlob` (local)
-
-## Key Patterns
-
-- **Runtime**: Bun is primary runtime (faster startup ~85ms), Node.js for build compatibility
-- **Path alias**: `@/*` maps to `./src/*`
-- **UI components**: shadcn/ui in `src/components/ui/`
-- **Forms**: react-hook-form with zod validation
-- **Notifications**: Toast via sonner
-- **Styling**: Tailwind CSS v4 with PostCSS
-- **Icons**: lucide-react
-- **Theming**: next-themes for dark mode support
+- Selalu validasi input pada system boundary; jangan percaya payload eksternal.
+- Validasi jawaban menggunakan `FormVersion` yang dipin saat form diisi, bukan versi terbaru.
+- Pertahankan immutability FormVersion dan simpan metadata server di luar input jawaban klien.
+- Satu outbox V2 harus terisolasi per user dan replay submission harus idempoten.
+- Gunakan `Area` pada `WilkerstatVersion` yang tepat untuk lookup dan jawaban cascade.
+- Jangan menghidupkan kembali runtime, API, IndexedDB, atau fallback spasial V1.
+- Jangan hardcode secret. Log server boleh rinci, tetapi response pengguna tidak boleh membocorkan detail sensitif.
 
 ## Deployment
 
-### Docker Deployment (Production)
+Workflow deployment memverifikasi master Wilkerstat aktif dan tidak mengimpor SLS lama. Retirement V1 bukan langkah deploy otomatis. Auditnya read-only:
 
-**Quick Deploy:**
 ```bash
-./deploy.sh              # Full deployment with checks and backup
-./scripts/quick-deploy.sh # Quick Docker setup (development)
+bun scripts/retire-v1.ts
 ```
 
-**Troubleshooting:**
-```bash
-./quick-fix.sh           # Fix DATABASE_URL issues
-./debug-db.sh            # Database diagnostics
-./rollback.sh            # Rollback to previous version
-```
+Apply hanya dilakukan manual dalam maintenance window setelah backup tervalidasi dan semua guard lulus. Lihat `docs/deployment/V1_RETIREMENT.md`.
 
-**Key Files:**
-- `Dockerfile` - Multi-stage build (Bun deps → Node build → Bun runtime)
-- `docker-compose.yml` - Services configuration
-- `deploy.sh` - Production deployment with backup & verification
-- `scripts/docker-entrypoint.sh` - Container entrypoint with DB checks
-- `scripts/quick-deploy.sh` - Quick Docker setup script
-- `scripts/setup-runner.sh` - Setup GitHub Actions runner
+## Referensi
 
-**Docker Build:**
-- Uses BuildKit for caching (`DOCKER_BUILDKIT=1`)
-- Hybrid approach: Bun for deps & runtime, Node.js for build
-- Multi-platform support: amd64, arm64
-- Image size: ~370MB
-- Startup time: ~85ms (with Bun)
-- Health checks with retry mechanism
-
-**Database Setup:**
-The entrypoint script automatically:
-- Waits for PostgreSQL (with retries)
-- Runs `prisma generate`
-- Pushes schema changes (`prisma db push`)
-- Seeds initial data if needed
-
-### Environment Variables
-
-**Required for production:**
-- `DATABASE_URL` - PostgreSQL connection string via PgBouncer (e.g., `postgresql://user:pass@pgbouncer:5432/dbname`)
-- `DATABASE_CONNECTION_LIMIT` - Prisma connection pool size (default: 30)
-- `DATABASE_POOL_TIMEOUT` - Connection timeout in seconds (default: 20)
-- `REDIS_URL` - Redis connection string for rate limiting (e.g., `redis://redis:6379`)
-- `NEXTAUTH_URL` - Application URL (e.g., `https://sigura.example.com`)
-- `NEXTAUTH_SECRET` - Secret for JWT signing (generate with `scripts/generate-secret.sh`)
-- `DEMO_MODE` - Set to `"false"` for production, `"true"` for demo mode
-
-**Optional:**
-- `NODE_ENV` - Environment mode (`development`, `production`)
-- `PORT` - Server port (default: 3000)
-- `UPSTASH_REDIS_REST_URL` - Upstash Redis URL (alternative to REDIS_URL for managed Redis)
-- `UPSTASH_REDIS_REST_TOKEN` - Upstash Redis token
-
-## Tech Stack
-
-**Frontend:**
-- Next.js 16 (App Router)
-- React 19
-- TypeScript 5
-- Tailwind CSS 4
-- MapLibre GL JS - Interactive maps
-- Dexie.js - IndexedDB wrapper for offline storage
-- Zustand - State management
-- React Hook Form + Zod - Form validation
-
-**Backend:**
-- Bun - JavaScript runtime (development & production)
-- Node.js - Build compatibility
-- NextAuth.js - Authentication
-- Prisma ORM - Database toolkit
-- PostgreSQL 14+ - Primary database
-
-**PWA:**
-- next-pwa - Service worker generation
-- Workbox - Offline caching strategies
-- Web APIs: Camera, Geolocation, IndexedDB
-
-**UI Components:**
-- shadcn/ui - Component library
-- Radix UI - Accessible primitives
-- Lucide React - Icons
-- Sonner - Toast notifications
-- next-themes - Dark mode
-
-**Geospatial:**
-- Turf.js - Point-in-polygon detection
-- GeoJSON - Boundary data format
-- MapLibre GL - Map rendering
-
-## Documentation
-
-For detailed documentation, see:
-- **[DEPLOY.md](DEPLOY.md)** - Deployment guide (Docker)
-- **[DEPLOY_MANUAL.md](DEPLOY_MANUAL.md)** - Deployment guide (Manual, tanpa Docker)
-- **[DEPLOY_QUICKREF.md](DEPLOY_QUICKREF.md)** - Quick reference
-- **[PERFORMANCE.md](PERFORMANCE.md)** - Performance optimization for 100+ concurrent users
-- **[MIGRATION_GUIDE.md](MIGRATION_GUIDE.md)** - Migration guide to performance-optimized architecture
-- **[SCRIPTS.md](SCRIPTS.md)** - All scripts documentation
-- **[TROUBLESHOOT.md](TROUBLESHOOT.md)** - Troubleshooting guide
-- **[README.md](README.md)** - Project overview
-- **[docs/](docs/)** - Comprehensive documentation folder
+- `plans/ARSITEKTUR_SIGURA_V2.md` — keputusan arsitektur dan fase.
+- `docs/CI_CD_SETUP.md` — runner dan workflow deployment.
+- `docs/deployment/V1_RETIREMENT.md` — runbook cutover V1.

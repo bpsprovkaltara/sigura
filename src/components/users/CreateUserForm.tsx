@@ -94,10 +94,10 @@ export function CreateUserForm({
 
             form.reset();
             onSuccess();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Create user error:", error);
             toast.error("Gagal Membuat Pengguna", {
-                description: error.message || "Terjadi kesalahan saat membuat pengguna.",
+                description: error instanceof Error ? error.message : "Terjadi kesalahan saat membuat pengguna.",
             });
         } finally {
             setIsSubmitting(false);

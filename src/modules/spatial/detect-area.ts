@@ -4,7 +4,6 @@
  * per blueprint SIGURA V2) — jangan tambah $queryRaw PostGIS di modul lain.
  */
 import { prisma } from "@/lib/prisma";
-import { detectSlsViaTurf } from "./turf-fallback";
 
 export interface AreaHit {
   areaCode: string;
@@ -12,23 +11,6 @@ export interface AreaHit {
   versionCode: string;
 }
 
-export interface AreaDetectionInfo {
-  areaCode: string;
-  areaName: string;
-  desa: string;
-  kecamatan: string;
-  kabupaten: string;
-  provinsi: string;
-  wilkerstatVersionCode: string | null; // null = hasil fallback Turf/SLSBoundary, bukan wilkerstat
-}
-
-type ParentLevel = "DESA" | "KECAMATAN" | "KABUPATEN" | "PROVINSI";
-const ANCESTOR_LEVELS: { level: ParentLevel; codeLen: number }[] = [
-  { level: "DESA", codeLen: 10 },
-  { level: "KECAMATAN", codeLen: 7 },
-  { level: "KABUPATEN", codeLen: 4 },
-  { level: "PROVINSI", codeLen: 2 },
-];
 
 /**
  * ST_Contains titik (lat,lng) terhadap Area level SLS dari versi ACTIVE.
@@ -54,53 +36,6 @@ export async function detectArea(lat: number, lng: number): Promise<AreaHit | nu
   if (!hit) return null;
 
   return { areaCode: hit.code, areaName: hit.name, versionCode: activeVersion.code };
-}
-
-/** Nama DESA/KECAMATAN/KABUPATEN/PROVINSI leluhur suatu kode SLS, dalam versi yang sama (bukan spatial — lookup by code). */
-async function ancestorNames(slsCode: string, versionCode: string) {
-  const codes = ANCESTOR_LEVELS.map((l) => slsCode.slice(0, l.codeLen));
-  const areas = await prisma.area.findMany({
-    where: { version: { code: versionCode }, code: { in: codes } },
-    select: { code: true, name: true },
-  });
-  const byCode = new Map(areas.map((a) => [a.code, a.name]));
-  return {
-    desa: byCode.get(codes[0]) ?? "",
-    kecamatan: byCode.get(codes[1]) ?? "",
-    kabupaten: byCode.get(codes[2]) ?? "",
-    provinsi: byCode.get(codes[3]) ?? "",
-  };
-}
-
-/**
- * detectArea (PostGIS, Area versioned) dengan fallback ke Turf.js/SLSBoundary
- * bila tidak ada versi wilkerstat ACTIVE atau titik di luar semua area SLS
- * versi itu. Dipakai oleh /api/detect-sls.
- */
-export async function detectAreaWithFallback(lat: number, lng: number): Promise<AreaDetectionInfo | null> {
-  const hit = await detectArea(lat, lng);
-  if (hit) {
-    const ancestors = await ancestorNames(hit.areaCode, hit.versionCode);
-    return {
-      areaCode: hit.areaCode,
-      areaName: hit.areaName,
-      ...ancestors,
-      wilkerstatVersionCode: hit.versionCode,
-    };
-  }
-
-  const turfHit = await detectSlsViaTurf(lat, lng);
-  if (!turfHit) return null;
-
-  return {
-    areaCode: turfHit.slsCode,
-    areaName: turfHit.slsName,
-    desa: turfHit.desa,
-    kecamatan: turfHit.kecamatan,
-    kabupaten: turfHit.kabupaten,
-    provinsi: turfHit.provinsi,
-    wilkerstatVersionCode: null,
-  };
 }
 
 /** Area (code, name) yang bbox-nya overlap sebuah viewport peta — dipakai fitur peta nanti. */

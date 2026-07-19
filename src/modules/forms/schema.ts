@@ -44,9 +44,38 @@ const fieldConfigSchema = z.object({
   areaLevel: z.enum(WILAYAH_LEAF_LEVELS).optional(),
 });
 
+const DISCRETE_CONDITION_TYPES = new Set(["select", "radio", "checkbox"]);
+
 export const publishFormVersionSchema = z.object({
   formId: z.string().cuid(),
   fields: z.array(fieldConfigSchema).min(1, "Minimal 1 field"),
+}).superRefine(({ fields }, ctx) => {
+  fields.forEach((field, index) => {
+    if (!field.visibleWhen) return;
+    const sourceIndex = fields.findIndex((candidate) => candidate.key === field.visibleWhen?.field);
+    const issue = (message: string) => ctx.addIssue({
+      code: "custom",
+      path: ["fields", index, "visibleWhen"],
+      message,
+    });
+
+    if (sourceIndex < 0) return issue("Field pemicu tidak ditemukan");
+    if (sourceIndex >= index) return issue("Field pemicu harus berada sebelum field kondisional");
+
+    const source = fields[sourceIndex];
+    if (!DISCRETE_CONDITION_TYPES.has(source.type)) {
+      return issue("Field pemicu harus bertipe select, radio, atau checkbox");
+    }
+
+    if (source.type === "checkbox") {
+      if (typeof field.visibleWhen.equals !== "boolean") issue("Nilai kondisi checkbox harus boolean");
+      return;
+    }
+
+    if (!source.options?.includes(String(field.visibleWhen.equals))) {
+      issue("Nilai kondisi harus termasuk pilihan field pemicu");
+    }
+  });
 });
 
 export type PublishFormVersionInput = z.infer<typeof publishFormVersionSchema>;

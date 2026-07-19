@@ -15,6 +15,20 @@ const withPWA = withPWAInit({
   // Revalidate cache setiap kali ada request
   runtimeCaching: [
     {
+      // Form enumerator yang pernah dibuka harus dapat diluncurkan kembali
+      // setelah cold restart tanpa jaringan.
+      urlPattern: /^https?:\/\/.*\/lapangan(?:\/.*)?$/i,
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "field-pages",
+        expiration: {
+          maxEntries: 64,
+          maxAgeSeconds: 60 * 60 * 24 * 30,
+        },
+        networkTimeoutSeconds: 5,
+      },
+    },
+    {
       // API routes - always network first
       urlPattern: /^https?:\/\/.*\/api\/.*/i,
       handler: "NetworkFirst",
@@ -53,7 +67,7 @@ const withPWA = withPWAInit({
     },
     {
       // HTML pages - network first for fresh content
-      urlPattern: /^https?:\/\/.*\/?$/i,
+      urlPattern: /^https?:\/\/.*\/(?!api\/).*/i,
       handler: "NetworkFirst",
       options: {
         cacheName: "pages-cache",

@@ -18,9 +18,6 @@ interface User {
     nip: string | null;
     isActive: boolean;
     createdAt: Date;
-    _count?: {
-        businesses: number;
-    };
 }
 
 export default function UsersPage() {
@@ -34,7 +31,7 @@ export default function UsersPage() {
     useEffect(() => {
         if (status === "loading") return;
         if (!session || session.user.role !== "ADMIN") {
-            router.push("/map");
+            router.push("/kegiatan");
         }
     }, [session, status, router]);
 
@@ -66,17 +63,19 @@ export default function UsersPage() {
     const handleDelete = async (user: User) => {
         try {
             const response = await fetch(`/api/users/${user.id}`, {
-                method: "DELETE",
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ isActive: false }),
             });
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || "Gagal menghapus pengguna");
+                throw new Error(error.error || "Gagal menonaktifkan pengguna");
             }
 
             // Refresh user list
             await fetchUsers();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Delete error:", error);
             throw error;
         }
@@ -99,7 +98,7 @@ export default function UsersPage() {
 
             // Refresh user list
             await fetchUsers();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Update error:", error);
             throw error;
         }

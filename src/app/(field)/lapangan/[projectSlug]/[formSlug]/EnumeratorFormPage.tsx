@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
@@ -21,6 +21,8 @@ const LocationPicker = dynamic(
 interface EnumeratorFormPageProps {
   projectSlug: string;
   formSlug: string;
+  formVersionId: string;
+  ownerUserId: string;
   formName: string;
   projectName: string;
   schema: RJSFSchema;
@@ -31,6 +33,8 @@ interface EnumeratorFormPageProps {
 export function EnumeratorFormPage({
   projectSlug,
   formSlug,
+  formVersionId,
+  ownerUserId,
   formName,
   projectName,
   schema,
@@ -42,10 +46,31 @@ export function EnumeratorFormPage({
   const [manualCoords, setManualCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [areaVersionCode, setAreaVersionCode] = useState<string>();
 
   const lat = manualCoords?.lat ?? geo.latitude;
   const lng = manualCoords?.lng ?? geo.longitude;
   const hasCoords = lat != null && lng != null;
+  const onAreaVersionResolved = useCallback((versionCode: string) => setAreaVersionCode(versionCode), []);
+  const formContext = useMemo(
+    () => ({ geoReady: hasCoords, onAreaVersionResolved }),
+    [hasCoords, onAreaVersionResolved]
+  );
+
+  useEffect(() => {
+    void outboxDb.formCache.put({
+      formVersionId,
+      ownerUserId,
+      projectSlug,
+      formSlug,
+      formName,
+      projectName,
+      schema,
+      uiSchema,
+      locationMode,
+      cachedAt: new Date(),
+    });
+  }, [formVersionId, ownerUserId, projectSlug, formSlug, formName, projectName, schema, uiSchema, locationMode]);
 
   async function onSubmit(answers: Record<string, unknown>) {
     if (locationMode === "required" && !hasCoords) {
@@ -56,9 +81,13 @@ export function EnumeratorFormPage({
     setSaving(true);
     try {
       await outboxDb.pendingSubmissions.add({
+        clientSubmissionId: crypto.randomUUID(),
+        ownerUserId,
+        formVersionId,
         projectSlug,
         formSlug,
         answers,
+        areaVersionCode,
         latitude: lat ?? undefined,
         longitude: lng ?? undefined,
         accuracy: geo.accuracy ?? undefined,
@@ -146,7 +175,7 @@ export function EnumeratorFormPage({
               submitting={saving}
               submitLabel={saving ? "Menyimpan..." : "Simpan (Offline)"}
               widgets={{ PhotoWidget: OutboxPhotoWidget, AreaWidget: OutboxAreaWidget }}
-              formContext={{ geoReady: hasCoords }}
+              formContext={formContext}
               onSubmit={onSubmit}
             />
           </CardContent>

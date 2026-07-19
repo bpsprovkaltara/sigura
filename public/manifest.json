@@ -1,7 +1,7 @@
 {
-  "name": "SIGURA - Sistem Geotagging Usaha Kalimantan Utara",
+  "name": "SIGURA - Platform Pengumpulan Data Spasial",
   "short_name": "SIGURA",
-  "description": "Sistem Geotagging Usaha untuk Sensus Ekonomi 2026 di Kalimantan Utara",
+  "description": "Platform pengumpulan, validasi, dan penyajian data spasial Kalimantan Utara",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -73,19 +73,5 @@
   "categories": [
     "productivity",
     "utilities"
-  ],
-  "shortcuts": [
-    {
-      "name": "Tambah Usaha",
-      "short_name": "Tambah",
-      "description": "Tambah data usaha baru",
-      "url": "/?action=add",
-      "icons": [
-        {
-          "src": "/icon-192x192.png",
-          "sizes": "192x192"
-        }
-      ]
-    }
   ]
 }

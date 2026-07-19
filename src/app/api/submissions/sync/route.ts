@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { submitEnvelopeSchema } from "@/modules/submissions/schema";
+import { syncSubmitEnvelopeSchema } from "@/modules/submissions/schema";
 import { submitEnumerator } from "@/modules/submissions/submit";
 
 /** Sync outbox enumerator — satu submission per request, session-authenticated (no rate limit). */
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Body bukan JSON valid" }, { status: 400 });
   }
 
-  const parsed = submitEnvelopeSchema.safeParse(body);
+  const parsed = syncSubmitEnvelopeSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Envelope tidak valid", details: parsed.error.issues },
@@ -28,8 +28,14 @@ export async function POST(req: NextRequest) {
 
   const result = await submitEnumerator(parsed.data, session.user.id);
   if (!result.success) {
-    return NextResponse.json({ error: result.error, details: result.details }, { status: result.status });
+    return NextResponse.json(
+      { error: result.error, details: result.details, code: result.code, retryable: result.retryable },
+      { status: result.status }
+    );
   }
 
-  return NextResponse.json({ submissionId: result.submissionId, areaCode: result.areaCode }, { status: 201 });
+  return NextResponse.json(
+    { submissionId: result.submissionId, areaCode: result.areaCode, duplicate: result.duplicate },
+    { status: result.duplicate ? 200 : 201 }
+  );
 }

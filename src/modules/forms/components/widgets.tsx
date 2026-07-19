@@ -16,7 +16,7 @@ import {
 import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AREA_CASCADE_LEVELS, type AreaLevelName } from "../palette";
-import { loadAreasDexie, loadAreasSession, type AreaRow } from "../areas";
+import { loadAreasDexie, loadAreasSession, type AreaDataset, type AreaRow } from "../areas";
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -274,21 +274,30 @@ function useAreaLookups(areas: AreaRow[] | null) {
 }
 
 /** Widget cascading wilayah — N `<Select>` berantai PROVINSI..areaLevel, disaring di memori dari `loader()`. */
-function makeAreaWidget(loader: () => Promise<AreaRow[]>) {
-  return function AreaWidgetImpl({ id, value, disabled, readonly, options, onChange }: WidgetProps) {
+function makeAreaWidget(loader: () => Promise<AreaDataset | null>) {
+  return function AreaWidgetImpl({ id, value, disabled, readonly, options, onChange, registry }: WidgetProps) {
     const areaLevel = ((options as { areaLevel?: AreaLevelName }).areaLevel ?? "SLS") as AreaLevelName;
     const levels = AREA_CASCADE_LEVELS.slice(0, AREA_CASCADE_LEVELS.indexOf(areaLevel as (typeof AREA_CASCADE_LEVELS)[number]) + 1);
 
     const [areas, setAreas] = useState<AreaRow[] | null>(null);
+    const [cacheMissing, setCacheMissing] = useState(false);
     useEffect(() => {
       let alive = true;
-      loader().then((rows) => {
-        if (alive) setAreas(rows);
+      loader().then((dataset) => {
+        if (!alive) return;
+        setAreas(dataset?.areas ?? []);
+        setCacheMissing(!dataset);
+        if (dataset) {
+          const context = registry.formContext as
+            | { onAreaVersionResolved?: (versionCode: string) => void }
+            | undefined;
+          context?.onAreaVersionResolved?.(dataset.versionCode);
+        }
       });
       return () => {
         alive = false;
       };
-    }, []);
+    }, [registry.formContext]);
     const { byParent, byCode } = useAreaLookups(areas);
 
     // Rekonstruksi rantai terpilih dari value (kode daun) via parentCode — dipakai saat resume draft/preview.
@@ -318,6 +327,14 @@ function makeAreaWidget(loader: () => Promise<AreaRow[]>) {
 
     if (areas === null) {
       return <p className="text-sm text-muted-foreground">Memuat data wilayah...</p>;
+    }
+
+    if (cacheMissing) {
+      return (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Data wilayah belum tersedia offline. Hubungkan perangkat dan buka form ini sekali untuk mengunduh wilayah.
+        </p>
+      );
     }
 
     return (

@@ -8,7 +8,7 @@ declare module "next-pwa" {
         scope?: string;
         sw?: string;
         skipWaiting?: boolean;
-        runtimeCaching?: any[];
+        runtimeCaching?: unknown[];
         buildExcludes?: string[];
         cacheOnFrontEndNav?: boolean;
         reloadOnOnline?: boolean;

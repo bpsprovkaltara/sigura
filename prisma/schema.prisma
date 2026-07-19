@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
   previewFeatures = ["postgresqlExtensions"]
 }
 
@@ -11,18 +11,16 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String
-  email         String    @unique
-  password      String
-  role          Role      @default(ENUMERATOR)
-  phone         String?
-  nip           String?   @unique
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  businesses    Business[]
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(ENUMERATOR)
+  phone     String?
+  nip       String?  @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // SIGURA V2 — Core Platform
   createdProjects       Project[]
@@ -36,107 +34,10 @@ model User {
   @@index([role])
 }
 
-model Business {
-  id            String    @id @default(cuid())
-  name          String
-  commercialName String   // Nama Komersial
-  ownerName     String    // Nama Pemilik (field tetap required di DB, tapi form tidak wajib isi)
-
-  address       String
-  phone         String?   // Nomor Telepon (Opsional)
-  whatsapp      String?   // Nomor WhatsApp (Opsional)
-  email         String?   // Email (Opsional)
-  website       String?   // Website (Opsional)
-
-  category      KBLICategory?   // Kategori KBLI 2025 (A-U)
-  kbli          String?   // Kode KBLI 5 digit (Opsional)
-  
-  businessActivity String // Kegiatan Usaha (Wajib)
-  yearEstablished Int?    // Tahun Usaha Berdiri (Opsional)
-  products      String    // Produk Utama (Wajib)
-  nib           String?   // NIB (Opsional)
-
-  status        BusinessStatus
-  latitude      Float
-  longitude     Float
-  accuracy      Float
-  photoUrl      String?
-  photoBlob     String?   @db.Text
-  slsCode       String?
-
-  userId        String
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  syncedAt      DateTime?
-
-  @@index([userId])
-  @@index([category])
-  @@index([status])
-  @@index([slsCode])
-  @@index([createdAt])
-}
-
-model SLSBoundary {
-  id            String    @id @default(cuid())
-  slsCode       String    @unique
-  slsName       String
-  desa          String
-  kecamatan     String
-  kabupaten     String
-  provinsi      String    @default("Kalimantan Utara")
-  geojson       Json
-  
-  // Centroid coordinates for efficient spatial queries
-  centroidLat   Float?
-  centroidLng   Float?
-
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  @@index([slsCode])
-  @@index([desa])
-  @@index([kecamatan])
-  @@index([kabupaten])
-  @@index([centroidLat, centroidLng])
-}
-
 enum Role {
   ADMIN
   ENUMERATOR
   SUPERVISOR
-}
-
-// Kategori KBLI 2025 (A-U)
-enum KBLICategory {
-  A   // Pertanian, Kehutanan dan Perikanan
-  B   // Pertambangan dan Penggalian
-  C   // Industri Pengolahan
-  D   // Pengadaan Listrik, Gas, Uap/Air Panas dan Udara Dingin
-  E   // Treatment Air, Air Limbah, Sampah dan Remediasi
-  F   // Konstruksi
-  G   // Perdagangan Besar dan Eceran; Reparasi Mobil dan Motor
-  H   // Pengangkutan dan Pergudangan
-  I   // Penyediaan Akomodasi dan Makan Minum
-  J   // Informasi dan Komunikasi
-  K   // Aktivitas Keuangan dan Asuransi
-  L   // Real Estat
-  M   // Aktivitas Profesional, Ilmiah dan Teknis
-  N   // Aktivitas Penyewaan, Ketenagakerjaan, Agen Perjalanan
-  O   // Administrasi Pemerintahan dan Jaminan Sosial
-  P   // Pendidikan
-  Q   // Aktivitas Kesehatan dan Sosial
-  R   // Kesenian, Hiburan dan Rekreasi
-  S   // Aktivitas Jasa Lainnya
-  T   // Aktivitas Rumah Tangga
-  U   // Aktivitas Badan Internasional
-}
-
-enum BusinessStatus {
-  ACTIVE
-  INACTIVE
-  CLOSED
 }
 
 // ============================================================
@@ -291,10 +192,10 @@ model Project {
   settings    Json?
 
   createdById String
-  createdBy   User          @relation(fields: [createdById], references: [id])
+  createdBy   User   @relation(fields: [createdById], references: [id])
 
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   members     ProjectMember[]
   forms       Form[]
@@ -312,27 +213,27 @@ model ProjectMember {
   project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   role      ProjectRole
 
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([userId, projectId])
   @@index([projectId])
 }
 
 model Form {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   projectId   String
-  project     Project  @relation(fields: [projectId], references: [id])
+  project     Project @relation(fields: [projectId], references: [id])
   name        String
   slug        String
   description String?
-  geoConfig   Json     // { location: required|optional|none, photos: {min,max}, geotagPhoto, accuracyThreshold?, enforceArea? }
-  modes       Json     // { enumerator: bool, selfSubmission: bool } + override geoConfig per mode
+  geoConfig   Json // { location: required|optional|none, photos: {min,max}, geotagPhoto, accuracyThreshold?, enforceArea? }
+  modes       Json // { enumerator: bool, selfSubmission: bool } + override geoConfig per mode
 
-  isActive    Boolean  @default(true)
+  isActive Boolean @default(true)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   versions    FormVersion[]
   assignments Assignment[]
@@ -346,46 +247,49 @@ model FormVersion {
   formId        String
   form          Form     @relation(fields: [formId], references: [id], onDelete: Restrict) // immutable — Form tidak boleh hapus versi
   version       Int
-  schema        Json     // JSON Schema
+  schema        Json // JSON Schema
   uiSchema      Json?
-  builderConfig Json?    // FieldConfig[] apa adanya — sumber kebenaran builder (F5), schema/uiSchema tetap output turunan
+  builderConfig Json? // FieldConfig[] apa adanya — sumber kebenaran builder (F5), schema/uiSchema tetap output turunan
   publishedAt   DateTime @default(now())
   publishedById String
   publishedBy   User     @relation(fields: [publishedById], references: [id])
 
-  submissions   Submission[]
+  submissions Submission[]
 
   @@unique([formId, version])
   @@index([formId])
 }
 
 model Submission {
-  id                    String           @id @default(cuid())
-  formVersionId         String
-  formVersion           FormVersion      @relation(fields: [formVersionId], references: [id], onDelete: Restrict) // immutable — versi tidak boleh hapus submission
-  projectId             String           // denormalized — query murah per-kegiatan
-  project               Project          @relation(fields: [projectId], references: [id])
-  data                  Json
-  latitude              Float?
-  longitude             Float?
-  accuracy              Float?
-  areaCode              String?
-  wilkerstatVersionCode String?
-  status                SubmissionStatus @default(PENDING)
-  mode                  SubmissionMode
-  submittedById         String?          // null = submission publik
-  submittedBy           User?            @relation(fields: [submittedById], references: [id])
+  id                          String           @id @default(cuid())
+  clientSubmissionId          String?
+  formVersionId               String
+  formVersion                 FormVersion      @relation(fields: [formVersionId], references: [id], onDelete: Restrict) // immutable — versi tidak boleh hapus submission
+  projectId                   String // denormalized — query murah per-kegiatan
+  project                     Project          @relation(fields: [projectId], references: [id])
+  data                        Json
+  latitude                    Float?
+  longitude                   Float?
+  accuracy                    Float?
+  areaCode                    String?
+  wilkerstatVersionCode       String?
+  answerWilkerstatVersionCode String?
+  status                      SubmissionStatus @default(PENDING)
+  mode                        SubmissionMode
+  submittedById               String? // null = submission publik
+  submittedBy                 User?            @relation(fields: [submittedById], references: [id])
 
   // Unsupported() — lihat komentar Area.geom. Nilai/GIST/GIN tetap dari
   // scripts/setup-postgis.ts.
-  geom                  Unsupported("geometry(Point,4326)")?
+  geom Unsupported("geometry(Point,4326)")?
 
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  attachments           Attachment[]
-  statusLogs            StatusLog[]
+  attachments Attachment[]
+  statusLogs  StatusLog[]
 
+  @@unique([submittedById, clientSubmissionId])
   @@index([projectId, status])
   @@index([formVersionId])
   @@index([areaCode])
@@ -401,10 +305,10 @@ model Attachment {
   orderIndex   Int        @default(0)
 
   // Unsupported() — lihat komentar Area.geom.
-  geom         Unsupported("geometry(Point,4326)")?
+  geom Unsupported("geometry(Point,4326)")?
 
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([submissionId])
 }
@@ -424,12 +328,12 @@ model StatusLog {
 }
 
 model Assignment {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  formId    String
-  form      Form     @relation(fields: [formId], references: [id])
-  areaCode  String   // kode wilayah wilkerstat (mis. kode SLS)
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id])
+  formId   String
+  form     Form   @relation(fields: [formId], references: [id])
+  areaCode String // kode wilayah wilkerstat (mis. kode SLS)
 
   createdAt DateTime @default(now())
 

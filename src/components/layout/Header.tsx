@@ -40,7 +40,7 @@ export function Header() {
     setIsLoggingOut(true);
     try {
       await handleSignOut();
-    } catch (error) {
+    } catch {
       toast.error("Gagal logout", {
         description: "Silakan coba lagi atau refresh halaman",
       });

@@ -24,6 +24,7 @@ export default async function IsiFormPage({
     <PublicFormPage
       projectSlug={projectSlug}
       formSlug={formSlug}
+      formVersionId={version.id}
       formName={form.name}
       projectName={form.project.name}
       schema={version.schema as RJSFSchema}

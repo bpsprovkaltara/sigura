@@ -1,12 +1,13 @@
 "use client";
 
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MapPin, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { homeForRole } from "@/lib/role-home";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,7 +35,8 @@ export default function LoginPage() {
         console.warn("[LOGIN]", errorMessage, { email });
         setError(errorMessage);
       } else {
-        router.push("/map");
+        const session = await getSession();
+        router.push(homeForRole(session?.user?.role));
         router.refresh();
       }
     } catch (error) {
@@ -81,9 +83,9 @@ export default function LoginPage() {
               <MapPin className="w-8 h-8 drop-shadow-sm" />
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-1 tracking-tight">SIGURA</h1>
-            <p className="text-gray-600 text-sm sm:text-base font-semibold mb-2">Sistem Geotagging Usaha Kaltara</p>
+            <p className="text-gray-600 text-sm sm:text-base font-semibold mb-2">Platform Pengumpulan Data Spasial</p>
             <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-              Sensus Ekonomi 2026
+              Kalimantan Utara
             </div>
           </div>
 

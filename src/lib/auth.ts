@@ -1,11 +1,8 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { compare } from "bcrypt";
-import { MOCK_USERS, DEMO_PASSWORD } from "@/lib/mock-data";
 import { prisma } from "@/lib/prisma";
 
-// Check if in demo mode
-const isDemoMode = process.env.DEMO_MODE === "true";
 const isDev = process.env.NODE_ENV === "development";
 
 // Auth logger - prefixed for easy filtering
@@ -44,38 +41,11 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        authLog("info", "Login attempt", { email: credentials?.email, mode: isDemoMode ? "demo" : "database" });
+        authLog("info", "Login attempt", { email: credentials?.email });
 
         if (!credentials?.email || !credentials?.password) {
           authLog("warn", "Login failed: missing credentials");
           throw new Error("Email dan password harus diisi");
-        }
-
-        // Demo mode - use mock data
-        if (isDemoMode) {
-          const mockUser = MOCK_USERS.find(
-            (u) => u.email === credentials.email
-          );
-
-          if (!mockUser) {
-            authLog("warn", "Login failed (demo): user not found", { email: credentials.email });
-            throw new Error("Email tidak ditemukan");
-          }
-
-          // Simple password check for demo (admin123, enumerator123, supervisor123)
-          const validPasswords = ["admin123", "enumerator123", "supervisor123"];
-          if (!validPasswords.includes(credentials.password)) {
-            authLog("warn", "Login failed (demo): invalid password", { email: credentials.email });
-            throw new Error("Password salah");
-          }
-
-          authLog("info", "Login success (demo)", { email: mockUser.email, role: mockUser.role });
-          return {
-            id: mockUser.id,
-            email: mockUser.email,
-            name: mockUser.name,
-            role: mockUser.role,
-          };
         }
 
         // Production mode - use database
@@ -139,7 +109,7 @@ export const authOptions: NextAuthOptions = {
         return {
           ...token,
           id: user.id,
-          role: (user as any).role,
+          role: user.role,
         };
       }
       return token;
@@ -150,7 +120,7 @@ export const authOptions: NextAuthOptions = {
         user: {
           ...session.user,
           id: token.id as string,
-          role: token.role as any,
+          role: token.role as typeof session.user.role,
         },
       };
     },

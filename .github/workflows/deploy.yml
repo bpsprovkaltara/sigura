@@ -16,13 +16,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create .env file
+      - name: Create Compose environment
         run: |
-          cat > .env.production << 'EOF'
-          DATABASE_URL=postgresql://sigura:sigura_password_2026@db:5432/sigura_production
+          cat > .env << 'EOF'
+          POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
           NEXTAUTH_URL=${{ secrets.NEXTAUTH_URL }}
           NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
-          DEMO_MODE=false
+          GIS_API_KEY=${{ secrets.GIS_API_KEY }}
           NODE_ENV=production
           EOF
 
@@ -76,26 +76,21 @@ jobs:
           fi
           echo "✓ Environment variables OK"
 
-      - name: Run database migrations
+      - name: Apply additive runtime migration
         run: |
-          docker compose exec -T app bunx prisma db push --skip-generate
+          docker compose exec -T app bunx prisma db execute \
+            --schema=prisma/schema.prisma \
+            --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 
-      - name: Check if SLS data exists
-        id: check_sls
+      - name: Verify active Wilkerstat master
         run: |
-          COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -t -c "SELECT COUNT(*) FROM \"SLSBoundary\";" 2>/dev/null | tr -d ' ' || echo "0")
-          echo "SLS count: $COUNT"
-          if [ "$COUNT" -lt "100" ]; then
-            echo "needs_import=true" >> $GITHUB_OUTPUT
-          else
-            echo "needs_import=false" >> $GITHUB_OUTPUT
+          ACTIVE_COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM "WilkerstatVersion" WHERE status = '\''ACTIVE'\'';')
+          AREA_COUNT=$(docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM "Area" a JOIN "WilkerstatVersion" v ON v.id = a."versionId" WHERE v.status = '\''ACTIVE'\'';')
+          echo "Active Wilkerstat versions: $ACTIVE_COUNT; active areas: $AREA_COUNT"
+          if [ "$ACTIVE_COUNT" -lt "1" ] || [ "$AREA_COUNT" -lt "1" ]; then
+            echo "Missing active Wilkerstat master. Import it through the approved GIS import workflow before deployment."
+            exit 1
           fi
-
-      - name: Import SLS data (if needed)
-        if: steps.check_sls.outputs.needs_import == 'true'
-        run: |
-          echo "Importing SLS boundaries..."
-          docker compose exec -T app bun ./scripts/import-sls.ts || true
 
       - name: Check if admin exists
         id: check_admin

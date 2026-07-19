@@ -12,22 +12,13 @@
     "db:push": "prisma db push",
     "db:seed": "bun prisma/seed.ts",
     "db:studio": "prisma studio",
-    "import:sls": "bun scripts/import-sls.ts",
     "setup:postgis": "bun scripts/setup-postgis.ts",
     "test:wilkerstat": "bun scripts/test-wilkerstat-import.ts",
     "test:detect": "bun scripts/test-detect-area.ts",
     "migrate:area": "bun scripts/migrate-sls-to-area.ts",
-    "migrate:business": "bun scripts/migrate-business-to-submission.ts",
+    "retire:v1": "bun scripts/retire-v1.ts",
     "test:db": "bun scripts/test-db.ts",
-    "test:sls": "bun scripts/test-sls-detection.ts",
-    "test:sync": "bun scripts/test-sync.ts",
-    "test:crud": "bun scripts/test-crud.ts",
-    "test:delete-e2e": "bun scripts/test-delete-e2e.ts",
-    "test:delete-api": "bun scripts/test-delete-api.ts",
-    "simulate:sync": "bun scripts/simulate-sync.ts",
     "create:admin": "bun scripts/create-admin.ts",
-    "create:offline-data": "bun scripts/create-offline-data.ts",
-    "fix:serverids": "bun scripts/fix-synced-serverids.ts",
     "seed:bps-users": "bun scripts/seed-bps-users.ts"
   },
   "dependencies": {
@@ -45,8 +36,6 @@
     "@rjsf/utils": "^6.6.2",
     "@rjsf/validator-ajv8": "^6.6.2",
     "@tanstack/react-query": "^5.90.2",
-    "@turf/boolean-point-in-polygon": "^7.3.1",
-    "@turf/turf": "^7.3.1",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.36.2",
     "bcrypt": "^6.0.0",
@@ -57,7 +46,7 @@
     "dexie-react-hooks": "^4.2.0",
     "lucide-react": "^0.555.0",
     "maplibre-gl": "^5.13.0",
-    "next": "^16.0.10",
+    "next": "^16.2.10",
     "next-auth": "^4.24.13",
     "next-pwa": "^5.6.0",
     "next-themes": "^0.4.6",
@@ -82,7 +71,8 @@
     "@types/react-dom": "^19",
     "dotenv-cli": "^11.0.0",
     "eslint": "^9",
-    "eslint-config-next": "^16.0.10",
+    "eslint-config-next": "^16.2.10",
+    "fake-indexeddb": "^6.2.5",
     "local-ssl-proxy": "^2.0.5",
     "sharp": "^0.34.5",
     "tailwindcss": "^4",
@@ -92,5 +82,6 @@
   },
   "trustedDependencies": [
     "unrs-resolver"
-  ]
+  ],
+  "packageManager": "pnpm@10.30.0+sha512.2b5753de015d480eeb88f5b5b61e0051f05b4301808a82ec8b840c9d2adf7748eb352c83f5c1593ca703ff1017295bc3fdd3119abb9686efc96b9fcb18200937"
 }
