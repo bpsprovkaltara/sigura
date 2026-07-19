@@ -60,17 +60,3 @@ export function getPhotoUrl(photoUrl: string | undefined | null): string | undef
     // Unknown format - return as is and let browser handle it
     return photoUrl;
 }
-
-/**
- * Memeriksa apakah photoUrl adalah base64 data URL (foto lokal).
- */
-export function isLocalPhoto(photoUrl: string | undefined | null): boolean {
-    return !!photoUrl && photoUrl.startsWith("data:image/");
-}
-
-/**
- * Memeriksa apakah photoUrl valid (ada dan bukan string kosong).
- */
-export function hasPhoto(photoUrl: string | undefined | null): boolean {
-    return !!photoUrl && photoUrl.length > 0;
-}

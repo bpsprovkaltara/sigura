@@ -79,10 +79,3 @@ export async function syncPendingSubmissions(activeUserId: string): Promise<Sync
 
   return result;
 }
-
-export async function getOutboxCounts() {
-  const pending = await outboxDb.pendingSubmissions.where("syncStatus").equals("pending").count();
-  const error = await outboxDb.pendingSubmissions.where("syncStatus").equals("error").count();
-  const blocked = await outboxDb.pendingSubmissions.where("syncStatus").equals("blocked").count();
-  return { pending, error, blocked };
-}

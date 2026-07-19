@@ -23,7 +23,7 @@ bunx tsc --noEmit
 bun run build
 bun run db:push
 bun run setup:postgis
-bun run create:admin
+ADMIN_EMAIL=... ADMIN_PASSWORD=... bun run create:admin
 ```
 
 ## Invariant implementasi

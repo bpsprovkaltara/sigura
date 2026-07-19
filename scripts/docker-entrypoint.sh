@@ -3,8 +3,8 @@ set -e
 
 echo "🚀 Starting SIGURA initialization..."
 
-# Wait for database to be ready
-echo "⏳ Waiting for database..."
+# Wait for database and apply the release's additive migration idempotently.
+echo "⏳ Waiting for database and applying additive migration..."
 max_attempts=30
 attempt=0
 
@@ -12,8 +12,10 @@ attempt=0
 MIGRATION_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}"
 
 while [ $attempt -lt $max_attempts ]; do
-  if DATABASE_URL="$MIGRATION_URL" bunx prisma db push --skip-generate 2>/dev/null; then
-    echo "✅ Database is ready"
+  if DATABASE_URL="$MIGRATION_URL" bunx prisma db execute \
+    --schema=prisma/schema.prisma \
+    --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql 2>/dev/null; then
+    echo "✅ Database is ready and migration is applied"
     break
   fi
   attempt=$((attempt + 1))
@@ -25,10 +27,6 @@ if [ $attempt -eq $max_attempts ]; then
   echo "❌ Database connection timeout after $max_attempts attempts"
   exit 1
 fi
-
-# Run database migrations (using direct connection, bypass PgBouncer)
-echo "📦 Running Prisma migrations..."
-DATABASE_URL="$MIGRATION_URL" bunx prisma db push --skip-generate
 
 # Seed BPS users using the standalone script
 echo "👥 Seeding BPS users..."

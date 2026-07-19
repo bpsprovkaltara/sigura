@@ -23,6 +23,9 @@ jobs:
           NEXTAUTH_URL=${{ secrets.NEXTAUTH_URL }}
           NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
           GIS_API_KEY=${{ secrets.GIS_API_KEY }}
+          ADMIN_EMAIL=${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
+          ADMIN_NAME=${{ vars.ADMIN_NAME }}
           NODE_ENV=production
           EOF
 

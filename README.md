@@ -12,7 +12,7 @@ SIGURA adalah platform pengumpulan data spasial generik. Admin membuat kegiatan 
 
 ## Pengembangan lokal
 
-Prasyarat: Bun, PostgreSQL dengan PostGIS, dan konfigurasi environment dari `.env.example`.
+Prasyarat: Bun, PostgreSQL dengan PostGIS, dan konfigurasi environment lokal.
 
 ```bash
 bun install
@@ -50,7 +50,7 @@ Keputusan lengkap dan roadmap tersedia di [plans/ARSITEKTUR_SIGURA_V2.md](plans/
 
 ## Deployment dan master wilayah
 
-`scripts/quick-deploy.sh` membangun container dan memverifikasi bahwa sedikitnya satu `WilkerstatVersion` berstatus `ACTIVE` memiliki data `Area`. Deployment tidak mengimpor boundary lama secara otomatis. Master wilayah harus dimuat terlebih dahulu melalui workflow impor GIS yang disetujui.
+Workflow `.github/workflows/deploy.yml` membangun container dan memverifikasi bahwa sedikitnya satu `WilkerstatVersion` berstatus `ACTIVE` memiliki data `Area`. Deployment tidak mengimpor boundary lama secara otomatis. Master wilayah harus dimuat terlebih dahulu melalui workflow impor GIS yang disetujui.
 
 Retirement objek database V1 selalu diawali audit read-only:
 

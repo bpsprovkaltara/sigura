@@ -7,8 +7,12 @@ async function createAdmin() {
   try {
     console.log("🔐 Creating admin user...\n");
 
-    const email = "admin@sigura.local";
-    const password = "admin123";
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
+    const name = process.env.ADMIN_NAME ?? "Administrator SIGURA";
+    if (!email || !password || password.length < 12) {
+      throw new Error("ADMIN_EMAIL dan ADMIN_PASSWORD (minimal 12 karakter) wajib di-set");
+    }
     const hashedPassword = await hash(password, 10);
 
     // Check if admin already exists
@@ -33,7 +37,7 @@ async function createAdmin() {
       data: {
         email,
         password: hashedPassword,
-        name: "Admin SIGURA",
+        name,
         role: "ADMIN",
         nip: "198888888",
         phone: "081234567890",
@@ -49,10 +53,7 @@ async function createAdmin() {
     console.log(`   NIP: ${admin.nip}`);
     console.log("\n🔑 Login Credentials:");
     console.log(`   Email: ${email}`);
-    console.log(`   Password: ${password}`);
-    console.log("\n🌐 Login URL:");
-    console.log(`   http://localhost:3000/login`);
-    console.log(`   https://192.168.1.84:3001/login`);
+    console.log("   Password: menggunakan ADMIN_PASSWORD dari environment");
   } catch (error) {
     console.error("\n❌ Failed to create admin user:", error);
     process.exit(1);

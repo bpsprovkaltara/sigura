@@ -27,7 +27,7 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
-/** Resize+compress via canvas — angka sama dengan src/components/camera/CameraCapture.tsx. */
+/** Resize dan kompres foto enumerator sebelum disimpan ke outbox. */
 function compressDataUrl(dataUrl: string, maxWidth = 800, maxHeight = 600, quality = 0.6): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();

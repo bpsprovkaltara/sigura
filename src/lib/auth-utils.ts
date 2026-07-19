@@ -30,23 +30,3 @@ export async function handleSignOut(): Promise<void> {
     throw error;
   }
 }
-
-/**
- * Clear semua local storage yang terkait dengan aplikasi.
- * Panggil ini sebelum signOut untuk cleanup lengkap.
- */
-export function clearLocalData(): void {
-  if (typeof window === "undefined") return;
-
-  try {
-    // Clear app-specific localStorage items
-    const keysToRemove = ["sigura-", "map-store"];
-    for (const key of Object.keys(localStorage)) {
-      if (keysToRemove.some((prefix) => key.startsWith(prefix))) {
-        localStorage.removeItem(key);
-      }
-    }
-  } catch (error) {
-    console.error("Error clearing local data:", error);
-  }
-}

@@ -2,7 +2,7 @@
  * Check import wilkerstat: fixture inline 2 SLS → assert jumlah Area per level
  * dan kebenaran dissolve parent (ST_Union).
  *
- * Prasyarat: DATABASE_URL hidup, `prisma db push` + `bun run setup:postgis`
+ * Prasyarat: DATABASE_URL hidup, schema terpasang, dan `bun run setup:postgis`
  * sudah dijalankan (kolom geom harus ada).
  *
  * Usage: bun run test:wilkerstat

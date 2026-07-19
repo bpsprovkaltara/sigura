@@ -37,19 +37,3 @@ export async function detectArea(lat: number, lng: number): Promise<AreaHit | nu
 
   return { areaCode: hit.code, areaName: hit.name, versionCode: activeVersion.code };
 }
-
-/** Area (code, name) yang bbox-nya overlap sebuah viewport peta — dipakai fitur peta nanti. */
-export async function bboxAreas(
-  versionCode: string,
-  bounds: { minLng: number; minLat: number; maxLng: number; maxLat: number },
-  level: "PROVINSI" | "KABUPATEN" | "KECAMATAN" | "DESA" | "SLS" = "SLS"
-) {
-  return prisma.$queryRaw<{ code: string; name: string }[]>`
-    SELECT a.code, a.name
-    FROM "Area" a
-    JOIN "WilkerstatVersion" v ON v.id = a."versionId"
-    WHERE v.code = ${versionCode}
-      AND a.level = ${level}::"AreaLevel"
-      AND a.geom_simplified IS NOT NULL
-      AND a.geom_simplified && ST_MakeEnvelope(${bounds.minLng}, ${bounds.minLat}, ${bounds.maxLng}, ${bounds.maxLat}, 4326)`;
-}

@@ -129,6 +129,9 @@ services:
       # Contoh: https://sigura.backstack.my.id
       NEXTAUTH_URL: ${NEXTAUTH_URL:-https://sigura.backstack.my.id}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET wajib di-set (openssl rand -base64 32)}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrator SIGURA}
 
       # App Config
       NODE_ENV: production

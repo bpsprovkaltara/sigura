@@ -32,8 +32,7 @@ COPY public ./public
 COPY next.config.ts tsconfig.json postcss.config.mjs ./
 COPY components.json ./
 
-# Copy data and scripts
-COPY data ./data
+# Copy operational scripts
 COPY scripts ./scripts
 
 # Copy package.json for build script
@@ -80,8 +79,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_module
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin ./node_modules/.bin
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 
-# Copy data and scripts for admin tasks
-COPY --from=builder --chown=nextjs:nodejs /app/data ./data
+# Copy scripts for admin tasks
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 
 # Copy bps_username.txt for user seeding

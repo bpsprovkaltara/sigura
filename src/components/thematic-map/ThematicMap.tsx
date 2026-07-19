@@ -20,7 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { useThematicMapStore } from "@/store/useThematicMapStore";
+import { useThematicMapStore } from "@/modules/thematic/store";
 import {
     DRILL_LEVELS,
     useAreasGeoJSON,

@@ -107,8 +107,3 @@ async function clearOldCaches(): Promise<void> {
         console.error("[SIGURA] Cache cleanup error:", error);
     }
 }
-
-/**
- * Export untuk penggunaan langsung
- */
-export { APP_VERSION, clearOldCaches };

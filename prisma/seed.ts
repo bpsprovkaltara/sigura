@@ -5,9 +5,14 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding database...");
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const enumeratorPassword = process.env.SEED_ENUMERATOR_PASSWORD;
+  if (!adminPassword || !enumeratorPassword || adminPassword.length < 12 || enumeratorPassword.length < 12) {
+    throw new Error("SEED_ADMIN_PASSWORD dan SEED_ENUMERATOR_PASSWORD minimal 12 karakter wajib di-set");
+  }
 
   // Create admin user
-  const hashedPassword = await hash("admin123", 12);
+  const hashedPassword = await hash(adminPassword, 12);
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@bps.go.id" },
@@ -25,7 +30,7 @@ async function main() {
   console.log("Admin user created:", admin.email);
 
   // Create sample enumerator
-  const enumeratorPassword = await hash("enumerator123", 12);
+  const hashedEnumeratorPassword = await hash(enumeratorPassword, 12);
 
   const enumerator = await prisma.user.upsert({
     where: { email: "enumerator@bps.go.id" },
@@ -33,7 +38,7 @@ async function main() {
     create: {
       email: "enumerator@bps.go.id",
       name: "Petugas Lapangan 1",
-      password: enumeratorPassword,
+      password: hashedEnumeratorPassword,
       role: "ENUMERATOR",
       phone: "082345678901",
       nip: "199001012015011001",
@@ -43,14 +48,7 @@ async function main() {
   console.log("Enumerator user created:", enumerator.email);
 
   console.log("\nSeeding completed!");
-  console.log("\nDefault credentials:");
-  console.log("Admin:");
-  console.log("  Email: admin@bps.go.id");
-  console.log("  Password: admin123");
-  console.log("\nEnumerator:");
-  console.log("  Email: enumerator@bps.go.id");
-  console.log("  Password: enumerator123");
-  console.log("\n⚠️  IMPORTANT: Change these passwords in production!");
+  console.log("Credential menggunakan environment dan tidak dicetak ke log.");
 }
 
 main()

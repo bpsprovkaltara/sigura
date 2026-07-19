@@ -17,8 +17,5 @@ export const syncSubmitEnvelopeSchema = submitEnvelopeBaseSchema.extend({
   clientSubmissionId: z.string().uuid(),
 }).strict();
 
-/** @deprecated Pakai schema route-specific agar sync selalu membawa idempotency key. */
-export const submitEnvelopeSchema = publicSubmitEnvelopeSchema;
-
 export type SubmitEnvelopeInput = z.infer<typeof publicSubmitEnvelopeSchema>;
 export type SyncSubmitEnvelopeInput = z.infer<typeof syncSubmitEnvelopeSchema>;

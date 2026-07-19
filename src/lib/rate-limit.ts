@@ -40,7 +40,7 @@ class InMemoryRatelimit {
 }
 
 // Create rate limiter based on environment
-export function createRateLimiter(maxRequests: number, windowSeconds: number, prefix: string) {
+function createRateLimiter(maxRequests: number, windowSeconds: number, prefix: string) {
   const redisUrl = process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.REDIS_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 

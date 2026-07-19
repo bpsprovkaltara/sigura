@@ -3,6 +3,7 @@
 import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Image from "next/image";
 import { MapPin, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -51,25 +52,33 @@ export default function LoginPage() {
     <div className="min-h-screen w-full bg-[#f8f9fa] flex items-center justify-center p-4 relative overflow-hidden font-sans">
       {/* Decorative Background Elements - Adjusted for responsiveness */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <img
+        <Image
           className="absolute -bottom-10 -left-10 w-40 md:w-56 lg:w-72 opacity-80"
-          src="/quantam-assets/sign-in/image-place1.png"
+          src="/images/login/image-place1.png"
           alt=""
+          width={288}
+          height={288}
         />
-        <img
+        <Image
           className="absolute -top-10 -left-10 w-32 md:w-48 lg:w-64 opacity-80"
-          src="/quantam-assets/sign-in/image-place2.png"
+          src="/images/login/image-place2.png"
           alt=""
+          width={256}
+          height={256}
         />
-        <img
+        <Image
           className="absolute top-0 right-0 w-40 md:w-64 lg:w-80 hidden sm:block opacity-80"
-          src="/quantam-assets/sign-in/image-place3.png"
+          src="/images/login/image-place3.png"
           alt=""
+          width={320}
+          height={320}
         />
-        <img
+        <Image
           className="absolute bottom-0 right-0 w-36 md:w-56 lg:w-72 hidden md:block opacity-80"
-          src="/quantam-assets/sign-in/image-place4.png"
+          src="/images/login/image-place4.png"
           alt=""
+          width={288}
+          height={288}
         />
       </div>
 
