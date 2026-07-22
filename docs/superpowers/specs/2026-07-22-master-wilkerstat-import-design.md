@@ -15,7 +15,7 @@ dan deteksi SLS dari GPS.
 
 | Keputusan | Nilai |
 |---|---|
-| Cakupan | Full provinsi 6500 (5 kab, 484 desa, 3.478 SLS) |
+| Cakupan | Full provinsi 6500 (5 kab, 484 desa, 3.157 SLS) |
 | Versi yang dibangun | Hanya `2025.1` (snapshot penuh geom+atribut); `2025.2` + korespondensi = iterasi berikutnya |
 | Level leaf | `SUB_SLS` (idsubsls 16-digit) dari geojson |
 | Blok Sensus | Satu level `BLOK_SENSUS`, **hanya base SP2020**. BS2010 di-skip (57% idbs tabrakan dgn BS2020, tanpa geom, tanpa konsumen — YAGNI). Kode BS = idbs raw. `attrs.base='sp2020'` tetap ditulis sebagai diskriminator masa depan |
@@ -83,7 +83,7 @@ Alur:
    `ST_GeomFromGeoJSON` (reuse pola step-2 importer lama).
 3. **Parent SLS→PROV**: row parent dibuat dari **union(kode master xlsx, kode
    turunan leaf)** — bukan leaf saja: DESA/KEC/KAB/PROV dari `mfd` (484 desa
-   dijamin lengkap walau ada desa tanpa poligon), SLS dari `msls` (3.478,
+   dijamin lengkap walau ada desa tanpa poligon), SLS dari `msls` (3.157,
    termasuk jenis NONSLS). Nama: xlsx otoritatif (SLS←`msls.nmsls`,
    DESA/KEC/KAB/PROV←`mfd`), fallback properti geojson. Dissolve geom via
    `MASTER_PARENT_LEVELS` dari `level='SUB_SLS'` (reuse SQL `ST_Union` step-3
@@ -142,7 +142,7 @@ Alur:
 1. `bun run db:push && bun run setup:postgis` — enum & kolom geom siap.
 2. Import master `2025.1` via endpoint (UI atau curl), lalu `activate`.
 3. Assert `areaCounts`: PROVINSI 1, KABUPATEN 5, KECAMATAN sesuai mfd,
-   DESA 484, SLS 3.478, SUB_SLS = Σ fitur geojson SLS, BLOK_SENSUS ≈ 2.909.
+   DESA 484, SLS 3.157, SUB_SLS = Σ fitur geojson SLS, BLOK_SENSUS ≈ 2.909.
 4. Dissolve sanity: `ST_Area(DESA) ≈ Σ ST_Area(SUB_SLS anak)` (pola
    `scripts/test-wilkerstat-import.ts`).
 5. `GET /api/areas` → tanpa baris BLOK_SENSUS; 484 DESA bernama benar; drill
