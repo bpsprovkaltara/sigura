@@ -119,7 +119,7 @@ services:
       DATABASE_CONNECTION_LIMIT: 30
       DATABASE_POOL_TIMEOUT: 20
 
-      # Redis for rate limiting and caching
+      # Redis TCP for rate limiting and caching
       REDIS_URL: redis://redis:6379
 
       # NextAuth Configuration
