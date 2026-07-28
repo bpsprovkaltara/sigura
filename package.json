@@ -2,8 +2,16 @@
   "name": "sigura",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "services/gis"
+  ],
+  "overrides": {
+    "multer": "2.2.0"
+  },
   "scripts": {
     "dev": "bun --bun next dev",
+    "dev:gis": "bun run --filter sigura-gis dev",
+    "dev:all": "concurrently -k -n web,gis -c blue,green \"bun --bun next dev\" \"bun run --filter sigura-gis dev\"",
     "dev:https": "bun --bun next dev & local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0",
     "build": "prisma generate && bun --bun next build",
     "build:node": "prisma generate && next build",
@@ -13,7 +21,7 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "setup:postgis": "bun scripts/setup-postgis.ts",
-    "test:wilkerstat": "bun scripts/test-wilkerstat-import.ts",
+    "test:gis:integration": "bun run --cwd services/gis test:integration",
     "test:detect": "bun scripts/test-detect-area.ts",
     "retire:v1": "bun scripts/retire-v1.ts",
     "test:db": "bun scripts/test-db.ts",
@@ -35,16 +43,16 @@
     "@rjsf/utils": "^6.6.2",
     "@rjsf/validator-ajv8": "^6.6.2",
     "@tanstack/react-query": "^5.90.2",
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.36.2",
     "bcrypt": "^6.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
     "dexie": "^4.2.1",
     "dexie-react-hooks": "^4.2.0",
+    "ioredis": "^5.11.1",
     "lucide-react": "^0.555.0",
     "maplibre-gl": "^5.13.0",
-    "next": "^16.2.10",
+    "next": "^16.2.11",
     "next-auth": "^4.24.13",
     "next-pwa": "^5.6.0",
     "next-themes": "^0.4.6",
@@ -64,8 +72,9 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^10.0.3",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.10",
+    "eslint-config-next": "^16.2.11",
     "fake-indexeddb": "^6.2.5",
     "local-ssl-proxy": "^2.0.5",
     "tailwindcss": "^4",
@@ -74,6 +83,5 @@
   },
   "trustedDependencies": [
     "unrs-resolver"
-  ],
-  "packageManager": "pnpm@10.30.0+sha512.2b5753de015d480eeb88f5b5b61e0051f05b4301808a82ec8b840c9d2adf7748eb352c83f5c1593ca703ff1017295bc3fdd3119abb9686efc96b9fcb18200937"
+  ]
 }

@@ -1,0 +1,9 @@
+[test]
+coverageSkipTestFiles = true
+coverageThreshold = { lines = 0.8, functions = 0.8, statements = 0.8 }
+coveragePathIgnorePatterns = [
+  "src/auth/**",
+  "src/prisma/**",
+  "src/thematic/**",
+  "test/**",
+]

@@ -4,10 +4,15 @@
   "private": true,
   "description": "SIGURA GIS service — wilkerstat versioned master wilayah + thematic choropleth API",
   "scripts": {
-    "prisma:generate": "prisma generate --schema=../../prisma/schema.prisma && rm -rf node_modules/.prisma/client && cp -R ../../node_modules/.prisma/client node_modules/.prisma/client",
+    "prisma:generate": "prisma generate --schema=../../prisma/schema.prisma",
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun run test:integration:setup && bun test src",
+    "test:integration:setup": "bun test/setup-integration-db.ts",
+    "test:integration": "bun run test:integration:setup && bun test src/wilkerstat/wilkerstat-registry.integration.spec.ts",
+    "test:e2e": "bun test src/wilkerstat/wilkerstat.controller.e2e.spec.ts",
+    "test:coverage": "bun run test:integration:setup && bun test src/wilkerstat --coverage"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",
@@ -20,14 +25,17 @@
     "jose": "^5.9.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@nestjs/testing": "^10.4.15",
     "@types/compression": "^1.8.1",
     "@types/express": "^4.17.21",
     "@types/multer": "^1.4.12",
     "@types/node": "^20",
+    "@types/supertest": "^7.2.1",
     "prisma": "5.22.0",
+    "supertest": "^7.2.2",
     "typescript": "^5"
   }
 }
