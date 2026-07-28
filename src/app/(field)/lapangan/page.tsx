@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { getAssignedForms } from "@/modules/forms/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ClipboardList } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { OutboxStatus } from "./OutboxStatus";
 
 export default async function LapanganPage() {
@@ -14,7 +16,7 @@ export default async function LapanganPage() {
   const assigned = await getAssignedForms(session.user.id);
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-50">
+    <div className="h-full overflow-y-auto bg-background">
       <div className="mx-auto flex max-w-lg flex-col gap-4 p-4">
         <div>
           <h1 className="text-xl font-bold">Lapangan</h1>
@@ -42,7 +44,7 @@ export default async function LapanganPage() {
             </Link>
           ))}
           {assigned.length === 0 && (
-            <p className="text-sm text-muted-foreground">Belum ada form yang ditugaskan ke Anda.</p>
+            <EmptyState icon={ClipboardList} title="Belum ada form yang ditugaskan ke Anda" />
           )}
         </div>
       </div>

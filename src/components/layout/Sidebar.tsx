@@ -2,71 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import {
-    Map as MapIcon,
-    LogOut,
-    ChevronLeft,
-    ChevronRight,
-    Users,
-    Loader2,
-    User,
-    Globe2,
-    Layers,
-    FileSpreadsheet,
-    ClipboardList,
-    Tent,
-} from "lucide-react";
+import { cn, isActiveRoute } from "@/lib/utils";
+import { Map as MapIcon, LogOut, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { handleSignOut } from "@/lib/auth-utils";
 import { toast } from "sonner";
-
-const sidebarItems = [
-    {
-        title: "Profil",
-        href: "/profile",
-        icon: User,
-        roles: ["SUPERVISOR", "ENUMERATOR"], // Non-admin only
-    },
-    {
-        title: "Users",
-        href: "/users",
-        icon: Users,
-        roles: ["ADMIN"],
-    },
-    {
-        title: "Peta Tematik",
-        href: "/peta-tematik",
-        icon: Layers,
-        roles: ["ADMIN", "SUPERVISOR"],
-    },
-    {
-        title: "Data Tematik",
-        href: "/data-tematik",
-        icon: FileSpreadsheet,
-        roles: ["ADMIN"],
-    },
-    {
-        title: "Wilkerstat",
-        href: "/wilkerstat",
-        icon: Globe2,
-        roles: ["ADMIN"],
-    },
-    {
-        title: "Kegiatan",
-        href: "/kegiatan",
-        icon: ClipboardList,
-        roles: ["ADMIN"],
-    },
-    {
-        title: "Lapangan",
-        href: "/lapangan",
-        icon: Tent,
-        roles: ["ADMIN", "SUPERVISOR", "ENUMERATOR"],
-    },
-];
+import { navItems } from "@/components/layout/nav-items";
 
 type SidebarProps = React.HTMLAttributes<HTMLDivElement>;
 
@@ -89,7 +32,7 @@ export function Sidebar({ className }: SidebarProps) {
             {/* Desktop Sidebar ONLY - Mobile uses Bottom Nav */}
             <div
                 className={cn(
-                    "hidden md:flex flex-col bg-sidebar text-sidebar-foreground border-l border-sidebar-border shadow-xl transition-all duration-300 relative",
+                    "hidden md:flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border shadow-xl transition-all duration-300 relative",
                     isCollapsed ? "w-[80px]" : "w-72",
                     className
                 )}
@@ -98,9 +41,10 @@ export function Sidebar({ className }: SidebarProps) {
                     onClick={toggleCollapse}
                     variant="ghost"
                     size="icon"
-                    className="absolute -left-3 top-6 z-40 h-6 w-6 rounded-full bg-accent border border-primary text-primary-foreground shadow-md hover:bg-accent/90"
+                    className="absolute -right-3 top-6 z-40 h-6 w-6 rounded-full bg-accent border border-primary text-primary-foreground shadow-md hover:bg-accent/90"
+                    aria-label={isCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
                 >
-                    {isCollapsed ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
                 </Button>
 
                 <SidebarContent pathname={pathname} isCollapsed={isCollapsed} userRole={userRole} />
@@ -137,7 +81,7 @@ function SidebarContent({
     };
 
     // Filter navigation items based on user role
-    const filteredItems = sidebarItems.filter(item =>
+    const filteredItems = navItems.filter(item =>
         !userRole || item.roles.includes(userRole)
     );
 
@@ -158,31 +102,56 @@ function SidebarContent({
             {/* Navigation */}
             <div className="flex-1 px-3 py-6 space-y-2 overflow-y-auto">
                 {filteredItems.map((item) => {
-                    const isActive = pathname === item.href;
+                    const isActive = isActiveRoute(pathname, item.href);
+                    const children = item.children?.filter((child) => !userRole || child.roles.includes(userRole));
                     return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={() => setOpen?.(false)}
-                            className={cn(
-                                "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-all duration-200 group relative",
-                                isActive
-                                    ? "bg-accent text-accent-foreground shadow-md"
-                                    : "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white",
-                                isCollapsed && "justify-center"
-                            )}
-                            title={isCollapsed ? item.title : undefined}
-                        >
-                            <item.icon className="h-5 w-5 min-w-[20px]" />
-                            {!isCollapsed && <span>{item.title}</span>}
+                        <div key={item.href} className="space-y-1">
+                            <Link
+                                href={item.href}
+                                onClick={() => setOpen?.(false)}
+                                className={cn(
+                                    "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-all duration-200 group relative",
+                                    isActive
+                                        ? "bg-accent text-accent-foreground shadow-md"
+                                        : "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white",
+                                    isCollapsed && "justify-center"
+                                )}
+                                title={isCollapsed ? item.title : undefined}
+                            >
+                                <item.icon className="h-5 w-5 min-w-[20px]" />
+                                {!isCollapsed && <span>{item.title}</span>}
 
-                            {/* Tooltip for collapsed state */}
-                            {isCollapsed && (
-                                <div className="absolute right-full mr-2 hidden group-hover:block bg-primary text-primary-foreground text-xs px-2 py-1 rounded whitespace-nowrap z-50 border border-accent/30">
-                                    {item.title}
+                                {/* Tooltip for collapsed state */}
+                                {isCollapsed && (
+                                    <div className="absolute left-full ml-2 hidden group-hover:block bg-primary text-primary-foreground text-xs px-2 py-1 rounded whitespace-nowrap z-50 border border-accent/30">
+                                        {item.title}
+                                    </div>
+                                )}
+                            </Link>
+
+                            {/* Submenu hanya saat parent aktif — sidebar ciut tidak
+                                punya ruang untuk label, jadi submenu disembunyikan. */}
+                            {!isCollapsed && isActive && children && children.length > 0 && (
+                                <div className="ml-6 space-y-1 border-l border-sidebar-border pl-3">
+                                    {children.map((child) => (
+                                        <Link
+                                            key={child.href}
+                                            href={child.href}
+                                            onClick={() => setOpen?.(false)}
+                                            className={cn(
+                                                "flex items-center gap-2 px-3 py-2 rounded-full text-sm transition-colors",
+                                                isActiveRoute(pathname, child.href)
+                                                    ? "bg-sidebar-primary text-white"
+                                                    : "text-sidebar-foreground/70 hover:bg-sidebar-primary/60 hover:text-white"
+                                            )}
+                                        >
+                                            <child.icon className="h-4 w-4 min-w-[16px]" />
+                                            <span>{child.title}</span>
+                                        </Link>
+                                    ))}
                                 </div>
                             )}
-                        </Link>
+                        </div>
                     );
                 })}
             </div>
@@ -194,8 +163,8 @@ function SidebarContent({
                     onClick={onSignOut}
                     disabled={isLoggingOut}
                     className={cn(
-                        "w-full rounded-full text-sidebar-foreground/80 hover:bg-red-500/10 hover:text-red-500 transition-all group disabled:opacity-50",
-                        isCollapsed ? "justify-center px-0 py-6" : "justify-start gap-3 px-4 py-6"
+                        "w-full rounded-full text-sidebar-foreground/80 hover:bg-destructive/10 hover:text-destructive transition-all group disabled:opacity-50",
+                        isCollapsed ? "justify-center px-0" : "justify-start gap-3 px-4"
                     )}
                     title={isCollapsed ? "Logout" : undefined}
                 >

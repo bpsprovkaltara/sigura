@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { getProjectBySlug } from "@/modules/projects/queries";
 import { listPendingSubmissions } from "@/modules/submissions/queries";
 import { ReviewQueue } from "./ReviewQueue";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { ProjectTabs } from "../ProjectTabs";
 
 export default async function ReviewPage({ params }: { params: Promise<{ slug: string }> }) {
   const session = await getServerSession(authOptions);
@@ -16,11 +18,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
   const submissions = await listPendingSubmissions(project.id);
 
   return (
-    <div className="container mx-auto flex max-w-3xl flex-col gap-6 p-4">
+    <PageContainer width="form" breadcrumbOverrides={{ [project.slug]: project.name }}>
       <div>
         <h1 className="text-2xl font-bold">Review — {project.name}</h1>
         <p className="text-sm text-muted-foreground">{submissions.length} submission menunggu review.</p>
       </div>
+
+      <ProjectTabs projectSlug={project.slug} active="review" pendingCount={submissions.length} />
       <ReviewQueue
         submissions={submissions.map((s) => ({
           ...s,
@@ -28,6 +32,6 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
           data: s.data as Record<string, unknown>,
         }))}
       />
-    </div>
+    </PageContainer>
   );
 }

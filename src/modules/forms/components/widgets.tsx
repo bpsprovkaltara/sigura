@@ -162,6 +162,7 @@ export const PhotoWidget = ({ id, value, disabled, readonly, onChange }: WidgetP
               size="icon"
               className="absolute -right-2 -top-2 size-6"
               onClick={() => onChange(undefined)}
+              aria-label="Hapus foto"
             >
               <X className="size-3.5" />
             </Button>
@@ -214,6 +215,7 @@ export const OutboxPhotoWidget = ({ id, value, disabled, readonly, onChange, reg
               size="icon"
               className="absolute -right-2 -top-2 size-6"
               onClick={() => onChange(undefined)}
+              aria-label="Hapus foto"
             >
               <X className="size-3.5" />
             </Button>

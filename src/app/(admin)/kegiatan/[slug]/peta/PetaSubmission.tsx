@@ -5,7 +5,17 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getPhotoUrl } from "@/lib/photo-utils";
+
+const ALL_FORMS = "__all__";
+const ALL_STATUS = "__all__";
 
 interface GeoJsonFeature {
   type: "Feature";
@@ -58,8 +68,8 @@ export function PetaSubmission({
     if (!map) return;
 
     const params = new URLSearchParams({ format: "geojson" });
-    if (formId) params.set("formId", formId);
-    if (status) params.set("status", status);
+    if (formId && formId !== ALL_FORMS) params.set("formId", formId);
+    if (status && status !== ALL_STATUS) params.set("status", status);
 
     fetch(`/api/kegiatan/${projectSlug}/export?${params.toString()}`)
       .then((res) => res.json())
@@ -97,33 +107,35 @@ export function PetaSubmission({
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium">Form</label>
-          <select
-            value={formId}
-            onChange={(e) => setFormId(e.target.value)}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none"
-          >
-            <option value="">Semua form</option>
-            {forms.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+          <Select value={formId || ALL_FORMS} onValueChange={(v) => setFormId(v === ALL_FORMS ? "" : v)}>
+            <SelectTrigger className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FORMS}>Semua form</SelectItem>
+              {forms.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium">Status</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none"
-          >
-            <option value="">Semua status</option>
-            {Object.keys(STATUS_COLOR).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <Select value={status || ALL_STATUS} onValueChange={(v) => setStatus(v === ALL_STATUS ? "" : v)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_STATUS}>Semua status</SelectItem>
+              {Object.keys(STATUS_COLOR).map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         {count != null && <p className="text-sm text-muted-foreground">{count} titik</p>}
       </div>
@@ -135,7 +147,7 @@ export function PetaSubmission({
           <div className="absolute top-3 right-3 flex max-h-[calc(100%-1.5rem)] w-72 flex-col gap-2 overflow-y-auto rounded-md border bg-background p-4 shadow-lg">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">Detail Submission</p>
-              <Button size="icon" variant="ghost" className="size-6" onClick={() => setSelected(null)}>
+              <Button size="icon" variant="ghost" className="size-6" onClick={() => setSelected(null)} aria-label="Tutup">
                 <X className="size-4" />
               </Button>
             </div>

@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2, Plus, Trash2, Users } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { createAssignment, deleteAssignment } from "@/modules/forms/actions";
 
 interface Enumerator {
@@ -43,6 +54,7 @@ export function AssignmentsList({
   const [areaCode, setAreaCode] = useState("");
   const [pending, setPending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<Assignment | null>(null);
 
   async function onAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -75,10 +87,17 @@ export function AssignmentsList({
     router.refresh();
   }
 
+  async function onConfirmDelete() {
+    if (!confirmTarget) return;
+    const target = confirmTarget;
+    setConfirmTarget(null);
+    await onDelete(target.id);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <form onSubmit={onAdd} className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5">
               <Label>Enumerator</Label>
@@ -114,6 +133,13 @@ export function AssignmentsList({
         </CardContent>
       </Card>
 
+      {assignments.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title="Belum ada assignment"
+          description="Tambahkan enumerator dan kode wilayah lewat form di atas."
+        />
+      ) : (
       <div className="flex flex-col gap-2">
         {assignments.map((a) => (
           <div key={a.id} className="flex items-center justify-between rounded-md border p-3">
@@ -126,7 +152,8 @@ export function AssignmentsList({
               size="icon"
               variant="ghost"
               disabled={deletingId === a.id}
-              onClick={() => onDelete(a.id)}
+              onClick={() => setConfirmTarget(a)}
+              aria-label="Hapus assignment"
             >
               {deletingId === a.id ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -136,10 +163,30 @@ export function AssignmentsList({
             </Button>
           </div>
         ))}
-        {assignments.length === 0 && (
-          <p className="text-sm text-muted-foreground">Belum ada assignment.</p>
-        )}
       </div>
+      )}
+
+      <AlertDialog open={!!confirmTarget} onOpenChange={(open) => !open && setConfirmTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus assignment ini?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmTarget && (
+                <>
+                  <strong>{confirmTarget.user.name}</strong> tidak lagi bisa mengisi form ini di wilayah{" "}
+                  <span className="font-mono">{confirmTarget.areaCode}</span>.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={onConfirmDelete} className={buttonVariants({ variant: "destructive" })}>
+              Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

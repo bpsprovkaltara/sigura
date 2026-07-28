@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { getFormForAssignments } from "@/modules/forms/queries";
 import { AssignmentsList } from "./AssignmentsList";
+import { PageContainer } from "@/components/layout/PageContainer";
 
 export default async function AssignmentsPage({
   params,
@@ -18,7 +19,10 @@ export default async function AssignmentsPage({
   const { form, enumerators } = result;
 
   return (
-    <div className="container mx-auto flex max-w-3xl flex-col gap-6 p-4">
+    <PageContainer
+      width="form"
+      breadcrumbOverrides={{ [slug]: form.project.name, [formSlug]: form.name }}
+    >
       <div>
         <h1 className="text-2xl font-bold">Assignment — {form.name}</h1>
         <p className="text-sm text-muted-foreground">
@@ -26,6 +30,6 @@ export default async function AssignmentsPage({
         </p>
       </div>
       <AssignmentsList formId={form.id} enumerators={enumerators} assignments={form.assignments} />
-    </div>
+    </PageContainer>
   );
 }

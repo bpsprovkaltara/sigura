@@ -43,7 +43,8 @@ export function VersionChecker() {
                     </Button>
                     <button
                         onClick={() => setDismissed(true)}
-                        className="p-1 hover:bg-white/20 rounded"
+                        className="p-1 hover:bg-primary-foreground/20 rounded"
+                        aria-label="Tutup"
                     >
                         <X className="h-4 w-4" />
                     </button>

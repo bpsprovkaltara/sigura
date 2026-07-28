@@ -8,6 +8,8 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { UserList } from "@/components/users/UserList";
 import { CreateUserForm } from "@/components/users/CreateUserForm";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface User {
     id: string;
@@ -115,11 +117,11 @@ export default function UsersPage() {
     }
 
     return (
-        <div className="h-full w-full overflow-y-auto max-w-7xl mx-auto space-y-8 p-6 pb-32 md:pb-24">
+        <PageContainer width="data">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-primary tracking-tight">Daftar Pengguna</h1>
-                    <p className="text-slate-500 mt-1">
+                    <p className="text-muted-foreground mt-1">
                         Kelola akun pengguna aplikasi
                     </p>
                 </div>
@@ -133,7 +135,11 @@ export default function UsersPage() {
             </div>
 
             {isLoading ? (
-                <div className="p-8 text-center text-slate-500">Memuat data...</div>
+                <div className="flex flex-col gap-2">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                        <Skeleton key={i} className="h-12 w-full rounded-md" />
+                    ))}
+                </div>
             ) : (
                 <UserList
                     data={users}
@@ -150,6 +156,6 @@ export default function UsersPage() {
                     onSuccess={handleCreateSuccess}
                 />
             )}
-        </div>
+        </PageContainer>
     );
 }

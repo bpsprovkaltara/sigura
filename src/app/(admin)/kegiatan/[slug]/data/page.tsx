@@ -1,15 +1,37 @@
 import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import { getProjectBySlug } from "@/modules/projects/queries";
-import { listSubmissions } from "@/modules/submissions/queries";
+import { listSubmissions, getSubmissionStats } from "@/modules/submissions/queries";
 import { formatAnswer } from "@/modules/submissions/format-answer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Download, Inbox } from "lucide-react";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { EmptyState } from "@/components/EmptyState";
+import { Pagination } from "@/components/Pagination";
+import { ProjectTabs } from "../ProjectTabs";
 
 const PAGE_SIZE = 25;
+const ALL_FORMS = "__all__";
+const ALL_STATUS = "__all__";
 
 const STATUS_OPTIONS = ["PENDING", "APPROVED", "REJECTED", "REVISION", "DRAFT"];
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
@@ -35,10 +57,11 @@ export default async function DataPage({
   const project = await getProjectBySlug(slug);
   if (!project) notFound();
 
+  const stats = await getSubmissionStats(project.id);
   const page = Math.max(1, Number(sp.page) || 1);
   const { rows, total } = await listSubmissions(project.id, {
-    status: sp.status || undefined,
-    formId: sp.formId || undefined,
+    status: sp.status && sp.status !== ALL_STATUS ? sp.status : undefined,
+    formId: sp.formId && sp.formId !== ALL_FORMS ? sp.formId : undefined,
     search: sp.q || undefined,
     page,
     pageSize: PAGE_SIZE,
@@ -51,7 +74,7 @@ export default async function DataPage({
   if (sp.q) exportQuery.set("q", sp.q);
 
   return (
-    <div className="container mx-auto flex max-w-6xl flex-col gap-6 p-4">
+    <PageContainer width="data" breadcrumbOverrides={{ [project.slug]: project.name }}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Data — {project.name}</h1>
@@ -73,128 +96,112 @@ export default async function DataPage({
         </div>
       </div>
 
+      <ProjectTabs projectSlug={project.slug} active="data" pendingCount={stats.byStatus.PENDING} />
+
       <form className="flex flex-wrap items-end gap-3" method="get">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="q" className="text-sm font-medium">
             Cari
           </label>
-          <input
+          <Input
             id="q"
             name="q"
             defaultValue={sp.q}
             placeholder="Cari jawaban..."
-            className="h-9 w-56 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="w-56"
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="formId" className="text-sm font-medium">
             Form
           </label>
-          <select
-            id="formId"
-            name="formId"
-            defaultValue={sp.formId}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none"
-          >
-            <option value="">Semua form</option>
-            {project.forms.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+          <Select name="formId" defaultValue={sp.formId || ALL_FORMS}>
+            <SelectTrigger id="formId" className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FORMS}>Semua form</SelectItem>
+              {project.forms.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="status" className="text-sm font-medium">
             Status
           </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none"
-          >
-            <option value="">Semua status</option>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <Select name="status" defaultValue={sp.status || ALL_STATUS}>
+            <SelectTrigger id="status" className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_STATUS}>Semua status</SelectItem>
+              {STATUS_OPTIONS.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <Button type="submit" variant="outline">
           Filter
         </Button>
       </form>
 
-      <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/50">
-            <tr>
-              <th className="p-3 text-left font-medium">Form</th>
-              <th className="p-3 text-left font-medium">Status</th>
-              <th className="p-3 text-left font-medium">Wilayah</th>
-              <th className="p-3 text-left font-medium">Tanggal</th>
-              <th className="p-3 text-left font-medium">Ringkasan</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Card className="gap-0 overflow-hidden py-0">
+        <div className="overflow-x-auto">
+        <Table className="min-w-[720px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Form</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Wilayah</TableHead>
+              <TableHead>Tanggal</TableHead>
+              <TableHead>Ringkasan</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b last:border-0">
-                <td className="p-3 whitespace-nowrap">
+              <TableRow key={r.id}>
+                <TableCell className="whitespace-nowrap">
                   {r.formName} <span className="text-muted-foreground">v{r.formVersion}</span>
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell>
                   <Badge variant={STATUS_VARIANT[r.status] ?? "outline"}>{r.status}</Badge>
-                </td>
-                <td className="p-3 whitespace-nowrap text-muted-foreground">{r.areaCode ?? "-"}</td>
-                <td className="p-3 whitespace-nowrap text-muted-foreground">
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">{r.areaCode ?? "-"}</TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">
                   {new Date(r.createdAt).toLocaleString("id-ID")}
-                </td>
-                <td className="max-w-xs truncate p-3 text-muted-foreground">
+                </TableCell>
+                <TableCell className="max-w-xs truncate text-muted-foreground">
                   {Object.entries(r.data)
                     .filter(([k]) => !k.startsWith("_"))
                     .map(([, v]) => formatAnswer(v))
                     .join(" · ")}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                  Tidak ada data.
-                </td>
-              </tr>
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <EmptyState icon={Inbox} title="Tidak ada data" className="border-none" />
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
-      </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          {page > 1 && (
-            <Link
-              href={`?${new URLSearchParams({ ...sp, page: String(page - 1) } as Record<string, string>).toString()}`}
-            >
-              <Button variant="outline" size="sm">
-                Sebelumnya
-              </Button>
-            </Link>
-          )}
-          <span className="text-sm text-muted-foreground">
-            Halaman {page} / {totalPages}
-          </span>
-          {page < totalPages && (
-            <Link
-              href={`?${new URLSearchParams({ ...sp, page: String(page + 1) } as Record<string, string>).toString()}`}
-            >
-              <Button variant="outline" size="sm">
-                Berikutnya
-              </Button>
-            </Link>
-          )}
+          </TableBody>
+        </Table>
         </div>
-      )}
-    </div>
+      </Card>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => `?${new URLSearchParams({ ...sp, page: String(p) } as Record<string, string>).toString()}`}
+      />
+    </PageContainer>
   );
 }

@@ -50,7 +50,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Pencil, UserX, Loader2 } from "lucide-react";
+import { Pencil, UserX, Loader2, Users } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { buttonVariants } from "@/components/ui/button";
 
 interface User {
     id: string;
@@ -169,16 +171,12 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
     };
 
     if (data.length === 0) {
-        return (
-            <div className="rounded-lg border border-slate-200 bg-white p-12 text-center">
-                <p className="text-slate-500">Belum ada pengguna terdaftar.</p>
-            </div>
-        );
+        return <EmptyState icon={Users} title="Belum ada pengguna terdaftar" />;
     }
 
     return (
         <>
-            <div className="rounded-lg border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div className="rounded-lg border border-border bg-card overflow-hidden shadow-sm">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -203,11 +201,11 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                 <TableCell>{user.nip || "-"}</TableCell>
                                 <TableCell>
                                     {user.isActive ? (
-                                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 dark:bg-green-500/15 dark:text-green-400 dark:border-green-500/30">
                                             Aktif
                                         </Badge>
                                     ) : (
-                                        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+                                        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30">
                                             Nonaktif
                                         </Badge>
                                     )}
@@ -218,6 +216,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => handleEdit(user)}
+                                            aria-label="Edit pengguna"
                                         >
                                             <Pencil className="h-4 w-4" />
                                         </Button>
@@ -228,6 +227,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                                 e.stopPropagation();
                                                 setUserToDelete(user);
                                             }}
+                                            aria-label="Nonaktifkan pengguna"
                                         >
                                             <UserX className="h-4 w-4 text-amber-600" />
                                         </Button>
@@ -391,7 +391,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                         <AlertDialogAction
                             onClick={handleDeleteConfirm}
                             disabled={isDeleting}
-                            className="bg-red-600 hover:bg-red-700"
+                            className={buttonVariants({ variant: "destructive" })}
                         >
                             {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Nonaktifkan

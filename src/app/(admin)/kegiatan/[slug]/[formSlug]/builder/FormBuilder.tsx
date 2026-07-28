@@ -3,11 +3,21 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -15,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   FIELD_TYPES,
   FIELD_TYPE_LABELS,
@@ -64,7 +75,7 @@ function ConditionEditor({
   return (
     <div className="flex flex-col gap-1.5 border-t pt-3">
       <Label>Tampilkan hanya jika (opsional)</Label>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Select
           value={field.visibleWhen?.field ?? NO_CONDITION}
           onValueChange={(v) => {
@@ -114,6 +125,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
   );
   const [publishing, setPublishing] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
   function update(index: number, patch: Partial<FieldConfig>) {
     setFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
@@ -131,6 +143,12 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
 
   function move(index: number, dir: -1 | 1) {
     reorder(index, index + dir);
+  }
+
+  function confirmDelete() {
+    if (deleteIndex === null) return;
+    setFields((prev) => prev.filter((_, idx) => idx !== deleteIndex));
+    setDeleteIndex(null);
   }
 
   const { schema, uiSchema } = useMemo(() => {
@@ -164,9 +182,8 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
     toast.success(`FormVersion v${res.version.version} dipublish`);
   }
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="flex flex-col gap-3">
+  const fieldsPanel = (
+    <div className="flex flex-col gap-3">
         {fields.map((field, i) => (
           <Card
             key={field.uid}
@@ -178,7 +195,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
             }}
             className={dragIndex === i ? "opacity-50" : undefined}
           >
-            <CardContent className="flex flex-col gap-3 pt-6">
+            <CardContent className="flex flex-col gap-3">
               <button
                 type="button"
                 draggable
@@ -189,7 +206,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
               >
                 <GripVertical className="size-4" />
               </button>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>Tipe</Label>
                   <Select value={field.type} onValueChange={(v) => update(i, { type: v as FieldType })}>
@@ -288,7 +305,14 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                   </Label>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button type="button" size="icon" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0}>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => move(i, -1)}
+                    disabled={i === 0}
+                    aria-label="Pindah ke atas"
+                  >
                     <ArrowUp className="size-4" />
                   </Button>
                   <Button
@@ -297,6 +321,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                     variant="ghost"
                     onClick={() => move(i, 1)}
                     disabled={i === fields.length - 1}
+                    aria-label="Pindah ke bawah"
                   >
                     <ArrowDown className="size-4" />
                   </Button>
@@ -304,8 +329,9 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                     type="button"
                     size="icon"
                     variant="ghost"
-                    onClick={() => setFields((prev) => prev.filter((_, idx) => idx !== i))}
+                    onClick={() => setDeleteIndex(i)}
                     disabled={fields.length === 1}
+                    aria-label="Hapus field"
                   >
                     <Trash2 className="size-4 text-destructive" />
                   </Button>
@@ -324,18 +350,55 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
           {publishing && <Loader2 className="size-4 animate-spin" />}
           Publish Versi Baru
         </Button>
+    </div>
+  );
+
+  const previewPanel = (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Preview</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FormRenderer schema={schema} uiSchema={uiSchema} onSubmit={() => toast.info("Ini preview — tidak tersimpan")} />
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <>
+      <div className="lg:hidden">
+        <Tabs defaultValue="fields">
+          <TabsList className="w-full">
+            <TabsTrigger value="fields" className="flex-1">Fields</TabsTrigger>
+            <TabsTrigger value="preview" className="flex-1">Preview</TabsTrigger>
+          </TabsList>
+          <TabsContent value="fields">{fieldsPanel}</TabsContent>
+          <TabsContent value="preview">{previewPanel}</TabsContent>
+        </Tabs>
+      </div>
+      <div className="hidden gap-6 lg:grid lg:grid-cols-2">
+        {fieldsPanel}
+        {previewPanel}
       </div>
 
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Preview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <FormRenderer schema={schema} uiSchema={uiSchema} onSubmit={() => toast.info("Ini preview — tidak tersimpan")} />
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+      <AlertDialog open={deleteIndex !== null} onOpenChange={(open) => !open && setDeleteIndex(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus field ini?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteIndex !== null && fields[deleteIndex]?.label
+                ? `Field "${fields[deleteIndex].label}" akan dihapus dari form. Perubahan baru berlaku setelah kamu publish versi baru.`
+                : "Field akan dihapus dari form. Perubahan baru berlaku setelah kamu publish versi baru."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className={buttonVariants({ variant: "destructive" })}>
+              Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

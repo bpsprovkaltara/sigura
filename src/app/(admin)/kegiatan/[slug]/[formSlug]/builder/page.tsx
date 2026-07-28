@@ -8,6 +8,7 @@ import type { RJSFSchema, UiSchema } from "@rjsf/utils";
 import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
 import { FormBuilder } from "./FormBuilder";
+import { PageContainer } from "@/components/layout/PageContainer";
 
 export default async function FormBuilderPage({
   params,
@@ -32,7 +33,10 @@ export default async function FormBuilderPage({
   const publicUrl = latest && modes.selfSubmission ? `/isi/${form.project.slug}/${form.slug}` : null;
 
   return (
-    <div className="container mx-auto flex max-w-5xl flex-col gap-6 p-4">
+    <PageContainer
+      width="data"
+      breadcrumbOverrides={{ [slug]: form.project.name, [formSlug]: form.name }}
+    >
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{form.name}</h1>
@@ -58,6 +62,6 @@ export default async function FormBuilderPage({
         )}
       </div>
       <FormBuilder formId={form.id} initialFields={initialFields} />
-    </div>
+    </PageContainer>
   );
 }

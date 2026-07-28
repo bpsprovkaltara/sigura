@@ -99,7 +99,7 @@ export function PublicFormPage({
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-50">
+    <div className="h-full overflow-y-auto bg-background">
       <div className="mx-auto flex max-w-lg flex-col gap-4 p-4 pb-24">
         <div>
           <p className="text-sm text-muted-foreground">{projectName}</p>

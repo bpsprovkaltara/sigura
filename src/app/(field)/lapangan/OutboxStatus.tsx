@@ -4,14 +4,25 @@ import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import { Download, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { outboxDb } from "@/lib/outbox-db";
 import { syncPendingSubmissions } from "@/lib/outbox-sync";
 
 export function OutboxStatus({ userId }: { userId: string }) {
   const [syncing, setSyncing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const rows = useLiveQuery(() => outboxDb.pendingSubmissions.toArray(), []);
   const pending = rows?.filter((r) => r.syncStatus === "pending").length ?? 0;
   const errors = rows?.filter((r) => r.syncStatus === "error").length ?? 0;
@@ -39,14 +50,14 @@ export function OutboxStatus({ userId }: { userId: string }) {
   }
 
   async function deleteBlocked() {
-    if (!window.confirm("Hapus permanen semua data tertahan? Ekspor JSON terlebih dahulu.")) return;
+    setConfirmDelete(false);
     await outboxDb.pendingSubmissions.where("syncStatus").equals("blocked").delete();
     toast.success("Data tertahan dihapus dari perangkat");
   }
 
   return (
     <Card>
-      <CardContent className="flex flex-col gap-3 pt-6">
+      <CardContent className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
           <div className="flex gap-4 text-sm">
           <span>
@@ -71,13 +82,31 @@ export function OutboxStatus({ userId }: { userId: string }) {
               <Button size="sm" variant="outline" onClick={exportBlocked}>
                 <Download className="size-4" /> Ekspor JSON
               </Button>
-              <Button size="sm" variant="destructive" onClick={deleteBlocked}>
+              <Button size="sm" variant="destructive" onClick={() => setConfirmDelete(true)}>
                 <Trash2 className="size-4" /> Hapus
               </Button>
             </div>
           </div>
         )}
       </CardContent>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus semua data tertahan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {blockedRows.length} data akan dihapus permanen dari perangkat ini. Pastikan sudah ekspor JSON
+              terlebih dahulu kalau masih butuh datanya.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteBlocked} className={buttonVariants({ variant: "destructive" })}>
+              Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

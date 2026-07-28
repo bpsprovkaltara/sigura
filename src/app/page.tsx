@@ -4,6 +4,6 @@ import { authOptions } from "@/lib/auth";
 import { homeForRole } from "@/lib/role-home";
 
 export default async function Home() {
-    const session = await getServerSession(authOptions);
-    redirect(homeForRole(session?.user?.role));
+  const session = await getServerSession(authOptions);
+  redirect(homeForRole(session?.user?.role));
 }

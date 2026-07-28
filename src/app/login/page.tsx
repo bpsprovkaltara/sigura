@@ -49,7 +49,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#f8f9fa] flex items-center justify-center p-4 relative overflow-hidden font-sans">
+    <div className="min-h-screen w-full bg-background flex items-center justify-center p-4 relative overflow-hidden font-sans">
       {/* Decorative Background Elements - Adjusted for responsiveness */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <Image
@@ -84,15 +84,15 @@ export default function LoginPage() {
 
       {/* Main Card Container */}
       <div className="w-full max-w-md relative z-10">
-        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 p-6 sm:p-8 md:p-10">
+        <div className="bg-card/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-border/50 p-6 sm:p-8 md:p-10">
 
           {/* Header Section */}
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary mb-4 shadow-inner">
               <MapPin className="w-8 h-8 drop-shadow-sm" />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-1 tracking-tight">SIGURA</h1>
-            <p className="text-gray-600 text-sm sm:text-base font-semibold mb-2">Platform Pengumpulan Data Spasial</p>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-1 tracking-tight">SIGURA</h1>
+            <p className="text-muted-foreground text-sm sm:text-base font-semibold mb-2">Platform Pengumpulan Data Spasial</p>
             <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
               Kalimantan Utara
             </div>
@@ -101,13 +101,13 @@ export default function LoginPage() {
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="pl-1 text-sm font-semibold text-gray-700">Email</Label>
+              <Label htmlFor="email" className="pl-1 text-sm font-semibold text-foreground">Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="rounded-xl h-12 px-4 border-gray-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                className="rounded-xl h-12 px-4 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
                 placeholder="nama@email.com"
                 required
                 disabled={isLoading}
@@ -115,14 +115,14 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="pl-1 text-sm font-semibold text-gray-700">Password</Label>
+              <Label htmlFor="password" className="pl-1 text-sm font-semibold text-foreground">Password</Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={passwordVisible ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="rounded-xl h-12 px-4 pr-12 border-gray-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                  className="rounded-xl h-12 px-4 pr-12 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
                   placeholder="••••••••"
                   required
                   disabled={isLoading}
@@ -133,16 +133,17 @@ export default function LoginPage() {
                   size="icon"
                   onClick={() => setPasswordVisible(!passwordVisible)}
                   disabled={isLoading}
-                  className="absolute top-1 right-1 h-10 w-10 text-gray-400 hover:text-gray-600 hover:bg-transparent disabled:opacity-50"
+                  className="absolute top-1 right-1 h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-transparent disabled:opacity-50"
                 >
+                  <span className="sr-only">{passwordVisible ? "Sembunyikan password" : "Tampilkan password"}</span>
                   {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </Button>
               </div>
             </div>
 
             {error && (
-              <div className="rounded-xl bg-red-50 p-4 text-sm text-red-600 flex items-start gap-3 border border-red-100 animate-in fade-in slide-in-from-top-2">
-                <div className="h-2 w-2 mt-1.5 rounded-full bg-red-500 shrink-0" />
+              <div className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive flex items-start gap-3 border border-destructive/20 animate-in fade-in slide-in-from-top-2">
+                <div className="h-2 w-2 mt-1.5 rounded-full bg-destructive shrink-0" />
                 <p>{error}</p>
               </div>
             )}
@@ -166,7 +167,7 @@ export default function LoginPage() {
 
         {/* Footer */}
         <div className="mt-8 text-center">
-          <p className="text-xs text-gray-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             &copy; 2026 Badan Pusat Statistik<br className="sm:hidden" /> Provinsi Kalimantan Utara
           </p>
         </div>

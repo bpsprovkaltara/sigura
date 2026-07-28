@@ -1,7 +1,15 @@
+import { ProjectStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-export function listProjects() {
+export function listProjects(filters?: { search?: string; status?: string }) {
+  const where: Prisma.ProjectWhereInput = {};
+  if (filters?.search) where.name = { contains: filters.search, mode: "insensitive" };
+  if (filters?.status && filters.status in ProjectStatus) {
+    where.status = filters.status as ProjectStatus;
+  }
+
   return prisma.project.findMany({
+    where,
     orderBy: { createdAt: "desc" },
     include: {
       _count: { select: { forms: true, submissions: true } },

@@ -9,7 +9,7 @@
 
 export default function OfflinePage() {
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
             <div className="text-center max-w-md">
                 <div className="mb-6">
                     <div className="w-24 h-24 mx-auto bg-orange-100 rounded-full flex items-center justify-center">
@@ -29,11 +29,11 @@ export default function OfflinePage() {
                     </div>
                 </div>
 
-                <h1 className="text-2xl font-bold text-slate-800 mb-2">
+                <h1 className="text-2xl font-bold text-foreground mb-2">
                     Tidak Ada Koneksi
                 </h1>
 
-                <p className="text-slate-500 mb-6">
+                <p className="text-muted-foreground mb-6">
                     Anda sedang offline. Periksa koneksi internet Anda dan coba lagi.
                 </p>
 
