@@ -3,7 +3,7 @@ set -e
 
 echo "🚀 Starting SIGURA initialization..."
 
-# Wait for database and apply the release's additive migration idempotently.
+# Wait for database and apply the release's additive migrations idempotently.
 echo "⏳ Waiting for database and applying additive migration..."
 max_attempts=30
 attempt=0
@@ -14,12 +14,15 @@ MIGRATION_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}"
 while [ $attempt -lt $max_attempts ]; do
   if DATABASE_URL="$MIGRATION_URL" bunx prisma db execute \
     --schema=prisma/schema.prisma \
-    --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql 2>/dev/null; then
+    --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql &&
+    DATABASE_URL="$MIGRATION_URL" bunx prisma db execute \
+      --schema=prisma/schema.prisma \
+      --file=prisma/migrations/20260725000000_wilkerstat_master_registry/migration.sql; then
     echo "✅ Database is ready and migration is applied"
     break
   fi
   attempt=$((attempt + 1))
-  echo "Database is unavailable - attempt $attempt/$max_attempts"
+  echo "Database or migration is not ready - attempt $attempt/$max_attempts"
   sleep 2
 done
 

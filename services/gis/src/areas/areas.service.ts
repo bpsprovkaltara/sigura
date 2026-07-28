@@ -38,6 +38,38 @@ export class AreasService {
         });
     }
 
+    /** Filter+paginate tanpa geom — untuk datatable master (/wilkerstat/master). Fetch bertahap,
+     *  bukan load-all: caller kirim page/pageSize sesuai scroll/klik halaman. */
+    async listPaginated(params: {
+        version: string;
+        level?: string;
+        parent?: string;
+        q?: string;
+        page: number;
+        pageSize: number;
+    }) {
+        const version = await this.resolveVersion(params.version);
+        const pageSize = Math.min(Math.max(params.pageSize, 1), 200);
+        const page = Math.max(params.page, 1);
+        const where: Prisma.AreaWhereInput = {
+            versionId: version.id,
+            ...(params.level ? { level: this.assertLevel(params.level) } : {}),
+            ...(params.parent ? { parentCode: params.parent } : {}),
+            ...(params.q ? { name: { contains: params.q, mode: "insensitive" } } : {}),
+        };
+        const [rows, total] = await this.prisma.$transaction([
+            this.prisma.area.findMany({
+                where,
+                select: { code: true, name: true, level: true, parentCode: true, attrs: true },
+                orderBy: { code: "asc" },
+                skip: (page - 1) * pageSize,
+                take: pageSize,
+            }),
+            this.prisma.area.count({ where }),
+        ]);
+        return { rows, total };
+    }
+
     /** FeatureCollection dari geom_simplified, dibangun di SQL. */
     async geojson(versionCode: string, level: string, parent?: string) {
         const version = await this.resolveVersion(versionCode);

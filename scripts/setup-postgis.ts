@@ -25,6 +25,12 @@ const STATEMENTS = [
     `CREATE INDEX IF NOT EXISTS submission_data_gin_idx ON "Submission" USING GIN (data);`,
     `ALTER TABLE "Attachment" ADD COLUMN IF NOT EXISTS geom geometry(Point,4326);`,
     `CREATE INDEX IF NOT EXISTS attachment_geom_gist_idx ON "Attachment" USING GIST (geom);`,
+    // Registry Wilkerstat: polygon mentah per batch + staging release.
+    `ALTER TABLE "WilkerstatPolygonFeature" ADD COLUMN IF NOT EXISTS geom geometry(MultiPolygon,4326);`,
+    `CREATE INDEX IF NOT EXISTS wilkerstat_polygon_feature_geom_gist_idx ON "WilkerstatPolygonFeature" USING GIST (geom);`,
+    `ALTER TABLE "WilkerstatAreaStage" ADD COLUMN IF NOT EXISTS geom geometry(MultiPolygon,4326);`,
+    `ALTER TABLE "WilkerstatAreaStage" ADD COLUMN IF NOT EXISTS geom_simplified geometry(MultiPolygon,4326);`,
+    `CREATE INDEX IF NOT EXISTS wilkerstat_area_stage_geom_gist_idx ON "WilkerstatAreaStage" USING GIST (geom);`,
 ];
 
 async function main() {

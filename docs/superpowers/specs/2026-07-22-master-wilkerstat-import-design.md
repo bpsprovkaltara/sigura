@@ -1,7 +1,7 @@
 # Spec: Import Master Wilkerstat Kaltara 2025.1
 
 Tanggal: 2026-07-22
-Status: disetujui untuk perencanaan implementasi
+Status: superseded oleh `2026-07-25-master-wilkerstat-registry.md`
 
 ## Tujuan
 

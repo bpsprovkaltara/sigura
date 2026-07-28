@@ -17,6 +17,26 @@ export class AreasController {
         return this.areas.list(version, level, parent);
     }
 
+    /** Filter+paginate untuk datatable master — /wilkerstat/master. */
+    @Get("list")
+    paginated(
+        @Query("version") version: string,
+        @Query("level") level?: string,
+        @Query("parent") parent?: string,
+        @Query("q") q?: string,
+        @Query("page") page?: string,
+        @Query("pageSize") pageSize?: string
+    ) {
+        return this.areas.listPaginated({
+            version,
+            level,
+            parent,
+            q,
+            page: Number(page) || 1,
+            pageSize: Number(pageSize) || 50,
+        });
+    }
+
     @Get("geojson")
     async geojson(
         @Query("version") version: string,

@@ -44,19 +44,40 @@ enum Role {
 // SIGURA V2 — Master Wilayah Versioned (Wilkerstat) + Tematik
 // ============================================================
 
+// Blok Sensus TIDAK jadi AreaLevel: idbs BS2010 dan BS2020 tabrakan 57%
+// (1588 dari 2780 pada 2025.2), dan BS bukan bagian hierarki operasional.
+// BS hidup di registry master + polygon feature, di-key per batch.
 enum AreaLevel {
   PROVINSI
   KABUPATEN
   KECAMATAN
   DESA
   SLS
-  SUB_SLS // enum saja — belum ada code path import/UI (spekulatif)
+  SUB_SLS
 }
 
 enum VersionStatus {
   DRAFT
   ACTIVE
   ARCHIVED
+  CANCELLED
+}
+
+/// Jenis file master yang masuk registry. POLYGON dipakai untuk paket
+/// geometri per kabupaten (satu batch = satu paket berisi 2-3 layer).
+enum WilkerstatDataset {
+  MFD
+  MSUBSLS
+  MBS_BS2020
+  MBS_BS2010
+  HIRARKI_SLS
+  POLYGON
+}
+
+enum WilkerstatPolygonLayer {
+  SUB_SLS
+  BS_2020
+  BS_2010
 }
 
 enum CorrespondenceType {
@@ -69,15 +90,20 @@ enum CorrespondenceType {
 }
 
 model WilkerstatVersion {
-  id         String            @id @default(cuid())
-  code       String            @unique // "2024.1", "2026.2"
-  year       Int
-  semester   Int // 1 | 2
-  status     VersionStatus     @default(DRAFT)
-  sourceFile String?
-  importedAt DateTime?
-  areas      Area[]
-  datasets   ThematicDataset[]
+  id          String                  @id @default(cuid())
+  code        String                  @unique // "2024.1", "2026.2" — selalu YYYY.S
+  year        Int
+  semester    Int // 1 | 2
+  status      VersionStatus           @default(DRAFT)
+  /// Snapshot pra-registry (2024.1) — dirilis sebelum registry master ada,
+  /// jadi tidak punya batch dan dilewati saat verifikasi manifest.
+  legacy      Boolean                 @default(false)
+  sourceFile  String?
+  importedAt  DateTime?
+  areas       Area[]
+  stagedAreas WilkerstatAreaStage[]
+  batches     WilkerstatImportBatch[]
+  datasets    ThematicDataset[]
 
   @@index([status])
 }
@@ -100,9 +126,104 @@ model Area {
   geom           Unsupported("geometry(MultiPolygon,4326)")? // full precision
   geomSimplified Unsupported("geometry(MultiPolygon,4326)")? @map("geom_simplified") // untuk serving peta
 
-  @@unique([versionId, code])
+  @@unique([versionId, level, code])
   @@index([versionId, level])
   @@index([versionId, parentCode])
+}
+
+model WilkerstatAreaStage {
+  id         String            @id @default(cuid())
+  importId   String
+  versionId  String
+  version    WilkerstatVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  kabCode    String
+  level      AreaLevel
+  code       String
+  parentCode String?
+  name       String
+  attrs      Json?
+
+  geom           Unsupported("geometry(MultiPolygon,4326)")?
+  geomSimplified Unsupported("geometry(MultiPolygon,4326)")? @map("geom_simplified")
+
+  @@unique([importId, level, code])
+  @@index([importId, level])
+  @@index([versionId, kabCode])
+}
+
+/// Satu unggahan file master/polygon. Batch immutable: reimport membuat batch
+/// baru dan menandai yang lama `supersededAt`. Batch "current" untuk sebuah
+/// slot = supersededAt IS NULL, dijamin partial unique index
+/// "wilkerstat_batch_current_slot" (lihat migration.sql — Prisma tidak bisa
+/// mengekspresikan partial index).
+model WilkerstatImportBatch {
+  id        String            @id @default(cuid())
+  versionId String
+  version   WilkerstatVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  dataset   WilkerstatDataset
+  /// "65" untuk master provinsi, "6501".."6571" untuk paket polygon per kabupaten.
+  scopeCode String
+  rowCount  Int
+  /// sha256 atas kode terurut. Dasar cross-check antar slot — readiness
+  /// dihitung dari sini, tidak pernah disimpan sebagai status.
+  codeSetHash String
+  /// Hitungan per layer, warning gap/overlap, dan catatan audit lain.
+  stats        Json
+  importedById String
+  importedAt   DateTime  @default(now())
+  supersededAt DateTime?
+
+  files    WilkerstatSourceFile[]
+  rows     WilkerstatMasterRow[]
+  features WilkerstatPolygonFeature[]
+
+  @@index([versionId, dataset, scopeCode, supersededAt])
+}
+
+/// File asli sebagaimana diunggah. `bytes` di-NULL-kan saat batch disupersede;
+/// metadata + sha256 tetap tinggal untuk audit.
+model WilkerstatSourceFile {
+  id           String                @id @default(cuid())
+  batchId      String
+  batch        WilkerstatImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  originalName String
+  mimeType     String
+  byteSize     Int
+  sha256       String
+  bytes        Bytes?
+
+  @@index([batchId])
+}
+
+/// Baris master apa adanya. Kolom hierarki di-hoist keluar dari `data` hanya
+/// untuk filter/index; `data` tetap menyimpan seluruh kolom sumber.
+model WilkerstatMasterRow {
+  id      String                @id @default(cuid())
+  batchId String
+  batch   WilkerstatImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  code    String // idsubsls / iddesa / idbs
+  kdkab   String
+  kdkec   String
+  kddesa  String
+  name    String
+  data    Json
+
+  @@unique([batchId, code])
+  @@index([batchId, kdkab, kdkec, kddesa])
+}
+
+model WilkerstatPolygonFeature {
+  id      String                 @id @default(cuid())
+  batchId String
+  batch   WilkerstatImportBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  layer   WilkerstatPolygonLayer
+  code    String
+  props   Json?
+
+  geom Unsupported("geometry(MultiPolygon,4326)")?
+
+  @@unique([batchId, layer, code])
+  @@index([batchId, layer])
 }
 
 model AreaCorrespondence {

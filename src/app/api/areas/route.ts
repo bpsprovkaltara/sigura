@@ -20,6 +20,8 @@ export async function GET() {
     return NextResponse.json({ versionCode: null, areas: [] });
   }
 
+  // Tidak ada filter level: Area hanya berisi hierarki operasional
+  // PROVINSI→SUB_SLS. Blok Sensus tinggal di registry master, bukan di sini.
   const areas = await prisma.area.findMany({
     where: { version: { code: activeVersion.code } },
     select: { code: true, name: true, level: true, parentCode: true },
