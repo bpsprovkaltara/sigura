@@ -45,3 +45,15 @@ next-env.d.ts
 # uploaded photos
 /public/uploads/photos/*
 !/public/uploads/photos/.gitkeep
+
+# Workbook master wilayah dan peta digital. Data operasional berukuran 23 MB
+# yang diimpor lewat workflow GIS, bukan source. Menyimpannya di Git membuat
+# riwayat membengkak permanen dan menggandakan data wilayah di luar registry.
+/docs/2025_1/
+/docs/6500/
+/docs/6503/
+/docs/Peta Digital/
+
+# Artefak turunan
+/graphify-out/
+/.impeccable/
