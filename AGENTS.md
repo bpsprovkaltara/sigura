@@ -1,236 +1,296 @@
-# Panduan Agent SIGURA
+# Panduan Agent — SIGURA
 
-Panduan ini berlaku untuk seluruh repository SIGURA. Tujuannya adalah menjaga platform pengumpulan data spasial V2 tetap konsisten, aman, dan dapat dioperasikan. Selalu inspeksi working copy yang sedang aktif, termasuk file untracked yang relevan; jangan menganggap `HEAD` sebagai kondisi terbaru dan jangan menimpa perubahan milik orang lain.
+Platform pengumpulan data spasial V2 — **bukan** aplikasi CRUD usaha. Berlaku
+untuk seluruh repositori, agent mana pun.
 
-## Sumber kebenaran
+Selalu mulai dari working copy aktif, termasuk file untracked yang relevan.
+Repo ini bisa sangat dirty dengan banyak perubahan paralel: jangan menganggap
+`HEAD` sebagai kondisi terbaru, dan jangan mengembalikan, menghapus, atau
+"merapikan" perubahan di luar scope task.
 
-Gunakan urutan berikut saat fakta berbeda:
+## Arsitektur
 
-1. Kontrak runtime pada `package.json`, `services/gis/package.json`, `bun.lock`, dan konfigurasi TypeScript.
-2. Model serta kontrak data pada `prisma/schema.prisma` dan migrasi di `prisma/migrations/`.
-3. Implementasi aktif pada `src/`, `services/gis/src/`, `scripts/`, dan test yang berdampingan dengan kode.
-4. Kontrak operasional pada `docker-compose.yml`, `Dockerfile`, entrypoint, serta `.github/workflows/`.
-5. Dokumen arsitektur dan runbook pada `plans/` dan `docs/`; perbarui dokumen bila sudah tertinggal dari runtime.
+Bun adalah runtime **dan** package manager (`bun.lock`; tidak ada field
+`packageManager`). Next.js 16.3.3 + React 19.2.8 di `src/` menangani UI, session, form,
+submission, review, ekspor, dan PWA. NestJS 10 di `services/gis/` menangani API
+Wilkerstat, Area, polygon, dan data tematik. Persistence bersama PostgreSQL +
+PostGIS + Prisma 5. Form engine JSON Schema lewat rjsf; komponen shadcn/Radix.
+Peta MapLibre; operasi geometri persisten dikerjakan PostGIS. Offline enumerator
+memakai Dexie (outbox V2 + snapshot form/wilayah).
 
-Working copy aktif mengalahkan asumsi dari riwayat Git. Jangan menghapus atau mengembalikan file modified, deleted, maupun untracked tanpa memahami tujuan perubahan tersebut.
-
-## Sistem dan arsitektur
-
-SIGURA adalah platform pengumpulan data spasial generik, bukan aplikasi CRUD usaha.
-
-- Runtime dan package manager utama: Bun.
-- Aplikasi utama: Next.js 16 + React 19 di `src/`.
-- Service GIS: NestJS 10 di `services/gis/`.
-- Persistence: PostgreSQL + PostGIS + Prisma 5.
-- Form engine: JSON Schema melalui rjsf; UI dibangun dengan komponen shadcn/Radix.
-- Peta: MapLibre. Data wilayah dan geometri memakai PostGIS.
-- Offline enumerator: Dexie outbox V2 dan snapshot form/wilayah.
-- Next dan GIS berbagi database, tetapi mempunyai boundary proses dan autentikasi sendiri.
-
-Arsitektur logis:
+Next dan GIS berbagi database tapi punya boundary proses dan autentikasi
+masing-masing.
 
 ```text
 Browser
-  ├─ Next.js 16: UI, session, form, submission, review, export
+  ├─ Next.js 16.3.3: UI, session, form, submission, review, export
   │    └─ /api/gis/[...path] ── proxy server-side ──┐
   └─ tidak pernah memegang GIS_API_KEY              │
                                                     ▼
-                                         NestJS GIS service
-                                          ├─ Wilkerstat
-                                          ├─ Area
-                                          └─ data tematik
+                                          NestJS GIS service
+                                    JWT admin | API key eksternal
                                                     │
                                                     ▼
                                       PostgreSQL + PostGIS + Prisma
 ```
 
-Browser mengakses GIS melalui `src/app/api/gis/[...path]/route.ts`. Proxy Next meneruskan token session sebagai Bearer JWT/JWE dan, bila dikonfigurasi, menambahkan `GIS_API_KEY` hanya di server. Jangan menghubungkan browser langsung ke service GIS atau membocorkan API key ke bundle klien.
+`src/app/api/gis/[...path]/route.ts` adalah satu-satunya jalan browser ke GIS.
+Proxy mengambil session token httpOnly, meneruskannya sebagai Bearer JWT/JWE,
+dan menambahkan `GIS_API_KEY` **hanya di server** bila dikonfigurasi. Jangan
+menghubungkan browser langsung ke service GIS dan jangan membocorkan API key ke
+bundle klien.
 
-## Model domain dan alur data
+## Sumber kebenaran
 
-Alur inti yang tidak boleh diputus:
+Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
+`services/gis/package.json`, `bun.lock`, konfigurasi TypeScript; (2) kontrak data
+`prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
+`src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
+`docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
+(5) `docs/README.md` sebagai indeks dokumentasi.
+
+**Working copy aktif mengalahkan asumsi dari riwayat Git.** Dokumen desain
+menjelaskan niat; package script, schema, migrasi, test, dan kode aktif
+menentukan perilaku nyata.
+
+## Perintah
+
+```bash
+bun install --frozen-lockfile
+bun run dev          # web
+bun run dev:gis      # service GIS
+bun run dev:all
+bunx prisma generate
+bun run setup:postgis
+```
+
+`bun run db:push` hanya untuk database development yang sengaja dipilih.
+Produksi memakai migrasi aditif terkontrol — jangan menjalankan schema sync
+destruktif di entrypoint.
+
+Audit retirement V1 aman dibaca: `bun scripts/retire-v1.ts` (tanpa flag =
+read-only). Mode `--apply` **destruktif** dan hanya untuk operator berwenang
+dalam maintenance window setelah backup tervalidasi dan restore test berhasil.
+Jangan dijalankan dari agent maupun CI.
+
+## Invariant dan alur
+
+Rantai inti yang tidak boleh diputus:
 
 ```text
 Project → Form → FormVersion (immutable) → Submission
 ```
 
-Alur lengkap:
+1. Admin membuat `Project`, anggota, `Form`, geoConfig, mode, dan assignment.
+2. Publish menghasilkan `FormVersion` immutable berisi schema/uiSchema/builderConfig.
+3. Enumerator memakai assignment dan snapshot `FormVersion` yang dipin;
+   submission publik berjalan online lewat endpoint publik.
+4. Server memvalidasi envelope dan jawaban terhadap **versi yang dipin, bukan
+   versi terbaru**, berikut hak akses, mode, lokasi, dan wilayah.
+5. Server menetapkan metadata sendiri, mendeteksi Area, membentuk geometri, lalu
+   menyimpan `Submission` (dengan `formVersionId`, data, geometri, status, mode,
+   versi Wilkerstat). `Attachment` dan `StatusLog` tetap terpisah.
+6. Review mengubah status lewat alur auditable; dashboard, ekspor, dan peta
+   selalu membaca submission bersama schema versi asalnya.
 
-1. Admin membuat `Project` dan `Form`, lalu mengatur mode, geoConfig, serta assignment.
-2. Publish membuat `FormVersion` baru. Versi yang sudah dipublikasikan immutable; perubahan berikutnya harus menghasilkan versi baru.
-3. Enumerator memakai assignment dan snapshot `FormVersion` yang dipin. Pengguna publik mengirim secara online melalui endpoint publik.
-4. Server memvalidasi envelope, jawaban terhadap schema versi yang dipin, hak akses, mode, lokasi, dan wilayah.
-5. `Submission` menyimpan `formVersionId`, data, geometri, status, mode, serta versi Wilkerstat yang relevan. Attachment dan `StatusLog` tetap terpisah.
-6. Review mengubah status melalui alur auditable; dashboard, ekspor, dan peta membaca submission bersama schema versi asalnya.
+`ProjectMember` mengatur RBAC per kegiatan. `Assignment` mengikat
+enumerator × form × area. **Jangan** menggantinya dengan role global, slug dari
+klien, atau lookup form "terbaru".
 
-`ProjectMember` mengatur RBAC per kegiatan. `Assignment` mengikat enumerator × form × area. Jangan mengganti relasi ini dengan role global atau form “terbaru”.
+- `FormVersion` yang sudah dipublikasikan **tidak boleh diedit atau dihapus**.
+  Perubahan form berarti publish versi baru.
+- `Submission.formVersionId` selalu dipin dan **tidak boleh diretarget**.
+- Wilkerstat selalu versioned lewat `WilkerstatVersion`. Query `Area`, cascade
+  jawaban, geometri, dan metadata submission harus memakai versi yang tepat —
+  jangan mencampur kode atau hierarchy lintas semester.
+- Snapshot `Area` operasional berbeda dari registry/batch impor. Batch historis
+  immutable; reimport membuat batch baru dan menandai batch lama **superseded**,
+  bukan mengubah batch lama diam-diam.
+- **Raw query spasial hanya boleh berada di modul spasial**: `src/modules/spatial/`
+  untuk web, dan repository/service spasial Wilkerstat/Area di GIS. Jangan
+  menaruh SQL PostGIS di page, component, controller, atau modul bisnis lain.
+- Raw SQL parameterized adalah default. Varian `Unsafe` terbatas pada DDL/tooling
+  dengan input terkontrol dan wajib review khusus.
+- Metadata otoritatif **tidak boleh diambil dari `Submission.data`** — server
+  menetapkan sendiri project, user, status, versi, dan geometri.
+- PostGIS, constraint unik, dan index GIST adalah bagian kontrak runtime, bukan
+  optimasi opsional.
+- Route publik, enumerator, admin, dan konsumen GIS eksternal adalah **trust
+  boundary berbeda** — jangan menyamakan kebijakan auth atau rate limit-nya.
 
-## Invariant implementasi
+### Readiness dan larangan V1
 
-- `FormVersion` yang sudah dipublikasikan tidak boleh diedit atau dihapus. Validasi dan rendering submission historis selalu memakai versi yang dipin.
-- Wilkerstat selalu versioned melalui `WilkerstatVersion`. `Area` harus dibaca dari version yang tepat; jangan mencampur kode atau hierarchy lintas semester.
-- Snapshot `Area` operasional berbeda dari registry/batch impor. Reimport menghasilkan batch baru; jangan mengubah batch historis diam-diam.
-- Raw query spasial hanya boleh berada di modul spasial: `src/modules/spatial/` untuk aplikasi web dan komponen repository/service spasial Wilkerstat/Area di GIS. Jangan menaruh SQL PostGIS di page, component, controller, atau modul bisnis lain.
-- Akses raw SQL harus parameterized. Penggunaan `Unsafe` hanya untuk tooling atau DDL yang inputnya dikontrol dan wajib direview khusus.
-- Metadata server tidak boleh dipercaya dari `Submission.data`; server menetapkan sendiri project, user, status, versi, dan geometri.
-- PostGIS dan index GIST adalah bagian kontrak runtime, bukan optimasi opsional.
-- Route publik, enumerator, admin, dan konsumen GIS eksternal memiliki trust boundary berbeda; jangan menyamakan kebijakan auth atau rate limit-nya.
+Sebuah release belum siap dideploy bila tidak ada sedikitnya satu
+`WilkerstatVersion` berstatus `ACTIVE` yang punya baris `Area`. Gate ini hidup
+di workflow deployment dan **harus tetap fail-closed**. Master Wilkerstat
+diimpor lewat workflow GIS yang disetujui — jangan menyisipkannya sebagai
+fallback deployment dan jangan membuat area sintetis.
 
-## Wilkerstat dan deployment readiness
+Jangan menghidupkan kembali V1 dalam bentuk apa pun: model/tabel `Business` atau
+`SLSBoundary`, pipeline sync lama, IndexedDB lama, route/page/component lama,
+fallback spasial V1, atau script migrasi satu kali yang sudah dipensiunkan.
 
-Sebuah release belum siap dideploy bila tidak ada sedikitnya satu `WilkerstatVersion` berstatus `ACTIVE` yang mempunyai baris `Area`. Gate ini hidup pada workflow deployment dan harus tetap fail-closed. Impor master dilakukan melalui workflow GIS yang disetujui, bukan disisipkan sebagai fallback deployment.
+### Offline outbox dan idempotensi
 
-Jangan menghidupkan kembali V1: model atau tabel `Business`/`SLSBoundary`, pipeline sync lama, IndexedDB lama, route/page/component lama, fallback spasial V1, atau script migrasi satu kali yang sudah dipensiunkan. `scripts/retire-v1.ts` tanpa flag adalah audit read-only. Mode `--apply` bersifat destruktif dan hanya boleh dilakukan operator dalam maintenance window setelah backup tervalidasi serta restore test berhasil; jangan jalankan dari agent atau CI.
+`SiguraOutboxDB` adalah outbox V2 secara produk; nomor schema internal Dexie
+boleh terus naik.
 
-## Offline dan idempotensi
+- Setiap row baru wajib punya `ownerUserId`, `formVersionId`, dan UUID
+  `clientSubmissionId`.
+- Sinkronisasi **hanya** memproses row milik user aktif. Row user lain
+  dilewati — bukan dipindah, bukan dihapus.
+- Idempotency key server adalah pasangan `(submittedById, clientSubmissionId)`.
+- Replay identik mengembalikan submission yang sama. ID yang sama dipakai untuk
+  `FormVersion` berbeda menghasilkan **conflict non-retryable**.
+- Network error dan 5xx tetap pending; 4xx diklasifikasikan eksplisit. Data
+  legacy tanpa identitas lengkap **diblokir dan dapat diekspor** — bukan ditebak
+  atau di-upgrade diam-diam.
+- Snapshot form immutable dan cache area harus membuat cold relaunch offline
+  tetap memakai versi yang dipin.
 
-`SiguraOutboxDB` adalah outbox V2 secara produk; nomor schema internal Dexie dapat terus naik. Aturan yang wajib dipertahankan:
+## Keamanan dan kontrak
 
-- Setiap row baru memiliki `ownerUserId`, `formVersionId`, dan UUID `clientSubmissionId`.
-- Sinkronisasi hanya memproses row milik user aktif. Row user lain dilewati, bukan dipindah atau dihapus.
-- Replay memakai pasangan `(submittedById, clientSubmissionId)` sebagai idempotency key.
-- Replay identik mengembalikan submission yang sama; reuse ID untuk `FormVersion` lain menghasilkan conflict non-retryable.
-- Network error dan 5xx tetap pending; 4xx diklasifikasikan secara eksplisit. Data legacy yang tidak lengkap diblokir dan dapat diekspor, bukan ditebak atau di-upgrade diam-diam.
-- Snapshot form immutable serta cache area harus membuat cold relaunch offline tetap memakai versi yang dipin.
+- Validasi semua input di system boundary dengan Zod, class-validator, JSON
+  Schema/AJV, atau parser terikat ukuran sesuai konteks.
+- Endpoint internal/mutasi GIS memakai `JwtGuard`: token NextAuth diverifikasi
+  dan operasi admin harus benar-benar ber-role `ADMIN`.
+- Endpoint konsumen eksternal memakai `ApiKeyGuard`: baca `X-API-Key`, hash
+  SHA-256, cocokkan `ApiClient.keyHash`, tolak key tidak dikenal atau nonaktif.
+- **JWT dan API key bukan fallback satu sama lain.** Secret kosong harus
+  menyebabkan penolakan aman — jangan pernah membuat fallback "allow".
+- Jangan hardcode atau mencatat token, cookie, password, API key, atau data
+  sensitif. Secret hanya dari environment, tanpa default produksi.
+- Authentication saja tidak cukup: terapkan authorization per
+  project/form/assignment.
+- Endpoint publik wajib rate-limited dengan error aman; detail diagnostik hanya
+  di log server.
+- Batasi body, upload, nama file/archive entry, koordinat, jumlah titik
+  geometri, dan tipe konten sebelum parsing maupun persistence.
 
-## Boundary keamanan
+## Cara kerja
 
-- Validasi semua input pada system boundary dengan Zod, class-validator, JSON Schema/AJV, atau parser terikat ukuran sesuai konteks.
-- Endpoint internal/mutasi GIS memakai `JwtGuard`: token NextAuth diverifikasi dan operasi admin harus benar-benar ber-role `ADMIN`.
-- Endpoint konsumen eksternal memakai `ApiKeyGuard`: baca `X-API-Key`, hash SHA-256, cocokkan `ApiClient.keyHash`, dan tolak key yang tidak dikenal atau nonaktif.
-- Jangan menukar JWT dan API key, jangan membuat fallback “allow” saat secret kosong, dan jangan mencatat token, cookie, password, atau API key.
-- Simpan secret di environment. Jangan hardcode credential atau nilai default produksi.
-- Terapkan authorization per project/form selain authentication. Session valid saja tidak cukup.
-- Endpoint publik harus rate-limited dan memberi error aman; detail diagnostik hanya untuk log server.
-- Validasi upload, nama file/archive, koordinat, jumlah titik geometri, ukuran body, dan tipe konten sebelum persistence.
+- Inspeksi kode, test, package script, dan diff sebelum mengusulkan perubahan.
+  Jangan mengandalkan ingatan umum bila bukti lokal tersedia.
+- **Untuk perilaku version-sensitive** Next.js 16.3.3, React 19.2.8, Bun, NestJS 10,
+  Prisma 5, Dexie, atau library lain: rujuk dokumentasi resmi versi aktif. Catat
+  versi yang diverifikasi dan jangan menerapkan contoh dari major version lain.
+- Untuk fitur atau bug: mulai dari test yang gagal, implementasi minimal, lalu
+  refactor. **Jangan mengubah test hanya untuk menyembunyikan defect.**
+- Jaga fungsi kecil, error eksplisit, data immutable. Jangan memutasi
+  object/array yang diterima dari caller.
+- Kerjakan hanya file dalam ownership task, dan berikan ownership file yang
+  jelas bila mendelegasikan.
+- Jangan membuat dokumen top-level baru bila lokasi dokumentasi proyek sudah ada.
+- Networked tools read-only secara default; memodifikasi resource eksternal
+  butuh persetujuan eksplisit.
 
-## Cara kerja Codex dan RTK
+## Verifikasi
 
-- Inspeksi sebelum mengedit. Gunakan `rg`/`rg --files` untuk pencarian dan `apply_patch` untuk perubahan manual.
-- Semua perintah shell harus diprefix `rtk`, termasuk Git, Bun, Prisma, dan pemeriksaan dokumen.
-- Untuk fitur atau bug, mulai dari test yang gagal, buat implementasi minimal, lalu refactor. Jangan mengubah test hanya untuk menyembunyikan defect.
-- Jaga fungsi kecil, error eksplisit, dan data immutable. Jangan memutasi object/array yang diterima dari caller.
-- Kerjakan hanya file dalam ownership task. Repo dapat sangat dirty; jangan merapikan perubahan yang tidak diminta.
-- Networked tools bersifat read-only secara default. Memodifikasi resource eksternal memerlukan persetujuan eksplisit.
-
-Perintah pengembangan yang tersedia:
+Web, dari root repositori:
 
 ```bash
-rtk bun install --frozen-lockfile
-rtk bun run dev
-rtk bun run dev:gis
-rtk bun run dev:all
-rtk bunx prisma generate
-rtk bun run setup:postgis
+bun test src tests
+bun test src tests --coverage
+bun run lint
+bunx tsc --noEmit
+bun run build
 ```
 
-`bun run db:push` hanya untuk database development yang sengaja dipilih. Produksi memakai migrasi aditif terkontrol; jangan menjalankan schema sync destruktif di entrypoint.
-
-## Verifikasi web
-
-Jalankan dari root repository dan pilih yang proporsional dengan perubahan:
+GIS, sengaja dipisahkan dari web:
 
 ```bash
-rtk bun test src tests
-rtk bun test src tests --coverage
-rtk bun run lint
-rtk bunx tsc --noEmit
-rtk bun run build
+bun run --cwd services/gis typecheck
+bun run --cwd services/gis test
+bun run --cwd services/gis test:integration
+bun run --cwd services/gis test:e2e
+bun run --cwd services/gis test:coverage
 ```
 
-Belum ada script Playwright/E2E web yang dipelihara di `package.json`. Untuk perubahan alur browser kritis, lakukan smoke test eksplisit atau tambahkan harness dalam scope task; jangan mengklaim E2E web lulus bila tidak dijalankan.
-
-## Verifikasi GIS
-
-Perintah GIS sengaja dipisahkan dari web:
-
-```bash
-rtk bun run --cwd services/gis typecheck
-rtk bun run --cwd services/gis test
-rtk bun run --cwd services/gis test:integration
-rtk bun run --cwd services/gis test:e2e
-rtk bun run --cwd services/gis test:coverage
-```
-
-Test GIS menyiapkan database integrasi terpisah dan memerlukan PostgreSQL/PostGIS yang dapat diakses. Jangan mengarahkannya ke database development bersama atau production.
-
-## Matriks test
+Test GIS menyiapkan database integrasi terpisah dan memerlukan
+PostgreSQL/PostGIS. Pastikan URL menunjuk **database disposable** — bukan
+development bersama, bukan production.
 
 | Perubahan | Verifikasi minimum |
 |---|---|
-| Utility/component/server logic web | test terfokus, lalu `bun test src tests`; lint dan typecheck |
-| Form/schema/submission | unit schema + alur publish/version pin + auth/mode + replay idempoten |
-| Offline/Dexie | test policy per-user, row blocked, retry 4xx/5xx/network, dan smoke cold relaunch |
+| Utility/component/server logic web | test terfokus → `bun test src tests`; lint dan typecheck |
+| Form/schema/submission | unit schema + alur publish/version pin + auth/mode/area + replay idempoten |
+| Offline/Dexie | policy per-user, row blocked, retry 4xx/5xx/network, smoke cold relaunch |
 | Prisma/migrasi/PostGIS | review SQL, generate client, test pada DB disposable, cek index/constraint dan rollback operasional |
-| Controller/parser/service GIS | typecheck + test unit terfokus |
-| Registry/release Wilkerstat | `test:integration`, termasuk readiness, transaksi, lock, dan batch superseded |
-| Boundary HTTP GIS | `test:e2e`, termasuk 401/403, JWT admin, API key aktif/nonaktif, limit upload |
-| UI browser kritis | smoke login, publish, pengisian, offline→online, review, ekspor, dan peta yang terdampak |
+| Controller/parser/service GIS | typecheck + unit test terfokus |
+| Registry/release Wilkerstat | `test:integration` termasuk readiness, transaksi, lock, batch superseded |
+| Boundary HTTP GIS | `test:e2e` termasuk 401/403, JWT admin, API key aktif/nonaktif, limit upload |
+| UI browser kritis | smoke login, publish, pengisian, offline→online, review, ekspor, peta terdampak |
 
-Target coverage untuk kode baru atau berubah adalah sekurang-kurangnya 80% pada lines/functions/statements yang relevan. Ukur scope yang benar dan laporkan hasil nyata. `services/gis/bunfig.toml` menetapkan threshold untuk scope GIS yang dihitung, tetapi repository web belum mempunyai gate coverage global; jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
+Belum ada script Playwright/E2E web yang dipelihara di `package.json`. Untuk
+alur browser kritis, lakukan smoke test eksplisit atau tambahkan harness dalam
+scope task — **jangan mengklaim E2E web lulus bila tidak dijalankan**.
+
+Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
+yang relevan. `services/gis/bunfig.toml` memang menetapkan threshold 0.8, tapi
+**dengan pengecualian**: `src/auth/**`, `src/prisma/**`, dan `src/thematic/**`
+ada di `coveragePathIgnorePatterns` sehingga tidak ikut dihitung. Repositori web
+belum punya gate coverage global sama sekali. Jangan mengklaim 80% seluruh repo
+atau gate CI yang tidak ada.
 
 ## Definition of Done
 
-Perubahan selesai hanya bila:
+Requirement terpenuhi tanpa melanggar invariant domain, versioning, offline, atau
+security · test relevan ditambah/diperbarui dan benar-benar lulus ·
+lint/typecheck/build/integration/E2E yang relevan sudah dijalankan atau
+keterbatasannya dilaporkan jelas · coverage kode baru/berubah >=80% diukur jujur ·
+migrasi bersifat aditif, tervalidasi pada database disposable, dan tidak
+menghidupkan V1 · tidak ada secret, data sensitif, SQL injection, bypass auth,
+atau detail error bocor · dokumentasi/runbook terdampak selaras dengan runtime ·
+`git diff --check` bersih dan diff akhir sudah dibaca.
 
-- requirement terpenuhi tanpa melanggar invariant domain, versioning, offline, atau security;
-- test yang relevan ditambah/diperbarui dan benar-benar lulus;
-- lint, typecheck, build, integration, atau E2E yang relevan sudah dijalankan, atau keterbatasannya dilaporkan jelas;
-- target coverage ≥80% untuk kode baru/berubah diukur secara jujur;
-- migrasi bersifat aditif, tervalidasi pada database disposable, dan tidak menghidupkan V1;
-- tidak ada secret, data sensitif, SQL injection, bypass auth, atau error detail bocor;
-- dokumentasi/runbook yang terdampak selaras dengan runtime;
-- `rtk git diff --check` bersih dan diff akhir direview.
+Jangan menjalankan `git reset --hard`, `git clean`, checkout destruktif,
+`rm -rf`, drop database/table, retirement `--apply`, atau menimpa perubahan orang
+lain. Jangan commit, push, merge, publish, release, mengubah credential, atau
+memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
 
-Jangan menjalankan `git reset --hard`, `git clean`, checkout destruktif, penghapusan recursive, drop database/table, retirement `--apply`, atau overwrite perubahan orang lain. Jangan membuat commit, push, merge, release, atau perubahan resource eksternal tanpa permintaan dan persetujuan eksplisit.
+## Workflow lintas-agent
 
-## Graphify
+- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
+- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
+- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
+  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
+  memeriksa runtime aktif.
+- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
 
-Repository mempunyai knowledge graph di `graphify-out/`. Sebelum menjawab pertanyaan arsitektur, baca `graphify-out/GRAPH_REPORT.md`; bila `graphify-out/wiki/index.md` tersedia, navigasikan wiki lebih dahulu. Bandingkan commit pada report dengan `rtk git rev-parse HEAD` dan perlakukan graph sebagai petunjuk bila working copy lebih baru. Setelah mengubah **kode** (bukan hanya dokumentasi), perbarui graph:
+## Rujukan
 
-```bash
-rtk python3 -c "from graphify.watch import _rebuild_code; from pathlib import Path; _rebuild_code(Path('.'))"
-```
+`docs/README.md` adalah indeks dokumentasi mendalam — CI/CD, retirement V1,
+setup HTTPS development, panduan ikon PWA, dan arsip spec desain Wilkerstat.
+Cakupan produk di `PRODUCT.md`, bahasa visual di `DESIGN.md`.
 
 <!-- SKILL-ROUTING:START -->
-## Skill Routing
+## Skills
 
-Katalog lengkap ada di level user dan tidak dipangkas. Blok ini cuma menunjuk
-yang relevan untuk repo ini. Regenerasi: `/skill-routing`.
-Terakhir diperbarui: 2026-07-28
+Skill khusus repo ini ada di `.claude/skills/` dan otomatis terbaca Claude Code
+maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowers,
+`documentation-lookup`, dll.) global — tidak diulang di sini.
 
-### NOW
-| Skill | Untuk apa di repo ini | Frasa pemicu |
+| Skill | Kondisi Pemicu (Trigger) |
+|---|---|
+| `impeccable` | Buka sebelum menyentuh file UI di `src/presentation/components/`, maps, atau `src/app/**/page.tsx` yang mengubah tampilan |
+| `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
+| `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
+| `shadcn` | Buka sebelum menambah atau memodifikasi komponen UI dari registry shadcn (`components.json`) |
+| `tanstack-query` | Buka sebelum membuat/mengubah hook query di `src/presentation/hooks/`, mutasi, invalidasi cache, atau server state |
+| `vercel-react-best-practices` | Buka saat mengoptimalkan performa Server/Client Components, re-render, waterfall data fetching, atau bundle size |
+
+### Skill di subfolder
+
+Baru aktif kalau sesi dibuka **dari folder itu**, bukan dari root repo.
+Sesi di subfolder tetap ikut melihat skill root — Claude Code dan OpenCode
+menelusuri ke atas sampai root repo, jadi daftarnya bertambah, bukan berganti:
+
+| Folder | Skill tambahan | Kondisi Pemicu (Trigger) |
 |---|---|---|
-| `everything-claude-code:postgres-patterns` | PostGIS: query spasial SLS, indeks geometri, impor wilkerstat berversi | "query peta lambat", "index spasial", "impor wilkerstat" |
-| agent `everything-claude-code:database-reviewer` | migrasi PostGIS dan jalur Business/SLS berversi rawan merusak data | "review migrasi", "cek schema", "jalur versi master" |
-| agent `everything-claude-code:security-reviewer` | riwayat nyata: CSV formula injection di export, kredensial default, submission publik | "cek keamanan", "export aman?", "form publik bisa disalahgunakan" |
-| `superpowers:systematic-debugging` | bug outbox offline dan replay sulit direproduksi tanpa isolasi bertahap | "kenapa gagal sinkron", "outbox nyangkut", "data enumerator hilang" |
-| `claude-in-chrome` | `CLAUDE.md` mewajibkan verifikasi web dan verifikasi GIS di browser | "cek di browser", "verifikasi peta", "screenshot halaman" |
-| `everything-claude-code:docker-patterns` | compose + nginx + certs + entrypoint, dua service (web dan `services/gis`) | "docker gagal", "compose error", "nginx 502" |
-| `everything-claude-code:deployment-patterns` | deployment HTTPS lokal, `Makefile`, backup DB | "deploy gagal", "setup https", "backup db" |
-| `impeccable` | form builder dan review queue punya beban kognitif tinggi | "rapikan builder", "UX form ribet", "polish halaman" |
-| agent `everything-claude-code:typescript-reviewer` | boundary rjsf ↔ zod ↔ Prisma banyak `unknown` | "review tipe", "schema form nggak cocok" |
-| `superpowers:writing-plans` | repo punya direktori `plans/` dan spec impor yang ditulis dulu | "buat plan", "tulis spec", "rencana impor" |
-| `everything-claude-code:build-fix` | Bun + Next + dua service, build gampang pecah | "build gagal", "typecheck merah" |
-| `graphify` | `graphify-out/` ada; domain lebar (form engine, GIS, outbox) | "rebuild graph", "peta kode" |
-| `superpowers:verification-before-completion` | DoD + matriks test + verifikasi GIS terpisah di `CLAUDE.md` | "sudah selesai?", "cek DoD" |
+| `services/gis/` | `nestjs-best-practices`, `prisma-cli`, `prisma-client-api` | Buka sebelum membuat/mengubah NestJS module/controller/service di backend GIS atau query Prisma spasial |
 
-### LATER
-- `dataviz` — aktifkan saat dashboard submission menambah chart; sekarang visualisasi dominan berupa peta.
-- `everything-claude-code:test-coverage` — aktifkan kalau test dijalankan lewat runner ber-coverage, bukan script ad-hoc `test:*`.
-- `everything-claude-code:e2e-testing` — aktifkan kalau Playwright dipasang sebagai suite, bukan verifikasi browser manual.
-- `ui-ux-pro-max` — aktifkan saat merancang halaman baru dari nol.
-- `everything-claude-code:accessibility` — aktifkan saat audit form self-submission publik.
-- agent `everything-claude-code:performance-optimizer` — aktifkan kalau pemuatan batas SLS per viewport melewati budget waktu.
-- `commit-commands:commit` — aktifkan kalau repo pindah ke Conventional Commits konsisten; riwayat sekarang campuran.
-- `everything-claude-code:opensource-pipeline` — aktifkan kalau SIGURA dirilis publik.
-
-### NEVER
-Bahasa lain (Go, Rust, Java/Spring, Kotlin, C++, C#, Python, Perl, Dart/Flutter, Swift), mobile native, framework frontend lain (Vue, Svelte, Angular, Laravel, Django), domain bisnis lain (healthcare, finance, energy, customs, investor/market research, web3/DeFi) — tetap terpasang untuk proyek lain.
-
-### BROKEN
-- `everything-claude-code:docs-lookup` (agent) — frontmatter `tools:` menyebut `mcp__context7__*`, nama nyata di harness `mcp__plugin_everything-claude-code_context7__*`; agent tidak bisa memanggil MCP-nya.
-- `~/.claude/skills/learned/` — direktori kosong tanpa `SKILL.md`, tidak pernah termuat.
-- Sebagian besar command `everything-claude-code:*` (mis. `jira`, `instinct-*`, `pm2`) tidak punya `description`, jadi tidak pernah tersaring otomatis — panggil eksplisit atau abaikan.
+Backend GIS (`services/gis/`) adalah service NestJS terpisah — skill NestJS-nya
+sengaja tidak dipasang di root supaya sesi Next tidak tercemar.
 <!-- SKILL-ROUTING:END -->
+
+<!-- NEXT-AGENTS-MD-START -->[Next.js Docs Index]|root: ./node_modules/next/dist/docs|STOP. What you remember about Next.js is WRONG for this project. Always search docs and read before any task.|If docs missing, run this command first: npx @next/codemod agents-md --output AGENTS.md|01-app:{04-glossary.md}|01-app/01-getting-started:{01-installation.md,02-project-structure.md,03-layouts-and-pages.md,04-linking-and-navigating.md,05-server-and-client-components.md,06-fetching-data.md,07-mutating-data.md,08-caching.md,09-revalidating.md,10-error-handling.md,11-css.md,12-images.md,13-fonts.md,14-metadata-and-og-images.md,15-route-handlers.md,16-proxy.md,17-deploying.md,18-upgrading.md}|01-app/02-guides:{adopting-partial-prefetching.md,ai-agents.md,analytics.md,authentication-with-cache-components.md,authentication.md,backend-for-frontend.md,building.md,caching-without-cache-components.md,cdn-caching.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,data-security.md,debugging.md,deploying-to-platforms.md,draft-mode.md,environment-variables.md,forms.md,how-revalidation-works.md,incremental-static-regeneration-cache-components.md,incremental-static-regeneration.md,instant-navigation.md,instrumentation.md,interactive-apps.md,internationalization.md,json-ld.md,lazy-loading.md,local-development.md,mcp.md,mdx.md,memory-usage.md,migrating-to-cache-components.md,multi-tenant.md,multi-zones.md,offline-support.md,open-telemetry.md,optimizing-prefetching.md,package-bundling.md,ppr-platform-guide.md,prefetching.md,preserving-ui-state.md,preventing-flash-before-hydration.md,production-checklist.md,progressive-web-apps.md,public-static-pages.md,redirecting.md,rendering-philosophy.md,sass.md,scripts.md,self-hosting.md,server-actions.md,server-and-client-boundary.md,single-page-applications.md,static-exports.md,streaming.md,tailwind-v3-css.md,third-party-libraries.md,videos.md,view-transitions.md}|01-app/02-guides/client-side-data-fetching:{swr.md,tanstack-query.md}|01-app/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|01-app/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|01-app/02-guides/upgrading:{codemods.md,version-14.md,version-15.md,version-16.md}|01-app/03-api-reference:{07-edge.md,08-turbopack.md}|01-app/03-api-reference/01-directives:{use-cache-private.md,use-cache-remote.md,use-cache.md,use-client.md,use-server.md}|01-app/03-api-reference/02-components:{font.md,form.md,image.md,link.md,script.md}|01-app/03-api-reference/03-file-conventions/01-metadata:{app-icons.md,manifest.md,opengraph-image.md,robots.md,sitemap.md}|01-app/03-api-reference/03-file-conventions/02-route-segment-config:{dynamicParams.md,instant.md,maxDuration.md,preferredRegion.md,prefetch.md,runtime.md}|01-app/03-api-reference/03-file-conventions:{default.md,dynamic-routes.md,error.md,forbidden.md,instrumentation-client.md,instrumentation.md,intercepting-routes.md,layout.md,loading.md,mdx-components.md,middleware.md,not-found.md,page.md,parallel-routes.md,proxy.md,public-folder.md,route-groups.md,route.md,src-folder.md,template.md,unauthorized.md}|01-app/03-api-reference/04-functions:{after.md,cacheLife.md,cacheTag.md,catchError.md,connection.md,cookies.md,draft-mode.md,fetch.md,forbidden.md,generate-image-metadata.md,generate-metadata.md,generate-sitemaps.md,generate-static-params.md,generate-viewport.md,headers.md,image-response.md,io.md,next-request.md,next-response.md,next-root-params.md,not-found.md,permanentRedirect.md,redirect.md,refresh.md,revalidatePath.md,revalidateTag.md,unauthorized.md,unstable_cache.md,unstable_noStore.md,unstable_rethrow.md,updateTag.md,use-link-status.md,use-offline.md,use-params.md,use-pathname.md,use-report-web-vitals.md,use-router.md,use-search-params.md,use-selected-layout-segment.md,use-selected-layout-segments.md,userAgent.md}|01-app/03-api-reference/05-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,appDir.md,assetPrefix.md,authInterrupts.md,basePath.md,cacheComponents.md,cacheHandlers.md,cacheLife.md,cacheMaxMemorySize.md,compress.md,crossOrigin.md,cssChunking.md,deploymentId.md,devIndicators.md,distDir.md,env.md,expireTime.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,htmlLimitedBots.md,httpAgentOptions.md,images.md,incrementalCacheHandlerPath.md,inlineCss.md,instrumentationClientInject.md,logging.md,mdxRs.md,onDemandEntries.md,optimizePackageImports.md,output.md,outputHashSalt.md,pageExtensions.md,partialPrefetching.md,poweredByHeader.md,prefetchInlining.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactCompiler.md,reactMaxHeadersLength.md,reactStrictMode.md,redirects.md,rewrites.md,sassOptions.md,serverActions.md,serverComponentsHmrCache.md,serverExternalPackages.md,staleTimes.md,staticGeneration.md,supportsImmutableAssets.md,taint.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,turbopackFileSystemCache.md,turbopackIgnoreIssue.md,turbopackLocalPostcssConfig.md,turbopackMemoryEviction.md,turbopackRustReactCompiler.md,typedRoutes.md,typescript.md,urlImports.md,useLightningcss.md,useOffline.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|01-app/03-api-reference/05-config:{02-typescript.md,03-eslint.md}|01-app/03-api-reference/06-cli:{create-next-app.md,next.md}|01-app/03-api-reference/07-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-implementing-ppr-in-an-adapter.md,07-runtime-integration.md,08-invoking-entrypoints.md,09-output-types.md,10-routing-information.md,11-use-cases.md,12-immutable-static-assets.md}|02-pages/01-getting-started:{01-installation.md,02-project-structure.md,04-images.md,05-fonts.md,06-css.md,11-deploying.md}|02-pages/02-guides:{analytics.md,authentication.md,babel.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,debugging.md,draft-mode.md,environment-variables.md,forms.md,incremental-static-regeneration.md,instrumentation.md,internationalization.md,lazy-loading.md,mdx.md,multi-zones.md,open-telemetry.md,package-bundling.md,post-css.md,preview-mode.md,production-checklist.md,redirecting.md,sass.md,scripts.md,self-hosting.md,static-exports.md,tailwind-v3-css.md,third-party-libraries.md}|02-pages/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|02-pages/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|02-pages/02-guides/upgrading:{codemods.md,version-10.md,version-11.md,version-12.md,version-13.md,version-14.md,version-9.md}|02-pages/03-building-your-application/01-routing:{01-pages-and-layouts.md,02-dynamic-routes.md,03-linking-and-navigating.md,05-custom-app.md,06-custom-document.md,07-api-routes.md,08-custom-error.md}|02-pages/03-building-your-application/02-rendering:{01-server-side-rendering.md,02-static-site-generation.md,04-automatic-static-optimization.md,05-client-side-rendering.md}|02-pages/03-building-your-application/03-data-fetching:{01-get-static-props.md,02-get-static-paths.md,03-get-server-side-props.md,05-client-side.md}|02-pages/03-building-your-application/06-configuring:{12-error-handling.md}|02-pages/04-api-reference:{06-edge.md,08-turbopack.md}|02-pages/04-api-reference/01-components:{font.md,form.md,head.md,image-legacy.md,image.md,link.md,script.md}|02-pages/04-api-reference/02-file-conventions:{instrumentation.md,proxy.md,public-folder.md,src-folder.md}|02-pages/04-api-reference/03-functions:{catchError.md,get-initial-props.md,get-server-side-props.md,get-static-paths.md,get-static-props.md,next-request.md,next-response.md,use-params.md,use-report-web-vitals.md,use-router.md,use-search-params.md,userAgent.md}|02-pages/04-api-reference/04-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,assetPrefix.md,basePath.md,bundlePagesRouterDependencies.md,compress.md,crossOrigin.md,deploymentId.md,devIndicators.md,distDir.md,env.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,httpAgentOptions.md,images.md,logging.md,onDemandEntries.md,optimizePackageImports.md,output.md,pageExtensions.md,poweredByHeader.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactStrictMode.md,redirects.md,rewrites.md,serverExternalPackages.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,typescript.md,urlImports.md,useLightningcss.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|02-pages/04-api-reference/04-config:{01-typescript.md,02-eslint.md}|02-pages/04-api-reference/05-cli:{create-next-app.md,next.md}|02-pages/04-api-reference/06-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-runtime-integration.md,07-invoking-entrypoints.md,08-output-types.md,09-routing-information.md,10-use-cases.md}|03-architecture:{accessibility.md,fast-refresh.md,nextjs-compiler.md,supported-browsers.md}|04-community:{01-contribution-guide.md,02-rspack.md}<!-- NEXT-AGENTS-MD-END -->

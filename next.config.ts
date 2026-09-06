@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 import withPWAInit from "next-pwa";
 
 const withPWA = withPWAInit({
   dest: "public",
-  disable: false, // Enable PWA in all environments
+  disable: process.env.NODE_ENV === "development",
   register: true,
   skipWaiting: true,
 
@@ -84,8 +85,10 @@ const withPWA = withPWAInit({
 const nextConfig: NextConfig = {
   output: 'standalone', // Required for Docker deployment
 
-  // Turbopack for dev only
-  turbopack: {},
+  // Pin the workspace root so Turbopack does not walk the parent multi-repo tree.
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
 
   // Production optimizations
   poweredByHeader: false, // Remove X-Powered-By header

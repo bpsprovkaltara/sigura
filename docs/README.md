@@ -1,16 +1,24 @@
 # Dokumentasi SIGURA
 
-Dokumentasi aktif mengikuti arsitektur platform pengumpulan data spasial V2.
+Indeks seluruh dokumentasi mendalam. `AGENTS.md` di root merujuk ke sini, bukan
+ke masing-masing file. Dokumen baru wajib terdaftar di halaman ini.
 
 ## Operasional
 
-- [CI/CD](CI_CD_SETUP.md) — konfigurasi runner dan workflow deployment.
-- [Retirement V1](deployment/V1_RETIREMENT.md) — audit, backup gate, drop, dan rollback objek database lama.
-- [HTTPS development](setup/HTTPS_SETUP.md) — akses PWA, kamera, dan lokasi dari perangkat uji.
-- [PWA icons](setup/PWA_ICONS_GUIDE.md) — ukuran dan persyaratan ikon manifest.
+- [CI_CD_SETUP.md](CI_CD_SETUP.md) — konfigurasi runner dan workflow deployment.
+- [deployment/V1_RETIREMENT.md](deployment/V1_RETIREMENT.md) — audit, backup gate, drop, dan rollback objek database lama.
+- [setup/HTTPS_SETUP.md](setup/HTTPS_SETUP.md) — akses PWA, kamera, dan lokasi dari perangkat uji.
+- [setup/PWA_ICONS_GUIDE.md](setup/PWA_ICONS_GUIDE.md) — ukuran dan persyaratan ikon manifest.
 
 ## Arsitektur
 
-- [Arsitektur SIGURA V2](../plans/ARSITEKTUR_SIGURA_V2.md) — keputusan domain, fase, invariant, dan risiko.
+- [superpowers/specs/](superpowers/specs/) — spec desain: import master Wilkerstat,
+  implementasi import atomik, dan registry Wilkerstat versioned.
+- [Desain konsolidasi full Next.js](superpowers/specs/2026-09-06-full-next-architecture-design.md)
+  — target arsitektur, trust boundary, strategi strangler, dan gerbang retirement NestJS.
+- [Rencana migrasi full Next.js](superpowers/plans/2026-09-06-full-next-migration.md)
+  — urutan implementasi lengkap dari baseline hingga cutover dan hardening.
 
-Panduan Business/SLSBoundary, dual IndexedDB, dan migration tooling V1 telah dihapus karena tidak lagi mencerminkan runtime.
+Keputusan domain, fase, invariant, dan risiko arsitektur V2 sekarang ada di
+`../AGENTS.md`. Panduan Business/SLSBoundary, dual IndexedDB, dan migration
+tooling V1 telah dihapus karena tidak lagi mencerminkan runtime.
