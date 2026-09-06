@@ -57,3 +57,4 @@ next-env.d.ts
 # Artefak turunan
 /graphify-out/
 /.impeccable/
+/.worktrees/
