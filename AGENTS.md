@@ -47,7 +47,7 @@ Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
 `prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
 `src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
 `docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
-(5) `docs/README.md` sebagai indeks dokumentasi.
+(5) peta dokumentasi di `README.md`.
 
 **Working copy aktif mengalahkan asumsi dari riwayat Git.** Dokumen desain
 menjelaskan niat; package script, schema, migrasi, test, dan kode aktif
@@ -231,7 +231,7 @@ Target dependency adalah `app/presentation → application/composition → core`
 dan `infrastructure → core`. `core/` bebas Next, React, Prisma, dan database;
 `app/` maupun `presentation/` tidak mengimpor infrastruktur konkret. Aturan
 ESLint dan baseline pengecualian legacy dijelaskan di
-`docs/refactor/ARCHITECTURE.md`; setiap pengecualian hanya boleh menyusut.
+`docs/architecture.md`; setiap pengecualian hanya boleh menyusut.
 
 Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
 yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif untuk
@@ -265,9 +265,10 @@ memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
 
 ## Rujukan
 
-`docs/README.md` adalah indeks dokumentasi mendalam — CI/CD, retirement V1,
-setup HTTPS development, panduan ikon PWA, dan arsip spec desain Wilkerstat.
-Cakupan produk di `PRODUCT.md`, bahasa visual di `DESIGN.md`.
+Peta dokumentasi mendalam ada di `README.md` (bagian Dokumentasi): CI/CD
+(`docs/operations.md`), setup HTTPS development, panduan ikon PWA, dan
+arsip spec desain Wilkerstat. Bahasa visual dan konteks produk di
+`docs/design.md`.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
