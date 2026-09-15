@@ -10,7 +10,7 @@ Repo ini bisa sangat dirty dengan banyak perubahan paralel: jangan menganggap
 
 ## Arsitektur
 
-Bun adalah runtime **dan** package manager (`bun.lock`; tidak ada field
+Node.js + pnpm adalah runtime dan package manager (`pnpm-lock.yaml` dan field
 `packageManager`). Next.js 16.3.3 + React 19.2.8 di `src/` menangani UI, session, form,
 submission, review, ekspor, dan PWA. NestJS 10 di `services/gis/` menangani API
 Wilkerstat, Area, polygon, dan data tematik. Persistence bersama PostgreSQL +
@@ -43,7 +43,7 @@ bundle klien.
 ## Sumber kebenaran
 
 Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
-`services/gis/package.json`, `bun.lock`, konfigurasi TypeScript; (2) kontrak data
+`services/gis/package.json`, `pnpm-lock.yaml`, konfigurasi TypeScript; (2) kontrak data
 `prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
 `src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
 `docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
@@ -56,19 +56,19 @@ menentukan perilaku nyata.
 ## Perintah
 
 ```bash
-bun install --frozen-lockfile
-bun run dev          # web
-bun run dev:gis      # service GIS
-bun run dev:all
-bunx prisma generate
-bun run setup:postgis
+pnpm install --frozen-lockfile
+pnpm dev             # web
+pnpm dev:gis         # service GIS
+pnpm dev:all
+pnpm exec prisma generate
+pnpm setup:postgis
 ```
 
-`bun run db:push` hanya untuk database development yang sengaja dipilih.
+`pnpm db:push` hanya untuk database development yang sengaja dipilih.
 Produksi memakai migrasi aditif terkontrol — jangan menjalankan schema sync
 destruktif di entrypoint.
 
-Audit retirement V1 aman dibaca: `bun scripts/retire-v1.ts` (tanpa flag =
+Audit retirement V1 aman dibaca: `pnpm exec tsx scripts/retire-v1.ts` (tanpa flag =
 read-only). Mode `--apply` **destruktif** dan hanya untuk operator berwenang
 dalam maintenance window setelah backup tervalidasi dan restore test berhasil.
 Jangan dijalankan dari agent maupun CI.
@@ -189,21 +189,21 @@ boleh terus naik.
 Web, dari root repositori:
 
 ```bash
-bun test src tests
-bun test src tests --coverage
-bun run lint
-bunx tsc --noEmit
-bun run build
+pnpm test
+pnpm test:coverage
+pnpm lint
+pnpm type-check
+pnpm build
 ```
 
 GIS, sengaja dipisahkan dari web:
 
 ```bash
-bun run --cwd services/gis typecheck
-bun run --cwd services/gis test
-bun run --cwd services/gis test:integration
-bun run --cwd services/gis test:e2e
-bun run --cwd services/gis test:coverage
+pnpm --filter sigura-gis type-check
+pnpm --filter sigura-gis test
+pnpm test:integration
+pnpm test:e2e
+pnpm --filter sigura-gis test:coverage
 ```
 
 Test GIS menyiapkan database integrasi terpisah dan memerlukan
@@ -212,7 +212,7 @@ development bersama, bukan production.
 
 | Perubahan | Verifikasi minimum |
 |---|---|
-| Utility/component/server logic web | test terfokus → `bun test src tests`; lint dan typecheck |
+| Utility/component/server logic web | test terfokus → `pnpm test`; lint dan typecheck |
 | Form/schema/submission | unit schema + alur publish/version pin + auth/mode/area + replay idempoten |
 | Offline/Dexie | policy per-user, row blocked, retry 4xx/5xx/network, smoke cold relaunch |
 | Prisma/migrasi/PostGIS | review SQL, generate client, test pada DB disposable, cek index/constraint dan rollback operasional |
@@ -225,12 +225,18 @@ Belum ada script Playwright/E2E web yang dipelihara di `package.json`. Untuk
 alur browser kritis, lakukan smoke test eksplisit atau tambahkan harness dalam
 scope task — **jangan mengklaim E2E web lulus bila tidak dijalankan**.
 
+## Pagar dependency refactor
+
+Target dependency adalah `app/presentation → application/composition → core`
+dan `infrastructure → core`. `core/` bebas Next, React, Prisma, dan database;
+`app/` maupun `presentation/` tidak mengimpor infrastruktur konkret. Aturan
+ESLint dan baseline pengecualian legacy dijelaskan di
+`docs/refactor/ARCHITECTURE.md`; setiap pengecualian hanya boleh menyusut.
+
 Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
-yang relevan. `services/gis/bunfig.toml` memang menetapkan threshold 0.8, tapi
-**dengan pengecualian**: `src/auth/**`, `src/prisma/**`, dan `src/thematic/**`
-ada di `coveragePathIgnorePatterns` sehingga tidak ikut dihitung. Repositori web
-belum punya gate coverage global sama sekali. Jangan mengklaim 80% seluruh repo
-atau gate CI yang tidak ada.
+yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif untuk
+web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh runner pnpm/Vitest.
+Jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
 
 ## Definition of Done
 
