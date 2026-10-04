@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/.pnpm-store
 /.pnp
 .pnp.*
 .yarn/*
@@ -58,3 +59,9 @@ next-env.d.ts
 /graphify-out/
 /.impeccable/
 /.worktrees/
+
+# Artefak sesi agent: arsip workspace, bukan kontrak repo
+/docs/superpowers/
+/plans/
+/docs/audits/
+/docs/reports/

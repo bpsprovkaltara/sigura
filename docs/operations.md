@@ -1,270 +1,113 @@
-# CI/CD Setup Guide: Auto Deploy dari Mac ke WSL2
+# Operasi SIGURA
 
-Panduan ini menjelaskan cara setup CI/CD menggunakan GitHub Actions Self-Hosted Runner agar setiap push dari Mac otomatis terdeploy di WSL2.
+## Environment
 
-## Arsitektur
+Compose menyediakan db PostgreSQL/PostGIS, PgBouncer transaction pooling, Redis, app Next dan GIS Nest. Web host :3000; DB host :5433, PgBouncer :6432, Redis :6378. GIS :4000 hanya pada network internal, tidak diekspos host. Nginx masih dikomentari dan opsional.
 
+Deployment workflow bernama Deploy to WSL2 memakai self-hosted runner pada push main atau workflow_dispatch. URL publik berasal NEXTAUTH_URL (Compose mempunyai default sigura.backstack.my.id); hostname runner, staging dan penanggung jawab belum dipelihara — diisi operator. Development tanpa Docker dijelaskan di [development](development.md).
+
+## Environment variables
+
+Jangan membaca/menampilkan .env lokal atau mencatat credential pada log. [Example produksi](../.env.production.example) memuat nama/placeholder; Compose dan source menentukan pemakaian aktual.
+
+| Nama | Kontrak |
+|---|---|
+| POSTGRES_PASSWORD | Wajib Compose, tanpa fallback credential |
+| DATABASE_URL | Prisma runtime; app ke PgBouncer, GIS ke DB langsung |
+| DIRECT_DATABASE_URL | Entrypoint web untuk SQL migration bypass pooler, DATABASE_URL fallback |
+| REDIS_URL | ioredis/rate limit; Compose redis:6379 |
+| NEXTAUTH_URL | Origin web publik/session; set ke URL deployment nyata |
+| NEXTAUTH_SECRET | Wajib app/GIS; buat `openssl rand -base64 32` |
+| GIS_URL | Tujuan proxy server; Compose http://gis:4000, lokal http://localhost:4000 |
+| GIS_API_KEY | Server proxy opsional; endpoint API key tetap memerlukan ApiClient aktif |
+| ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME | Bootstrap admin dari script; bukan credential default |
+| DATABASE_CONNECTION_LIMIT, DATABASE_POOL_TIMEOUT | Konfigurasi pooling app yang diberikan Compose |
+| PORT, NODE_ENV | GIS 4000, app 3000/production |
+| TEST_DATABASE_URL, TEST_DATABASE_DISPOSABLE | Khusus test disposable; dilarang produksi |
+
+Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, GIS_API_KEY, ADMIN_EMAIL/PASSWORD sebagai secrets dan ADMIN_NAME sebagai vars. Read consumer GIS menggunakan hash key dalam DB; nilai environment saja tidak mendaftarkan ApiClient.
+
+## Build dan image
+
+Dockerfile web: Node 20.19 Alpine, Corepack/pnpm frozen lock workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres_data; Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
+
+**Blocker checkout saat ini:** services/gis/Dockerfile dan services/gis/docker-entrypoint.sh menunjuk `prisma/migrations/20260723000000_atomic_wilkerstat_import/migration.sql` yang tidak tersedia. COPY image GIS gagal sebelum start. Adapter/parser GIS baru juga mengambil modul root melalui alias; kontrak COPY/config image harus diverifikasi dalam perbaikan runtime. Jangan menyebut docker compose build siap/lulus atau membuat migration palsu untuk menutupi masalah.
+
+## Deploy procedure
+
+```mermaid
+flowchart TD
+  A["Review source + backup restore-tested"] --> B["Self-hosted: build dan start Compose"]
+  B --> C["Entrypoint: SQL runtime langsung ke DB"]
+  C --> D["Gate ACTIVE Wilkerstat + Area"]
+  D --> E["Bootstrap admin / seed BPS"]
+  E --> F["Probe HTTP dan smoke alur"]
+  D -->|"gagal"| G["Hentikan handoff, perbaiki master"]
 ```
-┌─────────────┐     git push      ┌─────────────┐     trigger      ┌─────────────┐
-│   Mac       │ ─────────────────▶│   GitHub    │ ─────────────────▶│   WSL2      │
-│  (Dev)      │                   │  (Actions)  │                   │  (Runner)   │
-└─────────────┘                   └─────────────┘                   └─────────────┘
-                                                                           │
-                                                                           ▼
-                                                                    ┌─────────────┐
-                                                                    │   Docker    │
-                                                                    │  Compose    │
-                                                                    └─────────────┘
-                                                                           │
-                                                                           ▼
-                                                                    ┌─────────────┐
-                                                                    │  Cloudflare │
-                                                                    │   Tunnel    │
-                                                                    └─────────────┘
+
+Alur ini adalah kontrak workflow saat blocker image diselesaikan; standardisasi docs tidak menjalankan deployment.
+
+1. Operator memeriksa source/release, secret, volume, kapasitas dan backup yang bisa dipulihkan. Workflow backup memakai continue-on-error; keberadaan step itu tidak membuktikan backup valid.
+2. Push main atau workflow_dispatch menjalankan checkout, Corepack, pembuatan environment secret, backup, down, build --no-cache, lalu up.
+3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal kemudian node server.js. GIS mempunyai kontrak migration yang saat ini belum konsisten.
+4. Workflow memeriksa DB dan environment, mengulang SQL 20260719, lalu query minimal satu versi ACTIVE dan Area pada versi ACTIVE. Gate wajib fail-closed; import/release master dilakukan lewat workflow GIS yang disetujui, tidak otomatis deployment.
+5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image.
+6. Operator melakukan smoke login/publish/pengisian/review/ekspor/peta. Keberhasilan probe HTTP bukan seluruh fitur lulus.
+
+Perintah observasi setelah deployment:
+```bash
+docker compose ps
+docker compose logs --tail=50 app gis
+docker compose exec -T db pg_isready -U sigura -d sigura_production
+curl -fsS http://localhost:3000/api/auth/providers
+docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM "Area" a JOIN "WilkerstatVersion" v ON v.id=a."versionId" WHERE v.status=$$ACTIVE$$;'
 ```
 
-## Prerequisites
+Untuk operator yang menerapkan SQL web secara manual setelah review/backup pada database yang sudah mempunyai baseline V2:
+```bash
+docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_modules/.bin/prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql'
+docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_modules/.bin/prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260725000000_wilkerstat_master_registry/migration.sql'
+```
 
-### Di WSL2 (Windows)
+Schema historis bukan bootstrap lengkap produksi kosong. Jangan memakai make db-migrate sebagai bukti kedua SQL sudah diterapkan; target itu hanya 20260719. Rincian [database](database.md#migrations).
 
-1. **Docker & Docker Compose** terinstall
-2. **Git** terinstall
-3. **curl** terinstall
-4. **Cloudflare Tunnel** sudah dikonfigurasi (opsional, untuk akses public)
+## Health check dan monitoring
 
-### Di GitHub
+Pantau status container, error entrypoint, HTTP NextAuth providers, koneksi DB/Redis, kesiapan master dan log sync/review. Hindari token, credential dan jawaban sensitif pada log. Alerting, dashboard observability, retensi log dan jadwal on-call belum dipelihara — diisi operator.
 
-1. Repository sudah ada
-2. Akses ke Settings repository
+## Backup dan restore
 
----
-
-## Step 1: Setup GitHub Secrets
-
-Buka repository di GitHub, lalu:
-
-1. Pergi ke **Settings** → **Secrets and variables** → **Actions**
-2. Klik **New repository secret**
-3. Tambahkan secrets berikut:
-
-| Secret Name | Value | Contoh |
-|------------|-------|--------|
-| `NEXTAUTH_URL` | URL aplikasi Anda | `https://sigura.backstack.my.id` |
-| `NEXTAUTH_SECRET` | Random string untuk NextAuth | `your-super-secret-key-here` |
-
-### Generate NEXTAUTH_SECRET
+Database dan uploads harus dipulihkan bersama. Workflow menyimpan backup_*.sql dan hanya mempertahankan lima backup nonkosong; ia tidak menguji restore. Operator menetapkan lokasi aman di luar container/workspace ephemeral, retensi dan enkripsi; kebijakan tersebut belum dipelihara — diisi operator.
 
 ```bash
-openssl rand -base64 32
+docker compose exec -T db pg_dump -U sigura sigura_production > backup.sql
 ```
 
----
+Uji restore pada instance disposable terpisah, cocokkan jumlah/constraint/version/attachments dan checksum backup. Restore produksi hanya oleh operator pada maintenance window setelah menghentikan mutasi, menggunakan koneksi target yang sudah diverifikasi. make backup-db/restore-db adalah wrapper legacy; jangan menjalankannya dari agent tanpa instruksi operator.
 
-## Step 2: Setup Self-Hosted Runner di WSL2
+## Rollback
 
-### Opsi A: Menggunakan Script Otomatis
+Catat commit/image sebelum deploy. Hentikan mutasi dan pilih image/source sebelumnya yang kompatibel dengan SQL aditif; jangan membatalkan data baru dengan drop/reset schema. Restore backup hanya jika forward fix/rollback aplikasi tidak cukup, dan restore uploads serta versi data secara konsisten. Perintah rollback otomatis dan RPO/RTO belum dipelihara — diisi operator.
 
-1. Copy project ke WSL2 (jika belum):
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/pustaka.git
-   cd pustaka
-   ```
+### Retirement V1
 
-2. Dapatkan Runner Token:
-   - Buka GitHub repo → **Settings** → **Actions** → **Runners**
-   - Klik **New self-hosted runner**
-   - Pilih **Linux** → **x64**
-   - Copy token dari perintah `./config.sh`
+`pnpm retire:v1` tanpa flag melakukan audit read-only. Mode --apply berada di luar deployment/CI dan hanya operator berwenang setelah maintenance window, backup nonkosong valid serta restore test. Gate script memerlukan --confirm=RETIRE_SIGURA_V1, --backup-verified=RESTORE_TESTED dan --backup-file=/absolute/path/backup.sql; script memeriksa data migrasi, audit APPROVED dan kesetaraan wilayah sebelum drop dalam transaksi. Dokumentasi ini tidak menjalankan audit/retirement dan tidak memberikan izin --apply.
 
-3. Jalankan script setup:
-   ```bash
-   ./scripts/setup-runner.sh https://github.com/YOUR_USERNAME/pustaka YOUR_TOKEN
-   ```
+Jangan menghidupkan Business/SLSBoundary, sync/IndexedDB lama, fallback geometri atau script migrasi satu kali yang dipensiunkan.
 
-### Opsi B: Setup Manual
+## Playbook insiden
 
-```bash
-# 1. Buat folder runner
-mkdir ~/actions-runner && cd ~/actions-runner
+| Gejala | Observasi dan langkah operator |
+|---|---|
+| Build GIS gagal COPY | Cocokkan Dockerfile dengan daftar migration; file atomic 20260723 hilang, perlu perbaikan runtime sebelum deploy |
+| Entrypoint timeout | Periksa db health dan koneksi langsung/migration SQL; jangan mengganti dengan db push |
+| Readiness wilayah gagal | Periksa ACTIVE dan Area versi sama, registry/manifest slot; impor/release master resmi, tanpa area sintetis |
+| 401/403 GIS | Cek jenis endpoint, session/role ADMIN atau ApiClient aktif; jangan membuat fallback auth |
+| Submission conflict | Periksa pin versi dan UUID client; jangan retarget versi atau retry konflik non-retryable |
+| Pending offline | Periksa owner aktif, network/5xx, snapshot/cache; row user lain dan legacy blocked tetap dipertahankan/ekspor |
+| Foto hilang setelah deploy | Cek mounts uploads_data dan path, restore volume sesuai backup |
+| HTTP hidup tetapi data gagal | Probe providers hanya auth HTTP; periksa DB, SQL/index, master dan smoke domain |
 
-# 2. Download runner
-curl -o actions-runner-linux-x64-2.311.0.tar.gz -L \
-  https://github.com/actions/runner/releases/download/v2.311.0/actions-runner-linux-x64-2.311.0.tar.gz
+## Recovery
 
-# 3. Extract
-tar xzf ./actions-runner-linux-x64-2.311.0.tar.gz
-
-# 4. Install dependencies
-sudo ./bin/installdependencies.sh
-
-# 5. Configure (ganti URL dan TOKEN)
-./config.sh --url https://github.com/YOUR_USERNAME/pustaka --token YOUR_TOKEN
-
-# 6. Install sebagai service
-sudo ./svc.sh install
-sudo ./svc.sh start
-```
-
----
-
-## Step 3: Verifikasi Runner
-
-1. Buka GitHub repo → **Settings** → **Actions** → **Runners**
-2. Pastikan runner `wsl2-runner` muncul dengan status **Idle** (hijau)
-
-```bash
-# Cek status runner di WSL2
-sudo ~/actions-runner/svc.sh status
-```
-
----
-
-## Step 4: Test Deployment
-
-### Dari Mac:
-
-```bash
-# Buat perubahan kecil
-echo "# Test CI/CD $(date)" >> README.md
-
-# Commit dan push
-git add .
-git commit -m "test: CI/CD deployment"
-git push origin main
-```
-
-### Monitor di GitHub:
-
-1. Buka tab **Actions** di repository
-2. Lihat workflow "Deploy to WSL2" berjalan
-3. Klik untuk melihat logs
-
-### Monitor di WSL2:
-
-```bash
-# Lihat runner logs
-tail -f ~/actions-runner/_diag/*.log
-
-# Lihat Docker logs
-docker compose logs -f app
-```
-
----
-
-## Workflow Explained
-
-File `.github/workflows/deploy.yml` melakukan:
-
-1. **Checkout code** - Mengambil kode terbaru
-2. **Create .env** - Membuat file environment dari secrets
-3. **Build & Start** - Build Docker image dan start containers
-4. **Database migrations** - Push schema Prisma
-5. **Verify Wilkerstat** - Pastikan versi ACTIVE memiliki data `Area`
-6. **Create admin** - Buat user admin jika belum ada
-7. **Verify** - Cek aplikasi berjalan dengan benar
-8. **Cleanup** - Hapus Docker images yang tidak terpakai
-
----
-
-## Troubleshooting
-
-### Runner Offline
-
-```bash
-# Restart runner
-sudo ~/actions-runner/svc.sh stop
-sudo ~/actions-runner/svc.sh start
-
-# Cek logs
-cat ~/actions-runner/_diag/Runner_*.log | tail -50
-```
-
-### Docker Permission Denied
-
-```bash
-# Tambahkan user ke group docker
-sudo usermod -aG docker $USER
-
-# Restart WSL
-wsl --shutdown
-# Buka WSL lagi
-```
-
-### Build Failed
-
-```bash
-# Manual rebuild
-cd /path/to/pustaka
-docker compose down
-docker compose build --no-cache
-docker compose up -d
-docker compose logs -f
-```
-
-### Database Error
-
-```bash
-# Recreate services (destructive database reset is not a recovery procedure)
-docker compose down -v
-docker compose up -d
-docker compose exec app npx prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
-docker compose exec app npm run create:admin
-```
-
-Master wilayah tidak diimpor otomatis oleh deployment. Muat `WilkerstatVersion` dan `Area` melalui workflow GIS yang disetujui sebelum deploy. Retirement database V1 juga wajib manual; lihat `deployment/V1_RETIREMENT.md`.
-
----
-
-## Useful Commands
-
-### Runner Management
-
-```bash
-# Status
-sudo ~/actions-runner/svc.sh status
-
-# Stop
-sudo ~/actions-runner/svc.sh stop
-
-# Start
-sudo ~/actions-runner/svc.sh start
-
-# Uninstall
-sudo ~/actions-runner/svc.sh uninstall
-```
-
-### Manual Trigger Workflow
-
-Bisa trigger workflow manual dari:
-- GitHub → Actions → "Deploy to WSL2" → **Run workflow**
-
-Atau via GitHub CLI:
-```bash
-gh workflow run deploy.yml
-```
-
----
-
-## Security Notes
-
-1. **Jangan commit secrets** - Selalu gunakan GitHub Secrets
-2. **Runner hanya untuk repo ini** - Jangan share runner dengan repo lain
-3. **Update runner** secara berkala untuk security patches
-4. **Firewall** - Pastikan hanya port yang diperlukan yang terbuka
-
----
-
-## File Structure
-
-```
-pustaka/
-├── .github/
-│   └── workflows/
-│       └── deploy.yml          # GitHub Actions workflow
-├── scripts/
-│   ├── setup-runner.sh         # Script setup runner
-│   └── run-studio.sh           # Script Prisma Studio
-├── docker-compose.yml          # Docker configuration
-├── Dockerfile                  # Docker build instructions
-└── Makefile                    # Utility commands
-```
+Admin bootstrap memakai environment dan create-admin setelah akun existing diperiksa; reset password lain belum dipelihara — diisi operator. Regenerate Prisma client mengikuti schema source, bukan schema produksi hasil introspection tak direview. Seed tidak menggantikan pemulihan data/master. [Nginx](../nginx/README.md) hanya opsi SSL jika blok Compose diaktifkan operator.

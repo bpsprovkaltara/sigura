@@ -1,57 +1,29 @@
 # Panduan Agent — SIGURA
 
-Platform pengumpulan data spasial V2 — **bukan** aplikasi CRUD usaha. Berlaku
-untuk seluruh repositori, agent mana pun.
+Platform pengumpulan data spasial V2. Berlaku untuk agent mana pun di seluruh repo.
+Mulai dari working copy aktif termasuk untracked; repo dapat sangat dirty.
+Jangan revert, menghapus, atau merapikan perubahan di luar ownership.
 
-Selalu mulai dari working copy aktif, termasuk file untracked yang relevan.
-Repo ini bisa sangat dirty dengan banyak perubahan paralel: jangan menganggap
-`HEAD` sebagai kondisi terbaru, dan jangan mengembalikan, menghapus, atau
-"merapikan" perubahan di luar scope task.
+## Identitas proyek
 
-## Arsitektur
+Platform internal BPS Kalimantan Utara untuk kegiatan, form immutable, pengumpulan
+lapangan offline, pengisian publik online, review dan data spasial. Next web dan
+Nest GIS berbagi PostgreSQL/PostGIS dengan trust boundary masing-masing.
 
-Node.js + pnpm adalah runtime dan package manager (`pnpm-lock.yaml` dan field
-`packageManager`). Next.js 16.3.3 + React 19.2.8 di `src/` menangani UI, session, form,
-submission, review, ekspor, dan PWA. NestJS 10 di `services/gis/` menangani API
-Wilkerstat, Area, polygon, dan data tematik. Persistence bersama PostgreSQL +
-PostGIS + Prisma 5. Form engine JSON Schema lewat rjsf; komponen shadcn/Radix.
-Peta MapLibre; operasi geometri persisten dikerjakan PostGIS. Offline enumerator
-memakai Dexie (outbox V2 + snapshot form/wilayah).
+## Stack
 
-Next dan GIS berbagi database tapi punya boundary proses dan autentikasi
-masing-masing.
+| Teknologi | Kontrak terverifikasi |
+|---|---|
+| Node dan paket | `>=20.19.0 <21`, pnpm 12.6.0 |
+| Web | Next 16.3.3, React/React DOM 19.2.8 |
+| GIS | NestJS 10 |
+| Persistence | Prisma/client 5.22.0, PostgreSQL/PostGIS |
+| Bahasa/test | TypeScript 5.9.3, Vitest 4.1.8 |
+| UI/offline | Tailwind 4.3.3, shadcn/Radix, MapLibre, Figtree, Dexie 4 |
+| Auth/form/state | NextAuth 4, rjsf 6/AJV 8, Zod, TanStack Query 5 |
 
-```text
-Browser
-  ├─ Next.js 16.3.3: UI, session, form, submission, review, export
-  │    └─ /api/gis/[...path] ── proxy server-side ──┐
-  └─ tidak pernah memegang GIS_API_KEY              │
-                                                    ▼
-                                          NestJS GIS service
-                                    JWT admin | API key eksternal
-                                                    │
-                                                    ▼
-                                      PostgreSQL + PostGIS + Prisma
-```
-
-`src/app/api/gis/[...path]/route.ts` adalah satu-satunya jalan browser ke GIS.
-Proxy mengambil session token httpOnly, meneruskannya sebagai Bearer JWT/JWE,
-dan menambahkan `GIS_API_KEY` **hanya di server** bila dikonfigurasi. Jangan
-menghubungkan browser langsung ke service GIS dan jangan membocorkan API key ke
-bundle klien.
-
-## Sumber kebenaran
-
-Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
-`services/gis/package.json`, `pnpm-lock.yaml`, konfigurasi TypeScript; (2) kontrak data
-`prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
-`src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
-`docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
-(5) peta dokumentasi di `README.md`.
-
-**Working copy aktif mengalahkan asumsi dari riwayat Git.** Dokumen desain
-menjelaskan niat; package script, schema, migrasi, test, dan kode aktif
-menentukan perilaku nyata.
+Versi resolved dari kedua dokumen YAML pnpm-lock; runtime Node dari manifest
+dan .node-version. Jangan menyimpulkan dependency dari header lockfile saja.
 
 ## Perintah
 
@@ -72,6 +44,65 @@ Audit retirement V1 aman dibaca: `pnpm exec tsx scripts/retire-v1.ts` (tanpa fla
 read-only). Mode `--apply` **destruktif** dan hanya untuk operator berwenang
 dalam maintenance window setelah backup tervalidasi dan restore test berhasil.
 Jangan dijalankan dari agent maupun CI.
+
+Scripts lengkap/verbatim ada di [development](docs/development.md#scripts).
+Script GIS test/coverage/integration/e2e memakai `pnpm --workspace-root`, bukan
+runner Bun atau unit scope GIS terisolasi. Produksi SQL runtime memakai
+`prisma db execute` melalui koneksi langsung.
+
+## Sumber kebenaran
+
+Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
+`services/gis/package.json`, `pnpm-lock.yaml`, konfigurasi TypeScript; (2) kontrak data
+`prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
+`src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
+`docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
+(5) peta dokumentasi di `README.md`.
+
+**Working copy aktif mengalahkan asumsi dari riwayat Git.** Dokumen desain
+menjelaskan niat; package script, schema, migrasi, test, dan kode aktif
+menentukan perilaku nyata.
+
+## Struktur / Lapisan
+
+Node.js + pnpm adalah runtime dan package manager (`pnpm-lock.yaml` dan field
+`packageManager`). Next.js 16.3.3 + React 19.2.8 di `src/` menangani UI, session, form,
+submission, review, ekspor, dan PWA. NestJS 10 di `services/gis/` menangani API
+Wilkerstat, Area, polygon, dan data tematik. Persistence bersama PostgreSQL +
+PostGIS + Prisma 5. Form engine JSON Schema lewat rjsf; komponen shadcn/Radix.
+Peta MapLibre; operasi geometri persisten dikerjakan PostGIS. Offline enumerator
+memakai Dexie (outbox V2 + snapshot form/wilayah).
+
+Next dan GIS berbagi database tapi punya boundary proses dan autentikasi
+masing-masing.
+
+```text
+Browser
+  ├─ Next.js 16.3.3: UI, session, form, submission, review, export
+  │    └─ /api/gis → gis-proxy ── proxy server-side ──┐
+  └─ tidak pernah memegang GIS_API_KEY              │
+                                                    ▼
+                                          NestJS GIS service
+                                    JWT admin | API key eksternal
+                                                    │
+                                                    ▼
+                                      PostgreSQL + PostGIS + Prisma
+```
+
+Tiga route statis `/api/gis/areas`, `/api/gis/areas/list`, dan `/api/gis/areas/geojson` memakai composition langsung. URL GIS lain memakai rewrite afterFiles ke
+`src/app/api/gis-proxy/[...path]/route.ts`, jalan browser menuju service GIS.
+Proxy mengambil session token httpOnly, meneruskannya sebagai Bearer JWT/JWE,
+dan menambahkan `GIS_API_KEY` **hanya di server** bila dikonfigurasi. Jangan
+menghubungkan browser langsung ke service GIS dan jangan membocorkan API key ke
+bundle klien.
+
+
+Struktur aktual juga memuat `src/core/`, `src/application/composition/`,
+`src/infrastructure/`, `src/interface-adapters/` dan kontrak `src/shared/`.
+UI utama masih di `src/components/` dan `src/modules/`; `presentation/` adalah
+target refactor. Raw SQL spasial baru berada di adapter
+`src/infrastructure/database/repositories/spatial/`, sementara modul spatial
+lama menjadi facade kompatibilitas. Nest GIS tetap proses terpisah.
 
 ## Invariant dan alur
 
@@ -106,8 +137,8 @@ klien, atau lookup form "terbaru".
 - Snapshot `Area` operasional berbeda dari registry/batch impor. Batch historis
   immutable; reimport membuat batch baru dan menandai batch lama **superseded**,
   bukan mengubah batch lama diam-diam.
-- **Raw query spasial hanya boleh berada di modul spasial**: `src/modules/spatial/`
-  untuk web, dan repository/service spasial Wilkerstat/Area di GIS. Jangan
+- **Raw query spasial hanya boleh berada di modul spasial**: `src/infrastructure/database/repositories/spatial/`
+  untuk adapter web (modul spatial lama adalah facade), dan repository/service spasial Wilkerstat/Area di GIS. Jangan
   menaruh SQL PostGIS di page, component, controller, atau modul bisnis lain.
 - Raw SQL parameterized adalah default. Varian `Unsafe` terbatas pada DDL/tooling
   dengan input terkontrol dan wajib review khusus.
@@ -148,7 +179,7 @@ boleh terus naik.
 - Snapshot form immutable dan cache area harus membuat cold relaunch offline
   tetap memakai versi yang dipin.
 
-## Keamanan dan kontrak
+## Keamanan
 
 - Validasi semua input di system boundary dengan Zod, class-validator, JSON
   Schema/AJV, atau parser terikat ukuran sesuai konteks.
@@ -180,9 +211,24 @@ boleh terus naik.
   object/array yang diterima dari caller.
 - Kerjakan hanya file dalam ownership task, dan berikan ownership file yang
   jelas bila mendelegasikan.
-- Jangan membuat dokumen top-level baru bila lokasi dokumentasi proyek sudah ada.
+- Dokumentasi mengikuti `../../DOCS-STANDARD.md`: PRODUCT/DESIGN berada di root,
+  dokumen durabel lain di docs; artefak sesi tidak ditrack.
 - Networked tools read-only secara default; memodifikasi resource eksternal
   butuh persetujuan eksplisit.
+
+### Workflow lintas-agent
+
+- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
+- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
+- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
+  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
+  memeriksa runtime aktif.
+- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
+
+
+- Review pane annotator wajib saat handoff perubahan; request_changes/reject
+  harus ditangani sebelum melanjutkan. Ikuti `../../WORKFLOW.md` → Kerja
+  paralel: claim ownership sebelum menulis, jaga seluruh WIP di checkout aktif.
 
 ## Verifikasi
 
@@ -196,7 +242,7 @@ pnpm type-check
 pnpm build
 ```
 
-GIS, sengaja dipisahkan dari web:
+GIS typecheck terpisah; script test paket GIS meneruskan ke runner root:
 
 ```bash
 pnpm --filter sigura-gis type-check
@@ -225,7 +271,7 @@ Belum ada script Playwright/E2E web yang dipelihara di `package.json`. Untuk
 alur browser kritis, lakukan smoke test eksplisit atau tambahkan harness dalam
 scope task — **jangan mengklaim E2E web lulus bila tidak dijalankan**.
 
-## Pagar dependency refactor
+### Pagar dependency refactor
 
 Target dependency adalah `app/presentation → application/composition → core`
 dan `infrastructure → core`. `core/` bebas Next, React, Prisma, dan database;
@@ -237,6 +283,13 @@ Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
 yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif untuk
 web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh runner pnpm/Vitest.
 Jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
+
+
+Test integrasi wajib `TEST_DATABASE_URL` lokal berakhiran `_test`, tanpa query
+parameter/fragment, dan `TEST_DATABASE_DISPOSABLE=1`; database harus sudah ada.
+Helper dapat membuat pasangan `_migration_test`; DATABASE_URL aplikasi tidak
+menjadi fallback. Dokumentasi saja: periksa links/headings/command-source,
+hash ADR/arsip/WIP dan `git diff --check`; full app tests/build tidak wajib.
 
 ## Definition of Done
 
@@ -254,32 +307,31 @@ Jangan menjalankan `git reset --hard`, `git clean`, checkout destruktif,
 lain. Jangan commit, push, merge, publish, release, mengubah credential, atau
 memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
 
-## Workflow lintas-agent
-
-- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
-- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
-- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
-  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
-  memeriksa runtime aktif.
-- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
-
 ## Rujukan
 
-Peta dokumentasi mendalam ada di `README.md` (bagian Dokumentasi): CI/CD
-(`docs/operations.md`), setup HTTPS development, panduan ikon PWA, dan
-arsip spec desain Wilkerstat. Bahasa visual dan konteks produk di
-`docs/design.md`.
+[README](README.md#dokumentasi) memetakan seluruh dokumen durabel.
+[PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md), [arsitektur](docs/architecture.md),
+[API](docs/api.md), [database](docs/database.md), [operations](docs/operations.md),
+[development](docs/development.md), [HTTPS](docs/setup/https-setup.md),
+[ikon PWA](docs/setup/pwa-icons-guide.md), [GIS](services/gis/README.md) dan
+[Nginx opsional](nginx/README.md). Source otoritatif: package.json/lock,
+prisma/schema.prisma+migrations, next.config.ts, eslint config+allowlist,
+Dockerfile/Compose/entrypoint/workflows dan tests aktif.
+
+Blocker runtime: Dockerfile/entrypoint GIS merujuk migration atomic 20260723
+yang tidak tersedia; jangan mengklaim build/deploy siap sebelum diperbaiki.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
 
-Skill khusus repo ini ada di `.claude/skills/` dan otomatis terbaca Claude Code
-maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowers,
-`documentation-lookup`, dll.) global — tidak diulang di sini.
+Blok routing ini dirawat **manual** sesuai isi `.claude/skills/`; jangan memanggil
+`/skill-routing` atau menjalankan sync skill global untuk target repo. Ketersediaan
+skill/tool harus diperiksa pada harness aktif. Superpowers dan Impeccable global
+bukan salinan lokal. Buka Impeccable global sebelum mengubah tampilan atau konteks
+PRODUCT/DESIGN; jangan mengklaim ia ada di `.claude/skills/`.
 
 | Skill | Kondisi Pemicu (Trigger) |
 |---|---|
-| `impeccable` | Buka sebelum menyentuh file UI di `src/presentation/components/`, maps, atau `src/app/**/page.tsx` yang mengubah tampilan |
 | `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
 | `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
 | `shadcn` | Buka sebelum menambah atau memodifikasi komponen UI dari registry shadcn (`components.json`) |
@@ -289,8 +341,8 @@ maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowe
 ### Skill di subfolder
 
 Baru aktif kalau sesi dibuka **dari folder itu**, bukan dari root repo.
-Sesi di subfolder tetap ikut melihat skill root — Claude Code dan OpenCode
-menelusuri ke atas sampai root repo, jadi daftarnya bertambah, bukan berganti:
+Periksa discovery harness ketika membuka subfolder; jangan menganggap aktivasi
+otomatis. Daftar lokal tambahan:
 
 | Folder | Skill tambahan | Kondisi Pemicu (Trigger) |
 |---|---|---|

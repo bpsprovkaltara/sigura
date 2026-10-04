@@ -1,193 +1,66 @@
-# Setup HTTPS untuk Development PWA
+# HTTPS Lokal untuk Development SIGURA
 
-Panduan ini menjelaskan cara setup HTTPS untuk development agar PWA dapat diakses dari perangkat Android dengan akses penuh ke kamera dan lokasi.
+Secure context diperlukan untuk kamera/lokasi pada perangkat lapangan yang
+mengakses web melalui jaringan lokal. [Development](../development.md) adalah
+setup utama; sertifikat dan CA lokal bukan konfigurasi produksi.
 
-## 🔧 Setup di Mac (Sudah Selesai)
+## Sertifikat lokal
 
-Setup berikut sudah dikonfigurasi:
-
-- ✅ mkcert terinstall
-- ✅ SSL certificates ter-generate untuk `localhost` dan `192.168.1.84`
-- ✅ PWA enabled di development mode
-- ✅ Script `dev:https` tersedia
-
-## 📱 Setup di Android
-
-Untuk mengakses aplikasi dari Android dengan fitur lengkap (kamera, lokasi, PWA install), ikuti langkah berikut:
-
-### 1. Install mkcert CA Certificate di Android
-
-**Cara 1: Melalui File Transfer (Recommended)**
-
-1. Di Mac, export root certificate:
-   ```bash
-   mkcert -CAROOT
-   ```
-
-2. Copy file `rootCA.pem` dari folder yang ditampilkan ke Android:
-   ```bash
-   # Contoh: Copy ke folder Downloads
-   cp "$(mkcert -CAROOT)/rootCA.pem" ~/Downloads/mkcert-root-ca.crt
-   ```
-
-3. Transfer file `mkcert-root-ca.crt` ke Android melalui:
-   - AirDrop (jika Mac dan Android support)
-   - Email ke diri sendiri
-   - Google Drive / Cloud storage
-   - USB cable
-
-4. **PENTING: Cara Install yang Benar (Android 11+)**
-   Jangan langsung buka file dari notifikasi. Ikuti langkah ini:
-   - Buka **Settings** di HP
-   - Cari menu **Security** atau **Biometrics and security**
-   - Pilih **Encryption & credentials** (atau **Other security settings**)
-   - Pilih **Install from storage** / **Install a certificate**
-   - Pilih **CA certificate** (bukan User certificate atau VPN/App user cert)
-   - Jika muncul warning "Your data won't be private", pilih **Install anyway**
-   - Masukkan PIN/Pattern HP anda
-   - Pilih file `mkcert-root-ca.crt` yang tadi di-transfer
-
-5. **Untuk Android Lama (< 11)**
-   - Buka file `mkcert-root-ca.crt` langsung
-   - Beri nama: `mkcert Local CA`
-   - Pilih penggunaan: `VPN and apps`
-   - Klik **OK/Install**
-
-**Cara 2: Melalui QR Code**
-
-1. Install `qrencode` di Mac:
-   ```bash
-   brew install qrencode
-   ```
-
-2. Generate QR code dari certificate:
-   ```bash
-   cat "$(mkcert -CAROOT)/rootCA.pem" | qrencode -t UTF8
-   ```
-
-3. Scan QR code menggunakan Android, save file, dan install certificate
-
-### 2. Verifikasi Certificate Terinstall
-
-Di Android, buka:
-```
-Settings > Security > Encryption & credentials > User credentials
+Siapkan mkcert pada mesin development dan CA lokal, pilih IP LAN mesin yang
+benar. Script package dev:https membaca nama file tetap berikut; sesuaikan IP
+pada argumen mkcert tanpa mengubah nama file:
+```bash
+mkcert -install
+mkcert -cert-file certs/localhost+3.pem -key-file certs/localhost+3-key.pem localhost 127.0.0.1 ::1
 ```
 
-Pastikan `mkcert Local CA` muncul di daftar.
+Untuk akses HP lewat LAN, ulangi command dengan IP mesin sebagai argumen tambahan
+(misalnya 192.168.1.84 hanya bila itu IP mesin aktual). Jangan menganggap IP atau
+tanggal masa berlaku dari sesi lama masih benar. Periksa subject/SAN/expiry:
+```bash
+openssl x509 -in certs/localhost+3.pem -noout -dates -ext subjectAltName
+mkcert -CAROOT
+```
 
-### 3. Jalankan Development Server
+Berkas CA rootCA.pem dari lokasi mkcert dapat dipindahkan ke perangkat uji,
+lalu dipasang sebagai CA certificate lewat pengaturan keamanan Android.
+Nama menu berbeda menurut versi/perangkat. **Jangan membagikan rootCA-key.pem**
+atau private key server. Ini trust lokal untuk perangkat uji, bukan CA publik.
 
-Di Mac, jalankan server dengan HTTPS:
+## Jalankan dan akses
 
 ```bash
-npm run dev:https
+pnpm dev:https
 ```
 
-Server akan berjalan di:
-- HTTP: `http://localhost:3000` (Next.js dev server)
-- HTTPS: `https://localhost:3001` (SSL proxy)
-- HTTPS (network): `https://192.168.1.84:3001` (accessible dari Android)
+Next berjalan HTTP :3000; local-ssl-proxy HTTPS :3001 dengan hostname 0.0.0.0.
+Gunakan https://localhost:3001 atau https://IP_LAN_MESIN:3001 pada WiFi yang sama,
+set NEXTAUTH_URL sesuai origin uji agar callback/session cocok.
 
-### 4. Akses dari Android
+## Batas PWA dan pengujian
 
-1. Pastikan Android dan Mac terhubung ke **WiFi yang sama**
+[next.config.ts](../../next.config.ts) menonaktifkan next-pwa saat
+NODE_ENV=development. HTTPS development mengaktifkan secure context kamera/GPS,
+tetapi tidak membuktikan service worker produksi atau install PWA bekerja.
+Smoke PWA harus memakai hasil build produksi yang sesuai pada environment uji
+dengan HTTPS, manifest/ikon dan registration service worker terverifikasi.
 
-2. Di Chrome Android, buka:
-   ```
-   https://192.168.1.84:3001
-   ```
+Uji izin kamera/GPS, tap/kontras lapangan, identitas owner outbox, status offline,
+pengisian offline→online dan cold relaunch snapshot yang dipin. Jangan menguji
+foto usaha/IndexedDB V1 atau mengklaim push notification yang belum ada.
 
-3. Jika certificate sudah terinstall dengan benar, halaman akan terbuka tanpa warning
+## Troubleshooting
 
-4. Sekarang Anda bisa:
-   - ✅ Akses kamera
-   - ✅ Akses lokasi (GPS)
-   - ✅ Install PWA (tombol "Install app" akan muncul)
+- Sertifikat tidak dipercaya: cocokkan CA perangkat dengan CA yang menerbitkan
+  sertifikat; cek SAN IP/domain dan masa berlaku.
+- Kamera/GPS gagal: pastikan HTTPS :3001, izin browser/perangkat dan secure context.
+- Connection refused/timeout: cek proses Next/proxy, IP/WiFi dan izinkan koneksi
+  Node di firewall sesuai kebutuhan; jangan menonaktifkan seluruh firewall.
+- IP berubah: terbitkan ulang sertifikat dengan SAN IP baru, nama file tetap.
+- Install PWA tidak muncul: pastikan bukan mode dev yang menonaktifkan worker,
+  lalu periksa manifest, aset ikon dan service worker pada environment uji.
 
-## 🔍 Troubleshooting
+## Rujukan
 
-### "Your connection is not private" di Chrome Android
-
-**Penyebab:** Certificate belum terinstall di Android
-
-**Solusi:**
-- Pastikan certificate sudah diinstall dengan benar (lihat langkah 1 & 2)
-- Restart Chrome Android setelah install certificate
-
-### Kamera/Lokasi masih tidak berfungsi
-
-**Penyebab:** Mengakses via HTTP bukan HTTPS
-
-**Solusi:**
-- Pastikan menggunakan `https://` (bukan `http://`)
-- Pastikan mengakses port `3001` (SSL proxy), bukan `3000`
-
-### Tidak bisa akses (Connection Refused / Timeout)
-**Gejala:** Loading terus menerus atau "This site can't be reached" (ERR_CONNECTION_TIMED_OUT).
-
-**Penyebab:** Firewall Mac memblok koneksi dari HP.
-
-**Solusi:**
-1. Matikan Firewall sementara untuk test:
-   ```bash
-   sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate off
-   ```
-2. Atau izinkan node:
-   - Buka **System Settings** > **Network** > **Firewall**
-   - Klik **Options**
-   - Pastikan "Block all incoming connections" **OFF**
-   - Klik "+" dan tambahkan `node` (biasanya di `/usr/local/bin/node` atau via `which node`)
-   - Set ke "Allow incoming connections"
-
-### "Your connection is not private" (NET::ERR_CERT_AUTHORITY_INVALID)
-**Penyebab:** CA Certificate belum terinstall dengan benar sebagai **Root CA**.
-
-**Solusi:**
-- Uninstall certificate lama di Android (User credentials)
-- Install ulang menggunakan langkah **"Cara Install yang Benar (Android 11+)"** di atas.
-- Pastikan memilih **CA Certificate**, bukan "VPN and apps user certificate".
-
-**Atau** add exception untuk Node.js di:
-```
-System Settings > Network > Firewall > Options > Add Node.js
-```
-
-### PWA Install button tidak muncul
-
-**Checklist:**
-- ✅ Mengakses via HTTPS
-- ✅ Manifest.json terbaca (check di Chrome DevTools > Application > Manifest)
-- ✅ Service Worker registered (check di Chrome DevTools > Application > Service Workers)
-- ✅ Icons tersedia di `/public` folder
-
-## 📝 Catatan Penting
-
-1. **Certificate Expiry**: Certificate yang di-generate valid selama 3 tahun (sampai 5 March 2028)
-
-2. **IP Address Berubah**: Jika IP Mac berubah, generate ulang certificate:
-   ```bash
-   cd certs
-   mkcert localhost 127.0.0.1 <IP_BARU> ::1
-   ```
-
-3. **Production**: Jangan gunakan setup ini untuk production. Untuk production, gunakan HTTPS certificate resmi dari Let's Encrypt atau penyedia SSL lainnya.
-
-4. **Security**: mkcert CA hanya untuk local development. Jangan share `rootCA-key.pem` ke siapapun.
-
-## 🎯 Testing PWA Features
-
-Setelah setup berhasil, test fitur-fitur berikut:
-
-- [ ] Akses kamera untuk foto usaha
-- [ ] Akses GPS untuk geotagging
-- [ ] Install PWA ke home screen Android
-- [ ] Offline functionality
-- [ ] Push notifications (jika diimplementasikan)
-
-## 📚 Resources
-
-- [mkcert Documentation](https://github.com/FiloSottile/mkcert)
-- [PWA Installation Criteria](https://web.dev/install-criteria/)
-- [Geolocation API](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API)
-- [Camera API (MediaDevices)](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+[README root](../../README.md), [development](../development.md),
+[ikon PWA](pwa-icons-guide.md), [operations produksi](../operations.md).
