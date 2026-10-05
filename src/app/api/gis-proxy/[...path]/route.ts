@@ -2,14 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 /**
- * Proxy ke GIS service (services/gis).
+ * Internal destination for the browser GIS proxy rewrite.
  *
- * Alasan: (1) session token NextAuth = cookie httpOnly, tidak bisa dibaca
- * client JS — diteruskan di sini sebagai Bearer untuk JwtGuard; (2) API key
- * GIS tetap di server (GIS_API_KEY), tidak pernah masuk bundle browser.
- *
- * Semua request wajib punya session login (audience internal). Saat portal
- * publik dibuka nanti, longgarkan GET read-only di sini.
+ * The public URL stays under /api/gis/:path+. Static Next route handlers at
+ * /api/gis/areas are resolved first; unmatched GIS URLs are rewritten here.
  */
 const GIS_URL = process.env.GIS_URL ?? "http://localhost:4000";
 

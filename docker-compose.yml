@@ -133,9 +133,6 @@ services:
 
       # App Config
       NODE_ENV: production
-      # Bun specific
-      BUN_ENV: production
-
       # GIS service (proxy /api/gis meneruskan ke sini)
       GIS_URL: http://gis:4000
       GIS_API_KEY: ${GIS_API_KEY:-}

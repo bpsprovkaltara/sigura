@@ -85,6 +85,17 @@ const withPWA = withPWAInit({
 const nextConfig: NextConfig = {
   output: 'standalone', // Required for Docker deployment
 
+  async rewrites() {
+    return {
+      afterFiles: [
+        {
+          source: "/api/gis/:path+",
+          destination: "/api/gis-proxy/:path*",
+        },
+      ],
+    };
+  },
+
   // Pin the workspace root so Turbopack does not walk the parent multi-repo tree.
   turbopack: {
     root: path.resolve(__dirname),

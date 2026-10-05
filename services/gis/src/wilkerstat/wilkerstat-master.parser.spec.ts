@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as XLSX from "xlsx";
 import { hashCodeSet, masterSpec, resolveMasterDataset } from "./wilkerstat-datasets";
 import { WilkerstatMasterParser } from "./wilkerstat-master.parser";
@@ -9,7 +10,7 @@ import { parseVersionCode } from "./wilkerstat-version-code";
 
 const parser = new WilkerstatMasterParser();
 const version = parseVersionCode("2025.2");
-const repositoryRoot = resolve(import.meta.dir, "../../../..");
+const repositoryRoot = fileURLToPath(new URL("../../../..", import.meta.url));
 const masterDir = resolve(repositoryRoot, "docs/6500/Master");
 const hierarchyDir = resolve(repositoryRoot, "docs/6500/Hirarki");
 

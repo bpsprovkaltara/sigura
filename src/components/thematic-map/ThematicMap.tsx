@@ -164,7 +164,7 @@ export function ThematicMap() {
     const map = useRef<maplibregl.Map | null>(null);
     const [mapReady, setMapReady] = useState(false);
     /** Nama area yang pernah diklik — untuk label breadcrumb */
-    const nameByCode = useRef(new Map<string, string>());
+    const [nameByCode, setNameByCode] = useState(() => new Map<string, string>());
     const popupRef = useRef<maplibregl.Popup | null>(null);
 
     const {
@@ -250,7 +250,10 @@ export function ThematicMap() {
 
     // Konteks untuk click handler (terpasang sekali di init map)
     const clickCtx = useRef<{ datasetLevelIdx: number | null }>({ datasetLevelIdx: null });
-    clickCtx.current = { datasetLevelIdx };
+
+    useEffect(() => {
+        clickCtx.current = { datasetLevelIdx };
+    }, [datasetLevelIdx]);
 
     // Default versi = yang ACTIVE bila ada — dropdown sekarang tampilkan semua status
     // (admin/supervisor-only, lihat proxy.ts) supaya DRAFT bisa di-preview & jadi target import.
@@ -364,7 +367,11 @@ export function ThematicMap() {
                 const f = e.features?.[0];
                 if (!f) return;
                 const props = f.properties as { code: string; name: string; level: AreaLevel };
-                nameByCode.current.set(props.code, props.name);
+                setNameByCode((current) => {
+                    const next = new Map(current);
+                    next.set(props.code, props.name);
+                    return next;
+                });
 
                 const nextIdx = DRILL_LEVELS.indexOf(props.level) + 1;
                 if (nextIdx >= DRILL_LEVELS.length) {
@@ -565,7 +572,7 @@ export function ThematicMap() {
                                     onClick={() => jumpToDepth(i + 1)}
                                     className="rounded px-1 hover:text-foreground"
                                 >
-                                    {nameByCode.current.get(code) ?? code}
+                                    {nameByCode.get(code) ?? code}
                                 </button>
                             </span>
                         ))}

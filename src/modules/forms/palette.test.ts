@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { fieldConfigsToSchema, type FieldConfig } from "./palette";
 import { validateAnswers } from "./validate";
 import { publishFormVersionSchema } from "./schema";

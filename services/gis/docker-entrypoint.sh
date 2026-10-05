@@ -7,7 +7,7 @@ attempt=0
 
 echo "Waiting for database and applying Wilkerstat migration..."
 while [ "$attempt" -lt "$max_attempts" ]; do
-  if DATABASE_URL="$MIGRATION_URL" bunx prisma db execute \
+  if DATABASE_URL="$MIGRATION_URL" ./node_modules/.bin/prisma db execute \
     --schema=/app/prisma/schema.prisma \
     --file=/app/prisma/migrations/20260723000000_atomic_wilkerstat_import/migration.sql; then
     exec "$@"

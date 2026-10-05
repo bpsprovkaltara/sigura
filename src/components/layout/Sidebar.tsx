@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn, isActiveRoute } from "@/lib/utils";
 import { Map as MapIcon, LogOut, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,6 +64,7 @@ function SidebarContent({
     isCollapsed?: boolean;
     userRole?: string;
 }) {
+    const router = useRouter();
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     const onSignOut = async () => {
@@ -71,7 +72,7 @@ function SidebarContent({
 
         setIsLoggingOut(true);
         try {
-            await handleSignOut();
+            await handleSignOut(router.replace);
         } catch {
             toast.error("Gagal logout", {
                 description: "Silakan coba lagi atau refresh halaman",

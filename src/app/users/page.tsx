@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -38,7 +38,7 @@ export default function UsersPage() {
     }, [session, status, router]);
 
     // Fetch users
-    const fetchUsers = async () => {
+    const fetchUsers = useCallback(async () => {
         try {
             setIsLoading(true);
             const response = await fetch("/api/users");
@@ -54,13 +54,17 @@ export default function UsersPage() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        if (session?.user.role === "ADMIN") {
-            fetchUsers();
-        }
-    }, [session]);
+        if (session?.user.role !== "ADMIN") return;
+
+        const timer = window.setTimeout(() => {
+            void fetchUsers();
+        }, 0);
+
+        return () => window.clearTimeout(timer);
+    }, [session?.user.role, fetchUsers]);
 
     const handleDelete = async (user: User) => {
         try {

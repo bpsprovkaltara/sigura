@@ -2,31 +2,37 @@
   "name": "sigura",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "services/gis"
-  ],
+  "engines": {
+    "node": ">=20.19.0 <21"
+  },
   "overrides": {
     "multer": "2.2.0"
   },
   "scripts": {
-    "dev": "bun --bun next dev",
-    "dev:gis": "bun run --filter sigura-gis dev",
-    "dev:all": "concurrently -k -n web,gis -c blue,green \"bun --bun next dev\" \"bun run --filter sigura-gis dev\"",
-    "dev:https": "bun --bun next dev & local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0",
-    "build": "prisma generate && bun --bun next build",
-    "build:node": "prisma generate && next build",
-    "start": "bun --bun next start",
+    "dev": "next dev",
+    "dev:gis": "pnpm --filter sigura-gis dev",
+    "dev:all": "concurrently -k -n web,gis -c blue,green \"next dev\" \"pnpm --filter sigura-gis dev\"",
+    "dev:https": "concurrently -k -n web,https -c blue,green \"next dev\" \"local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0\"",
+    "build": "prisma generate && next build --webpack",
+    "start": "next start",
     "lint": "eslint",
-    "db:seed": "bun prisma/seed.ts",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:integration:setup": "tsx services/gis/test/setup-integration-db.ts",
+    "test:integration": "pnpm test:integration:setup && vitest run --config vitest.integration.config.ts",
+    "test:e2e": "pnpm test:integration:setup && vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts",
+    "db:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "setup:postgis": "bun scripts/setup-postgis.ts",
-    "test:gis:integration": "bun run --cwd services/gis test:integration",
-    "test:detect": "bun scripts/test-detect-area.ts",
-    "retire:v1": "bun scripts/retire-v1.ts",
-    "test:db": "bun scripts/test-db.ts",
-    "create:admin": "bun scripts/create-admin.ts",
-    "seed:bps-users": "bun scripts/seed-bps-users.ts"
+    "setup:postgis": "tsx scripts/setup-postgis.ts",
+    "test:gis:integration": "pnpm --filter sigura-gis test:integration",
+    "test:detect": "tsx scripts/test-detect-area.ts",
+    "retire:v1": "tsx scripts/retire-v1.ts",
+    "test:db": "tsx scripts/test-db.ts",
+    "create:admin": "tsx scripts/create-admin.ts",
+    "seed:bps-users": "tsx scripts/seed-bps-users.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -63,25 +69,29 @@
     "react-hook-form": "^7.67.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.1.13",
     "zustand": "^5.0.9"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/bcrypt": "^6.0.0",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^20",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
+    "@vitest/coverage-v8": "4.1.8",
+    "babel-loader": "^10.1.1",
     "concurrently": "^10.0.3",
     "eslint": "^9",
     "eslint-config-next": "16.3.3",
     "fake-indexeddb": "^6.2.5",
     "local-ssl-proxy": "^2.0.5",
     "tailwindcss": "^4",
+    "tsx": "^4.21.0",
     "tw-animate-css": "^1.4.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "4.1.8"
   },
-  "trustedDependencies": [
-    "unrs-resolver"
-  ]
+  "packageManager": "pnpm@12.6.0+sha512.3ef68f951cb111ac204b4a5a16f0b2ddf0da56a96e0413e81d855d9f0b55ef926714709028e1cd00c405c2c5fb7b9e8ec4dc46777c805d0373c2f2ff00fd20ec"
 }

@@ -2,11 +2,11 @@
  * Final retirement gate for the SIGURA V1 database objects.
  *
  * The default mode is a read-only audit:
- *   bun scripts/retire-v1.ts
+ *   pnpm retire:v1
  *
  * Destructive mode is intentionally cumbersome and must only be used during an
  * approved maintenance window, after a restorable backup has been produced:
- *   bun scripts/retire-v1.ts --apply \
+ *   pnpm retire:v1 --apply \
  *     --confirm=RETIRE_SIGURA_V1 \
  *     --backup-verified=RESTORE_TESTED \
  *     --backup-file=/absolute/path/to/verified-backup.sql

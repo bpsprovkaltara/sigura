@@ -1,31 +1,25 @@
 # syntax=docker/dockerfile:1.4
 
-# Stage 1: Dependencies with Bun (faster install)
-FROM oven/bun:1.2-alpine AS deps
+# Stage 1: dependencies with the pinned Node.js + pnpm toolchain
+FROM node:20.19-alpine AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
+RUN corepack enable
 
 # Copy package files (termasuk workspace member - wajib untuk frozen lockfile)
-COPY package.json bun.lock ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY services/gis/package.json services/gis/package.json
 
-# Use cache mount for bun cache
-RUN --mount=type=cache,target=/root/.bun \
-    bun install --frozen-lockfile
+# Use cache mount for pnpm's content-addressable store
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
-# Stage 2: Builder with Node.js (stable for Next.js build)
-FROM node:20-alpine AS builder
-WORKDIR /app
-
-# Install openssl for Prisma
-RUN apk add --no-cache openssl
-
-# Copy dependencies from deps stage
-COPY --from=deps /app/node_modules ./node_modules
+# Stage 2: Builder
+FROM deps AS builder
 
 # Copy prisma schema first and generate (better caching)
 COPY prisma ./prisma
-RUN npx prisma generate
+RUN pnpm exec prisma generate
 
 # Copy source files
 COPY src ./src
@@ -35,6 +29,7 @@ COPY components.json ./
 
 # Copy operational scripts
 COPY scripts ./scripts
+COPY bps_username.txt ./bps_username.txt
 
 # Copy package.json for build script
 COPY package.json ./
@@ -45,10 +40,10 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 # Use cache mount for Next.js cache
 RUN --mount=type=cache,target=/app/.next/cache \
-    npm run build:node
+    pnpm build
 
-# Stage 3: Runner with Bun (fast runtime)
-FROM oven/bun:1.2-alpine AS runner
+# Stage 3: Node.js runtime
+FROM node:20.19-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -72,19 +67,15 @@ RUN mkdir -p /app/public/uploads/photos && \
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Copy Prisma (required for runtime)
+# Copy runtime tools for Prisma migrations and operational TypeScript scripts.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin ./node_modules/.bin
-COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 
 # Copy scripts for admin tasks
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 
 # Copy bps_username.txt for user seeding
-COPY --chown=nextjs:nodejs bps_username.txt ./bps_username.txt
+COPY --from=builder --chown=nextjs:nodejs /app/bps_username.txt ./bps_username.txt
 
 # Make entrypoint executable
 RUN chmod +x ./scripts/docker-entrypoint.sh
@@ -100,4 +91,4 @@ ENV HOSTNAME="0.0.0.0"
 ENTRYPOINT ["./scripts/docker-entrypoint.sh"]
 
 # Default command passed to entrypoint
-CMD ["bun", "server.js"]
+CMD ["node", "server.js"]

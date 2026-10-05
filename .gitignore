@@ -65,3 +65,15 @@ next-env.d.ts
 /plans/
 /docs/audits/
 /docs/reports/
+
+# Indeks dan skill lokal, bukan kontrak repo
+/.codegraph/
+/services/gis/.claude/
+
+# Scaffold sesi perencanaan, bukan dokumen durabel
+/specs/
+
+# Keluaran build PWA, dibuat ulang oleh next build
+/public/sw.js
+/public/workbox-*.js
+/public/fallback-*.js

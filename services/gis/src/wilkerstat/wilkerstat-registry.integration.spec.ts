@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import * as XLSX from "xlsx";
 import { integrationDatabaseUrl } from "../../test/integration-database";
 import { PrismaService } from "../prisma/prisma.service";

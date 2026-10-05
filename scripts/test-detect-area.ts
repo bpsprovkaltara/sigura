@@ -3,11 +3,11 @@
  * ACTIVE, ambil titik di dalamnya (ST_PointOnSurface), assert detectArea
  * menemukan kode yang sama. Assert juga titik di tengah laut (0,0) → null.
  *
- * Prasyarat: DATABASE_URL hidup, schema terpasang, dan `bun run setup:postgis`
+ * Prasyarat: DATABASE_URL hidup, schema terpasang, dan `pnpm setup:postgis`
  * sudah dijalankan, dan ada WilkerstatVersion berstatus ACTIVE dengan Area
  * level SLS ber-geom dari import GIS service.
  *
- * Usage: bun run test:detect
+ * Usage: pnpm test:detect
  */
 import assert from "node:assert";
 import { PrismaClient } from "@prisma/client";

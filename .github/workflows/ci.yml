@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://sigura:sigura_ci@localhost:5432/sigura_ci
+      NEXTAUTH_SECRET: ci-nextauth-secret
+      NEXTAUTH_URL: http://localhost:3000
+      GIS_API_KEY: ci-gis-api-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: pnpm
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck web
+        run: pnpm type-check
+      - name: Typecheck GIS
+        run: pnpm --filter sigura-gis typecheck
+      - name: Run unit tests
+        run: pnpm test
+      - name: Build web
+        run: pnpm build
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_DB: sigura_test
+          POSTGRES_USER: sigura
+          POSTGRES_PASSWORD: sigura_ci
+        options: >-
+          --health-cmd "pg_isready -U sigura -d sigura_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    env:
+      DATABASE_URL: postgresql://sigura:sigura_ci@localhost:5432/sigura_test
+      TEST_DATABASE_URL: postgresql://sigura:sigura_ci@localhost:5432/sigura_test
+      TEST_DATABASE_DISPOSABLE: "1"
+      NEXTAUTH_SECRET: ci-nextauth-secret
+      NEXTAUTH_URL: http://localhost:3000
+      GIS_API_KEY: ci-gis-api-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: pnpm
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run GIS integration tests
+        run: pnpm test:integration
+      - name: Run GIS HTTP boundary tests
+        run: pnpm test:e2e

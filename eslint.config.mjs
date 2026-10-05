@@ -2,19 +2,166 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+import {
+  escapeGlob,
+  LAYER_ALLOWLIST,
+  LAYER_MAX,
+  SIZE_ALLOWLIST,
+  SIZE_MAX,
+} from "./eslint.legacy-allowlist.mjs";
+
+function assertAllowlist(name, list, max) {
+  if (list.length > max) {
+    throw new Error(
+      `${name}: ${list.length} entri melebihi batas ${max}. ` +
+        "Pengecualian arsitektur hanya boleh menyusut.",
+    );
+  }
+}
+
+assertAllowlist("LAYER_ALLOWLIST", LAYER_ALLOWLIST, LAYER_MAX);
+assertAllowlist("SIZE_ALLOWLIST", SIZE_ALLOWLIST, SIZE_MAX);
+
+const FRAMEWORK_MODULES = [
+  "next",
+  "next/*",
+  "next-auth*",
+  "@prisma/client",
+  "react",
+  "react-dom",
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
+    "coverage/**",
     "next-env.d.ts",
     "**/.claude/**",
     ".codegraph/**",
+    ".worktrees/**",
+    "src/generated/**",
+    "public/sw.js",
+    "public/workbox-*.js",
+    "public/fallback-*.js",
   ]),
+  {
+    name: "architecture/core-isolated",
+    files: ["src/core/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/generated/**",
+                "**/infrastructure/**",
+                "**/application/**",
+                "**/presentation/**",
+                "**/interface-adapters/**",
+              ],
+              message: "core/ tidak boleh bergantung pada lapisan luar.",
+            },
+            {
+              group: FRAMEWORK_MODULES,
+              message: "core/ harus bebas dari framework dan Prisma.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "architecture/app-through-composition",
+    files: ["src/app/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/infrastructure/database/**", "**/generated/**"],
+              message: "app/ harus memakai application/composition, bukan database konkret.",
+            },
+            {
+              group: ["@/core/use-cases/**"],
+              allowTypeImports: true,
+              message: "Use case dirakit melalui application/composition.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "architecture/presentation-isolated",
+    files: ["src/presentation/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/infrastructure/**", "**/generated/**"],
+              message: "presentation/ tidak boleh mengimpor infrastruktur konkret.",
+            },
+            {
+              group: ["@/core/use-cases/**"],
+              allowTypeImports: true,
+              message: "presentation/ tidak menjalankan use case langsung.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "architecture-server-actions",
+    files: ["src/**/actions.{ts,tsx}", "src/**/*.actions.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/infrastructure/database/**", "**/generated/**"],
+              message: "Server Action harus memanggil composition, bukan database konkret.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "architecture-file-size",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/generated/**"],
+    rules: {
+      "max-lines": ["error", { max: 600, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  ...(LAYER_ALLOWLIST.length
+    ? [
+        {
+          name: "architecture-legacy-layer-exceptions",
+          files: LAYER_ALLOWLIST.map(escapeGlob),
+          rules: { "@typescript-eslint/no-restricted-imports": "off" },
+        },
+      ]
+    : []),
+  ...(SIZE_ALLOWLIST.length
+    ? [
+        {
+          name: "architecture-legacy-size-exceptions",
+          files: SIZE_ALLOWLIST.map(escapeGlob),
+          rules: { "max-lines": "off" },
+        },
+      ]
+    : []),
 ]);
 
 export default eslintConfig;
