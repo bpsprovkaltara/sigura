@@ -20,8 +20,10 @@ dipilih, PORT opsional. GIS tidak otomatis mendaftarkan ApiClient dari environme
 
 ## Perintah
 
-Manifest paket: dev `tsx watch src/main.ts`, start `tsx src/main.ts`,
-typecheck/type-check `tsc --noEmit`, prisma:generate terhadap schema root.
+Manifest paket: dev/start memakai Bun (`bun --watch` / `bun`) agar
+`emitDecoratorMetadata` Nest hidup; `tsx` tidak mengirim metadata itu dan
+membuat DI controller/guard undefined. typecheck/type-check `tsc --noEmit`,
+prisma:generate terhadap schema root.
 test, test:coverage, test:integration:setup, test:integration dan test:e2e
 meneruskan ke scripts root memakai pnpm --workspace-root. Integrasi/HTTP E2E
 memerlukan PostGIS lokal disposable dengan TEST_DATABASE_URL dan

@@ -13,7 +13,6 @@ import {
     WilkerstatRegistryService,
 } from "./wilkerstat-registry.service";
 import { WilkerstatReleaseService } from "./wilkerstat-release.service";
-import { WilkerstatStagingRepository } from "./wilkerstat-staging.repository";
 import { WilkerstatVersionService } from "./wilkerstat-version.service";
 
 const VERSION = "2094.2";
@@ -193,11 +192,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
         registry = new WilkerstatRegistryService(prisma, new WilkerstatMasterParser());
         polygons = new WilkerstatPolygonService(prisma, new WilkerstatPolygonParser());
         readiness = new WilkerstatReadinessService(prisma);
-        releases = new WilkerstatReleaseService(
-            prisma,
-            new WilkerstatStagingRepository(),
-            readiness
-        );
+        releases = new WilkerstatReleaseService(prisma);
     });
 
     afterAll(async () => {

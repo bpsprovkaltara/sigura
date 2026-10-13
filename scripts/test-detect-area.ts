@@ -1,5 +1,5 @@
 /**
- * Check src/modules/spatial detectArea: pilih satu SLS nyata dari Area versi
+ * Check spatial().detectArea: pilih satu SLS nyata dari Area versi
  * ACTIVE, ambil titik di dalamnya (ST_PointOnSurface), assert detectArea
  * menemukan kode yang sama. Assert juga titik di tengah laut (0,0) → null.
  *
@@ -11,7 +11,7 @@
  */
 import assert from "node:assert";
 import { PrismaClient } from "@prisma/client";
-import { detectArea } from "../src/modules/spatial";
+import { spatial } from "../src/application/composition/spatial";
 
 const prisma = new PrismaClient();
 
@@ -30,14 +30,14 @@ async function main() {
         LIMIT 1`;
     assert.ok(sample, "Butuh minimal 1 Area level SLS ber-geom di versi ACTIVE untuk test ini");
 
-    const hit = await detectArea(sample.lat, sample.lng);
+    const hit = await spatial().detectArea(sample.lat, sample.lng);
     assert.ok(hit, `detectArea(${sample.lat}, ${sample.lng}) harus menemukan SLS ${sample.code}`);
     assert.strictEqual(hit!.areaCode, sample.code, "areaCode harus cocok dengan SLS sumber");
     assert.strictEqual(hit!.versionCode, activeVersion!.code, "versionCode harus versi ACTIVE");
     console.log(`✅ Titik dalam SLS ${sample.code} (${sample.name}) terdeteksi benar`);
 
     // Titik di tengah laut (0,0) — jauh dari wilayah Kalimantan Utara manapun
-    const oceanHit = await detectArea(0, 0);
+    const oceanHit = await spatial().detectArea(0, 0);
     assert.strictEqual(oceanHit, null, "Titik (0,0) di tengah laut harus null");
     console.log("✅ Titik (0,0) di luar semua Area → null");
 

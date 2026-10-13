@@ -19,6 +19,8 @@ export type PolygonPackageRepository = Pick<
     | "supersedeCurrentBatch"
     | "createPolygonBatch"
     | "savePolygonFeatures"
+    | "countPolygonOverlaps"
+    | "replaceBatchStats"
 >;
 
 export type PolygonReadRepository = Pick<WilkerstatRepository, "polygonStatus" | "polygonPreview">;
@@ -80,13 +82,25 @@ export async function importPolygonPackage(
             tx
         );
         await repository.savePolygonFeatures(batch.id, input.features, tx);
+        const overlaps = await repository.countPolygonOverlaps(batch.id, tx);
+        const stats: JsonObject = {
+            ...input.stats,
+            warnings: overlaps
+                .filter((entry) => entry.pairs > 0)
+                .map((entry) => ({
+                    kind: `overlap${entry.layer}`,
+                    count: entry.pairs,
+                    sample: [],
+                })),
+        };
+        await repository.replaceBatchStats(batch.id, stats, tx);
 
         return {
             batchId: batch.id,
             versionCode: record.code,
             scopeCode: input.scopeCode,
             rowCount: input.rowCount,
-            stats: input.stats,
+            stats,
         };
     });
 }

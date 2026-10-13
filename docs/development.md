@@ -65,9 +65,11 @@ Makefile masih memakai docker-compose; target db-migrate hanya SQL idempotensi J
 
 ## Branching dan commit
 
-Workflow deployment dipicu push main/manual; CI pada pull request dan push main. Konvensi nama branch dan commit belum dipelihara — diisi operator. Jangan commit/push/merge atau mengubah WIP tanpa instruksi. Claim ownership sesuai workflow workspace sebelum menulis.
+Workflow deployment dipicu push main/manual; CI pada pull request dan push main. Konvensi nama branch dan commit belum dipelihara — diisi operator. Jangan commit/push/merge tanpa instruksi. Jangan menimpa working tree orang lain.
 
 ## Alur menambah fitur
+
+Langkah 1–6 di bawah berlaku untuk pola hexagonal (Wilkerstat, Areas, SQL spasial). CRUD forms/projects/submissions tidak diawali use case core.
 
 1. Baca working tree, schema dan kontrak test terbaru; tentukan invariant serta ownership.
 2. Tambahkan test kontrak/perilaku yang gagal; core entity/port/use case mendahului adapter dan composition.
@@ -76,9 +78,20 @@ Workflow deployment dipicu push main/manual; CI pada pull request dan push main.
 5. Verifikasi versi pin, scope kegiatan, offline/idempotensi dan boundary auth; perbarui dokumen durabel.
 6. Jalankan quality gate relevan dan review diff, termasuk allowlist yang hanya boleh menyusut.
 
+## Fitur baru — pilih pola
+
+Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fitur ke composition Next atau ke module Nest. Matriks lengkap ada di [Pola per domain](architecture.md#pola-per-domain).
+
+- Wilkerstat dan Areas: Nest + use case `src/core`. HTTP Wilkerstat hanya di Nest. Jangan menambah composition Next untuk Wilkerstat.
+- Forms, projects, review: `src/modules` + Zod + `@/lib/prisma`, mengikuti action yang sudah ada. Jangan membuat module Nest.
+- Submission yang menulis geometri: tetap di modul submission; PostGIS hanya lewat `spatial()`.
+- Thematic dan dataset GIS lain: entry HTTP tetap service Nest + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
+
+Composition Next yang hidup hanya `areas()` dan `spatial()`. ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Jangan menulis seolah seluruh Server Action sudah lewat composition.
+
 ## Konvensi kode
 
-TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. Jangan akses DB konkret dari app/presentation atau Server Action; raw SQL hanya pada adapter spasial. Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
+TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation dan Server Action baru pada jalur hexagonal tidak mengakses database konkret; forms/projects/submissions yang ada masih memakai `@/lib/prisma` sampai dimigrasi. Raw SQL tetap hanya di adapter spasial. Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
 
 ## Testing
 
@@ -91,7 +104,7 @@ pnpm test:coverage
 pnpm build
 ```
 
-Pilih checks sesuai perubahan; dokumentasi saja memerlukan links/headings/command-source/hash dan diff check, bukan full build/test aplikasi. Unit Vitest menggunakan config root; integrasi memakai config terpisah.
+Pilih checks sesuai perubahan. Untuk perubahan dokumentasi saja, periksa tautan relatif, heading yang sudah ada di file, kecocokan perintah dengan `package.json`, dan `git diff --check`. Full test atau build aplikasi tidak wajib. Unit Vitest menggunakan config root; integrasi memakai config terpisah.
 
 Integration/E2E memerlukan TEST_DATABASE_URL eksplisit PostgreSQL lokal dengan nama aman berakhiran _test maksimal 53 karakter, tanpa query parameter/fragment, dan TEST_DATABASE_DISPOSABLE=1. Database tersebut harus sudah ada. DATABASE_URL aplikasi tidak pernah fallback. Helper dapat membuat database pasangan _migration_test pada server yang sama; account test membutuhkan izin yang sesuai.
 
@@ -117,4 +130,4 @@ Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config
 
 ## Kontribusi
 
-PR menjelaskan trigger, hasil, checks aktual dan keterbatasan. Jaga WIP orang lain, immutable form/wilayah, owner outbox dan trust boundary. Review perubahan melalui annotator sesuai aturan workspace, tindak lanjuti request_changes/reject sebelum handoff. [AGENTS](../AGENTS.md#verifikasi) merinci matriks minimum.
+PR menjelaskan trigger, hasil, checks aktual dan keterbatasan. Jaga perubahan orang lain, immutable form/wilayah, owner outbox dan trust boundary. Reviu independen sebelum serah terima; bila sesi berjalan di herdr, reviu lewat annotator dan tangani `request_changes` atau `reject` sebelum melanjutkan. [AGENTS](../AGENTS.md#verifikasi) merinci matriks minimum.

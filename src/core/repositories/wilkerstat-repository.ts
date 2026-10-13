@@ -156,11 +156,29 @@ export interface WilkerstatRepository {
     findSourceFile(batchId: string, fileId: string): Promise<SourceFile | null>;
     saveMasterRows(batchId: string, rows: MasterRow[], tx: WilkerstatTransaction): Promise<void>;
     savePolygonFeatures(batchId: string, rows: PolygonFeature[], tx: WilkerstatTransaction): Promise<void>;
+    countPolygonOverlaps(
+        batchId: string,
+        tx: WilkerstatTransaction
+    ): Promise<Array<{ layer: WilkerstatPolygonLayer; pairs: number }>>;
+    replaceBatchStats(batchId: string, stats: JsonObject, tx: WilkerstatTransaction): Promise<void>;
+    listCurrentMasterRows(
+        versionId: string,
+        dataset: WilkerstatDataset,
+        tx: WilkerstatTransaction
+    ): Promise<Array<{ code: string; name: string; data: JsonObject }>>;
+    finalizeProvince(versionId: string, tx: WilkerstatTransaction): Promise<void>;
+    assertSnapshotUsable(
+        versionId: string,
+        code: string,
+        legacy: boolean,
+        tx: WilkerstatTransaction
+    ): Promise<void>;
     polygonStatus(input: PolygonSlot): Promise<ImportBatch | null>;
     polygonPreview(input: PolygonPreviewQuery): Promise<GeoJsonFeatureCollection>;
     listReadinessBatches(versionId: string): Promise<BatchFacts[]>;
     materializeAreas(input: MaterializeAreasInput, tx: WilkerstatTransaction): Promise<Record<string, number>>;
     writeCorrespondences(input: CorrespondenceInput, tx: WilkerstatTransaction): Promise<number>;
     activateVersion(versionId: string, tx: WilkerstatTransaction): Promise<void>;
+    restoreActiveVersion(versionId: string, tx: WilkerstatTransaction): Promise<void>;
     archiveActiveVersion(tx: WilkerstatTransaction): Promise<WilkerstatVersion | null>;
 }

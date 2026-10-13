@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
+import { spatial } from "@/application/composition/spatial";
 import { validateAnswers } from "@/modules/forms/validate";
-import { detectArea } from "@/modules/spatial";
 import { saveDataUrlImage } from "@/modules/attachments/local-storage";
 import type { SubmitEnvelopeInput, SyncSubmitEnvelopeInput } from "./schema";
 
@@ -138,7 +138,7 @@ async function resolveSubmission(
   let areaCode: string | null = null;
   let wilkerstatVersionCode: string | null = null;
   if (hasLocation) {
-    const hit = await detectArea(input.latitude!, input.longitude!);
+    const hit = await spatial().detectArea(input.latitude!, input.longitude!);
     areaCode = hit?.areaCode ?? null;
     wilkerstatVersionCode = hit?.versionCode ?? null;
   }
@@ -181,6 +181,12 @@ async function persistSubmission(
     }
   }
 
+  const point =
+    resolved.latitude != null && resolved.longitude != null
+      ? { latitude: resolved.latitude, longitude: resolved.longitude }
+      : null;
+  const geometry = spatial();
+
   return prisma.$transaction(async (tx) => {
     const submission = await tx.submission.create({
       data: {
@@ -200,10 +206,8 @@ async function persistSubmission(
       },
     });
 
-    if (resolved.hasLocation) {
-      await tx.$executeRaw`
-        UPDATE "Submission" SET geom = ST_SetSRID(ST_MakePoint(${resolved.longitude}, ${resolved.latitude}), 4326)
-        WHERE id = ${submission.id}`;
+    if (point) {
+      await geometry.writeSubmissionPoint(tx, submission.id, point.longitude, point.latitude);
     }
 
     for (let i = 0; i < photoUrls.length; i++) {
@@ -222,10 +226,8 @@ async function persistSubmission(
             : undefined,
         },
       });
-      if (resolved.hasLocation) {
-        await tx.$executeRaw`
-          UPDATE "Attachment" SET geom = ST_SetSRID(ST_MakePoint(${resolved.longitude}, ${resolved.latitude}), 4326)
-          WHERE id = ${attachment.id}`;
+      if (point) {
+        await geometry.writeAttachmentPoint(tx, attachment.id, point.longitude, point.latitude);
       }
     }
 

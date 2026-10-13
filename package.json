@@ -32,6 +32,7 @@
     "retire:v1": "tsx scripts/retire-v1.ts",
     "test:db": "tsx scripts/test-db.ts",
     "create:admin": "tsx scripts/create-admin.ts",
+    "create:api-client": "tsx scripts/create-api-client.ts",
     "seed:bps-users": "tsx scripts/seed-bps-users.ts"
   },
   "dependencies": {

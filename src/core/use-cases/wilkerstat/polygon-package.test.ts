@@ -41,12 +41,16 @@ class FakePolygonRepository
             | "supersedeCurrentBatch"
             | "createPolygonBatch"
             | "savePolygonFeatures"
+            | "countPolygonOverlaps"
+            | "replaceBatchStats"
             | "polygonStatus"
             | "polygonPreview"
         >
 {
     readonly slots: BatchSlot[] = [];
     readonly savedFeatures: PolygonFeature[] = [];
+    overlaps: Array<{ layer: PolygonFeature["layer"]; pairs: number }> = [];
+    savedStats: ImportBatch["stats"] | null = null;
     readonly currentMasters = new Set(["MSUBSLS", "MBS_BS2020"]);
     currentVersion: WilkerstatVersion | null = version;
     polygonBatch: ImportBatch | null = null;
@@ -95,6 +99,14 @@ class FakePolygonRepository
         this.savedFeatures.push(...rows);
     }
 
+    async countPolygonOverlaps() {
+        return this.overlaps;
+    }
+
+    async replaceBatchStats(_batchId: string, stats: ImportBatch["stats"]): Promise<void> {
+        this.savedStats = stats;
+    }
+
     async polygonStatus(): Promise<ImportBatch | null> {
         return this.polygonBatch;
     }
@@ -131,6 +143,25 @@ describe("polygon package use cases", () => {
         expect(result).toMatchObject({ batchId: "polygon-batch-1", versionCode: "2025.2", scopeCode: "6501" });
         expect(repository.slots).toEqual([{ versionId: "version-1", dataset: "POLYGON", scopeCode: "6501" }]);
         expect(repository.savedFeatures).toEqual(features);
+        expect(repository.savedStats).toMatchObject({ warnings: [] });
+    });
+
+    test("records polygon overlaps as warnings instead of rejecting the package", async () => {
+        const repository = new FakePolygonRepository();
+        repository.overlaps = [{ layer: "SUB_SLS", pairs: 2 }];
+
+        const result = await importPolygonPackage(repository, {
+            versionCode: "2025.2",
+            scopeCode: "6501",
+            importedById: "admin-1",
+            features,
+            rowCount: 1,
+            codeSetHash: "polygon-hash",
+            stats: { featureCount: 1 },
+            sourceFiles: [],
+        });
+
+        expect(result.stats.warnings).toEqual([{ kind: "overlapSUB_SLS", count: 2, sample: [] }]);
     });
 
     test("rejects a package when a required master batch is absent", async () => {

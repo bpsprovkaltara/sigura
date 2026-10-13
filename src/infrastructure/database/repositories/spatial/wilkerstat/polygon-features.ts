@@ -58,6 +58,23 @@ export async function savePolygonFeatures(
     }
 }
 
+export async function countPolygonOverlaps(
+    client: Pick<Prisma.TransactionClient, "$queryRaw">,
+    batchId: string
+): Promise<Array<{ layer: WilkerstatPolygonLayer; pairs: number }>> {
+    const rows = await client.$queryRaw<Array<{ layer: WilkerstatPolygonLayer; pairs: bigint }>>`
+        SELECT a.layer, count(*) AS pairs
+        FROM "WilkerstatPolygonFeature" a
+        JOIN "WilkerstatPolygonFeature" b
+          ON b."batchId" = a."batchId"
+         AND b.layer = a.layer
+         AND b.code > a.code
+         AND ST_Overlaps(a.geom, b.geom)
+        WHERE a."batchId" = ${batchId}
+        GROUP BY a.layer`;
+    return rows.map((row) => ({ layer: row.layer, pairs: Number(row.pairs) }));
+}
+
 export async function polygonPreview(
     client: Pick<Prisma.TransactionClient, "$queryRaw">,
     batchId: string,

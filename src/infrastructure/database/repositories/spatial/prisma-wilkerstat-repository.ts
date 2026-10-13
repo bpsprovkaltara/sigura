@@ -1,6 +1,10 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { Buffer } from "node:buffer";
 import { AppError } from "@/core/errors/app-error";
+import type { JsonObject, JsonValue } from "@/core/entities/wilkerstat/types";
+import type { CorrespondenceInput, MaterializeAreasInput } from "@/core/repositories/wilkerstat-repository";
+import { correspondenceEntries } from "@/core/services/wilkerstat/correspondence";
+import type { BatchFacts } from "@/core/services/wilkerstat/evaluate-readiness";
 import type {
     BatchSlot,
     ImportBatch,
@@ -18,10 +22,13 @@ import type {
     WilkerstatVersionStatus,
 } from "@/core/repositories/wilkerstat-repository";
 import type { VersionLifecycleRepository } from "@/core/use-cases/wilkerstat/version-lifecycle";
+import { materializeAreas as persistAreas } from "./wilkerstat/materialize-areas";
 import {
+    countPolygonOverlaps as countOverlaps,
     polygonPreview as loadPolygonPreview,
     savePolygonFeatures as persistPolygonFeatures,
 } from "./wilkerstat/polygon-features";
+import { assertSnapshotUsable as assertSnapshot, finalizeProvince as finalizeProvinceGeometry } from "./wilkerstat/province-geometry";
 
 type VersionRecord = {
     id: string;
@@ -52,7 +59,7 @@ export class PrismaWilkerstatRepository implements VersionLifecycleRepository {
     async transaction<T>(work: (tx: WilkerstatTransaction) => Promise<T>): Promise<T> {
         return this.prisma.$transaction(async (tx) => work(tx as unknown as WilkerstatTransaction), {
             maxWait: 15_000,
-            timeout: 120_000,
+            timeout: 15 * 60_000,
         });
     }
 
@@ -182,6 +189,17 @@ export class PrismaWilkerstatRepository implements VersionLifecycleRepository {
         await persistPolygonFeatures(this.client(tx), batchId, rows);
     }
 
+    async countPolygonOverlaps(batchId: string, tx: WilkerstatTransaction) {
+        return countOverlaps(this.client(tx), batchId);
+    }
+
+    async replaceBatchStats(batchId: string, stats: ImportBatch["stats"], tx: WilkerstatTransaction): Promise<void> {
+        await this.client(tx).wilkerstatImportBatch.update({
+            where: { id: batchId },
+            data: { stats: stats as Prisma.InputJsonValue },
+        });
+    }
+
     async listMasterRows(input: MasterRowQuery) {
         const batch = await this.prisma.wilkerstatImportBatch.findFirst({
             where: {
@@ -254,6 +272,81 @@ export class PrismaWilkerstatRepository implements VersionLifecycleRepository {
             },
         });
         return batches.map((batch) => toImportBatch(batch, batch.files));
+    }
+
+    async tryAcquireLock(tx: WilkerstatTransaction): Promise<boolean> {
+        const rows = await this.client(tx).$queryRaw<Array<{ locked: boolean }>>`
+            SELECT pg_try_advisory_xact_lock(hashtext('sigura:wilkerstat-import')) AS locked`;
+        return rows[0]?.locked === true;
+    }
+
+    async listReadinessBatches(versionId: string): Promise<BatchFacts[]> {
+        const batches = await this.prisma.wilkerstatImportBatch.findMany({
+            where: { versionId, supersededAt: null },
+        });
+        return batches.map((batch) => ({
+            id: batch.id,
+            dataset: batch.dataset,
+            scopeCode: batch.scopeCode,
+            rowCount: batch.rowCount,
+            codeSetHash: batch.codeSetHash,
+            importedAt: batch.importedAt,
+            stats: batch.stats as JsonValue,
+        }));
+    }
+
+    async listCurrentMasterRows(versionId: string, dataset: ImportBatch["dataset"], tx: WilkerstatTransaction) {
+        const rows = await this.client(tx).wilkerstatMasterRow.findMany({
+            where: { batch: { versionId, dataset, supersededAt: null } },
+            select: { code: true, name: true, data: true },
+            orderBy: { code: "asc" },
+        });
+        return rows.map((row) => ({ code: row.code, name: row.name, data: (row.data ?? {}) as JsonObject }));
+    }
+
+    async materializeAreas(input: MaterializeAreasInput, tx: WilkerstatTransaction) {
+        return persistAreas(this.client(tx), input.versionId, input.areas);
+    }
+
+    async finalizeProvince(versionId: string, tx: WilkerstatTransaction): Promise<void> {
+        await finalizeProvinceGeometry(this.client(tx), versionId);
+    }
+
+    async writeCorrespondences(input: CorrespondenceInput, tx: WilkerstatTransaction): Promise<number> {
+        const rows = await this.listCurrentMasterRows(input.versionId, "HIRARKI_SLS", tx);
+        const entries = correspondenceEntries(rows, input.versionId, input.versionCode, input.fromVersionId);
+        const client = this.client(tx);
+        await client.areaCorrespondence.deleteMany({ where: { toVersionId: input.versionId } });
+        for (let offset = 0; offset < entries.length; offset += 500) {
+            await client.areaCorrespondence.createMany({ data: entries.slice(offset, offset + 500) });
+        }
+        return entries.length;
+    }
+
+    async activateVersion(versionId: string, tx: WilkerstatTransaction): Promise<void> {
+        await this.client(tx).wilkerstatVersion.update({
+            where: { id: versionId },
+            data: { status: "ACTIVE", importedAt: new Date() },
+        });
+    }
+
+    async restoreActiveVersion(versionId: string, tx: WilkerstatTransaction): Promise<void> {
+        await this.client(tx).wilkerstatVersion.update({
+            where: { id: versionId },
+            data: { status: "ACTIVE" },
+        });
+    }
+
+    async archiveActiveVersion(tx: WilkerstatTransaction): Promise<WilkerstatVersion | null> {
+        const client = this.client(tx);
+        const active = await client.wilkerstatVersion.findFirst({ where: { status: "ACTIVE" } });
+        if (!active) return null;
+        await client.wilkerstatVersion.update({ where: { id: active.id }, data: { status: "ARCHIVED" } });
+        return toVersion({ ...active, status: "ARCHIVED" });
+    }
+
+    async assertSnapshotUsable(versionId: string, code: string, legacy: boolean, tx: WilkerstatTransaction) {
+        await assertSnapshot(this.client(tx), versionId, code, legacy);
     }
 
     async polygonStatus(input: PolygonSlot): Promise<ImportBatch | null> {

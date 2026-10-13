@@ -83,4 +83,4 @@ Kontak pelaporan keamanan: diisi operator — belum ditetapkan.
 | [GIS README](services/gis/README.md) | Paket NestJS dan pengujian yang diteruskan ke root |
 | [Nginx README](nginx/README.md) | Reverse proxy SSL opsional yang belum diaktifkan |
 
-Artefak historis desain dipindahkan ke [arsip standardisasi](../../00-notes/arsip/sigura/2026-10-04-standardisasi/docs/design.md). Spec/source WIP di working tree tetap milik penulisnya dan bukan kontrak runtime. Belum ada ADR yang dipelihara di repo.
+Artefak sesi tidak di-commit. Perubahan yang belum di-commit bukan kontrak runtime. Belum ada ADR yang dipelihara di repo.

@@ -5,8 +5,8 @@
   "description": "SIGURA GIS service — wilkerstat versioned master wilayah + thematic choropleth API",
   "scripts": {
     "prisma:generate": "prisma generate --schema=../../prisma/schema.prisma",
-    "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
+    "dev": "bun --watch --env-file=../../.env run src/main.ts",
+    "start": "bun --env-file=../../.env run src/main.ts",
     "typecheck": "tsc --noEmit",
     "type-check": "tsc --noEmit",
     "test": "pnpm --workspace-root test",

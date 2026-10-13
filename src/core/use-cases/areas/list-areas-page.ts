@@ -13,7 +13,7 @@ export async function listAreasPage(
     level: input.level,
     parentCode: input.parentCode,
     q: input.q,
-    page: input.page,
-    pageSize: input.pageSize,
+    page: Math.max(1, input.page || 1),
+    pageSize: Math.min(200, Math.max(1, input.pageSize || 50)),
   });
 }

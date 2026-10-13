@@ -112,7 +112,7 @@ FormVersion published dan Submission.formVersionId tidak boleh diedit/diretarget
 
 Reimport membuat batch baru, supersede batch lama, dan menjaga metadata/hash audit; sumber bytes lama dapat dipensiunkan sesuai kontrak. Readiness dihitung dari slot/hash/manifest, bukan boolean manual. Database membutuhkan minimal satu WilkerstatVersion ACTIVE dengan Area sebelum deployment dinyatakan siap.
 
-SQL spatial web berada di adapter `src/infrastructure/database/repositories/spatial`; modul spatial lama menjadi facade. Default SQL parameterized; Unsafe hanya tooling/DDL input terkontrol yang direview.
+SQL spatial web berada di adapter `src/infrastructure/database/repositories/spatial`. Default SQL parameterized; Unsafe hanya tooling/DDL input terkontrol yang direview.
 
 ## Migration notes
 

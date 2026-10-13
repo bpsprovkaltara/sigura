@@ -7,6 +7,15 @@ export const GIS_ENDPOINTS = {
   areasGeojson: "/api/gis/areas/geojson",
 } as const;
 
+/** Nest `@Query()` values → `URLSearchParams`. Skips `undefined`; keeps `""` so `required()` still fails. */
+export function toSearchParams(record: Record<string, string | undefined>): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(record)) {
+    if (value !== undefined) params.set(key, value);
+  }
+  return params;
+}
+
 function required(params: URLSearchParams, name: string): string {
   const value = params.get(name)?.trim();
   if (!value) throw new AppError("VALIDATION", `Query param '${name}' wajib diisi`);

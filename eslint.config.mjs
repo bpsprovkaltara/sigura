@@ -6,6 +6,8 @@ import {
   escapeGlob,
   LAYER_ALLOWLIST,
   LAYER_MAX,
+  PRISMA_LEGACY_ALLOWLIST,
+  PRISMA_LEGACY_MAX,
   SIZE_ALLOWLIST,
   SIZE_MAX,
 } from "./eslint.legacy-allowlist.mjs";
@@ -21,6 +23,7 @@ function assertAllowlist(name, list, max) {
 
 assertAllowlist("LAYER_ALLOWLIST", LAYER_ALLOWLIST, LAYER_MAX);
 assertAllowlist("SIZE_ALLOWLIST", SIZE_ALLOWLIST, SIZE_MAX);
+assertAllowlist("PRISMA_LEGACY_ALLOWLIST", PRISMA_LEGACY_ALLOWLIST, PRISMA_LEGACY_MAX);
 
 const FRAMEWORK_MODULES = [
   "next",
@@ -130,6 +133,31 @@ const eslintConfig = defineConfig([
             {
               group: ["**/infrastructure/database/**", "**/generated/**"],
               message: "Server Action harus memanggil composition, bukan database konkret.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "architecture/no-direct-prisma",
+    files: [
+      "src/**/actions.{ts,tsx}",
+      "src/**/*.actions.{ts,tsx}",
+      "src/modules/**/*.{ts,tsx}",
+      "src/app/**/*.{ts,tsx}",
+    ],
+    ignores: PRISMA_LEGACY_ALLOWLIST.map(escapeGlob),
+    rules: {
+      // Separate rule id so this block cannot replace architecture/app-through-composition.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/prisma"],
+              message:
+                "Kode produk baru memakai composition; file yang sudah mengimpor `@/lib/prisma` harus dikeluarkan dari `PRISMA_LEGACY_ALLOWLIST`, bukan disalin.",
             },
           ],
         },

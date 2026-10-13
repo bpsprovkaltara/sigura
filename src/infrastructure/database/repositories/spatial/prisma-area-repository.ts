@@ -24,6 +24,21 @@ export class PrismaAreaRepository implements AreaRepository {
     });
   }
 
+  findActiveVersion(): Promise<{ id: string; code: string } | null> {
+    return this.prisma.wilkerstatVersion.findFirst({
+      where: { status: "ACTIVE" },
+      select: { id: true, code: true },
+    });
+  }
+
+  listOperational(versionId: string) {
+    return this.prisma.area.findMany({
+      where: { versionId },
+      select: { code: true, name: true, level: true, parentCode: true },
+      orderBy: { code: "asc" },
+    });
+  }
+
   list(input: { versionId: string; level: AreaLevel; parentCode?: string }): Promise<AreaRow[]> {
     return this.prisma.area.findMany({
       where: {

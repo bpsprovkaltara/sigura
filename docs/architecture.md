@@ -43,7 +43,26 @@ Browser tidak menyimpan key GIS. Enumerator dan reviewer/admin menggunakan sessi
 - `services/gis/src`: module/controller Nest untuk wilayah, thematic, auth dan Prisma; beberapa parser menjadi adapter atas implementasi root.
 - `prisma`, `scripts`, `tests/architecture`, `tests/contracts`: data, operasi dan pemeriksaan kontrak.
 
-Raw SQL spasial yang baru berada di adapter spatial infrastruktur. Modul `src/modules/spatial` masih menjadi facade kompatibilitas; raw SQL GIS hanya pada repository/service spasial. Jangan menaruh SQL pada page, komponen, controller, atau modul bisnis lain.
+Raw SQL spasial berada di adapter `src/infrastructure/database/repositories/spatial/`, termasuk deteksi wilayah dan titik Submission serta Attachment. Rilis Wilkerstat dijalankan use case core lewat adapter itu; service Nest hanya meneruskan. Jangan menaruh SQL pada page, komponen, controller, atau modul bisnis lain.
+
+## Pola per domain
+
+Pemisahan proses Next.js dan NestJS tetap disengaja (session vs API key). Core hexagonal wajib untuk jalur Wilkerstat, Areas, dan SQL spasial. Tiga pola hidup hari ini. Salin pola domain yang sama; jangan membuat module Nest untuk fitur kegiatan Next.
+
+| Domain | Pola hari ini | Entry | Persistence |
+|---|---|---|---|
+| Areas, baca session | composition | Route statis Next `src/app/api/gis/areas*` | `PrismaAreaRepository` lewat `areas()` |
+| Areas, API key | adapter Nest → core | `AreasController` | use case dan repository yang sama |
+| Mutasi dan rilis Wilkerstat | adapter Nest → core | Nest lewat `gis-proxy` | `PrismaWilkerstatRepository` |
+| Geometri submission | composition | `spatial()` dari `src/modules/submissions/submit.ts` | adapter spasial |
+| Forms, projects, review, users | modul datar | Server Action dan route | `@/lib/prisma` langsung |
+| Thematic | service Nest | Nest lewat proxy | `this.prisma` di `ThematicService` |
+
+- Composition Next yang hidup hanya `areas()` dan `spatial()`. HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
+- CRUD kegiatan di `src/modules` boleh memakai Prisma di action sampai modul itu dimigrasi. Jangan membuat module Nest untuk fitur Next.
+- Thematic tetap milik Nest dan tidak seluruhnya hexagonal: `listDatasets` mendelegasikan ke `src/core/use-cases/thematic/list-datasets`, sedangkan import, commit, choropleth, dan Map dry-run tetap di `ThematicService`.
+- Browser tidak memegang `GIS_API_KEY`. Proxy menambah Bearer session dan API key hanya di server. `JwtGuard` (ADMIN) dan `ApiKeyGuard` bukan fallback satu sama lain.
+- ESLint menolak import `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Import produk baru membutuhkan suntingan allowlist eksplisit, dan daftar itu hanya boleh menyusut. Aturan lint dan kalimat "semua Server Action lewat composition" belum selaras.
 
 ## Aliran request
 
@@ -76,9 +95,9 @@ GIS, Redis, PostgreSQL, unggahan dan cache browser merupakan boundary berbeda. P
 
 ## Kontrak lint
 
-[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor database konkret atau menjalankan use case secara langsung; use case dirakit melalui composition. Aturan aktual app masih mengizinkan adapter auth infrastruktur.
+[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor database konkret atau menjalankan use case secara langsung; use case dirakit melalui composition. Itu target untuk `src/app` pada jalur composition; forms/projects/submissions yang ada masih mengimpor `@/lib/prisma` lewat `PRISMA_LEGACY_ALLOWLIST`, dan import baru di luar daftar itu ditolak lint. Aturan aktual app masih mengizinkan adapter auth infrastruktur.
 
-[allowlist](../eslint.legacy-allowlist.mjs): `LAYER_ALLOWLIST=[]`, `LAYER_MAX=0`; hanya `ThematicMap.tsx` mendapat pengecualian ukuran (`SIZE_MAX=1`). Batas umum file 600 baris, kecuali komponen UI/generated. Allowlist dan nilai maksimum tidak boleh bertambah; pengecualian ukuran tidak membebaskan aturan dependency. Pemeriksaan arsitektur berada di `tests/architecture`.
+[allowlist](../eslint.legacy-allowlist.mjs): `LAYER_ALLOWLIST=[]`, `LAYER_MAX=0`; `PRISMA_LEGACY_ALLOWLIST` 11 file, `PRISMA_LEGACY_MAX=11`; hanya `ThematicMap.tsx` mendapat pengecualian ukuran (`SIZE_MAX=1`). Batas umum file 600 baris, kecuali komponen UI/generated. Allowlist dan nilai maksimum tidak boleh bertambah; pengecualian ukuran tidak membebaskan aturan dependency. Pemeriksaan arsitektur berada di `tests/architecture`.
 
 ## Design decisions
 

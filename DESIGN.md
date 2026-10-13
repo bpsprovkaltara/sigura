@@ -312,6 +312,6 @@ pengukuran tiap layar. Pada lapangan utamakan target tap, kontras dan status
 sync; reviewer perlu melihat versi form asal. Jangan mengganti suara prosedural
 dengan copy pemasaran, glassmorphism dekoratif atau animasi playful.
 
-Legacy docs/design telah diarsipkan setelah fakta produk/desain digabung.
+Dokumen desain lama tidak disimpan di repo ini. Fakta yang masih berlaku ada di file ini dan PRODUCT.md.
 Perbedaan lama tentang font mono label, batas judul mutlak text-2xl dan hover
 sidebar diselesaikan mengikuti CSS/komponen aktual; kode tidak diubah.

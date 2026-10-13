@@ -1,5 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import type { WilkerstatVersion } from "@prisma/client";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaWilkerstatRepository } from "@/infrastructure/database/repositories/spatial/prisma-wilkerstat-repository";
+import type { WilkerstatVersion } from "@/core/repositories/wilkerstat-repository";
 import {
     evaluateReadiness as evaluateCoreReadiness,
     type BatchFacts,
@@ -25,30 +26,17 @@ export interface ReadinessReport extends ReadinessSummary {
 export class WilkerstatReadinessService {
     constructor(private readonly prisma: PrismaService) {}
 
-    async report(rawVersionCode: string): Promise<ReadinessReport> {
-        const code = parseVersionCode(rawVersionCode).code;
-        const version = await this.prisma.wilkerstatVersion.findUnique({ where: { code } });
-        if (!version) throw new NotFoundException(`Versi ${code} tidak ditemukan`);
-
-        const batches = await this.prisma.wilkerstatImportBatch.findMany({
-            where: { versionId: version.id, supersededAt: null },
-        });
-        return {
-            version,
-            ...evaluateCoreReadiness(batches as unknown as BatchFacts[], version.status === "DRAFT"),
-        };
+    private repository() {
+        return new PrismaWilkerstatRepository(this.prisma);
     }
 
-    async assertReleasable(rawVersionCode: string): Promise<ReadinessReport> {
-        const report = await this.report(rawVersionCode);
-        if (!report.releasable) {
-            throw new ConflictException(
-                report.blockers.length > 0
-                    ? `Versi belum siap dirilis: ${report.blockers.join("; ")}`
-                    : `Versi ${report.version.code} berstatus ${report.version.status}, bukan DRAFT`
-            );
-        }
-        return report;
+    async report(rawVersionCode: string): Promise<ReadinessReport> {
+        const code = parseVersionCode(rawVersionCode).code;
+        const version = await this.repository().findVersionByCode(code);
+        if (!version) throw new NotFoundException(`Versi ${code} tidak ditemukan`);
+
+        const batches = await this.repository().listReadinessBatches(version.id);
+        return { version, ...evaluateCoreReadiness(batches, version.status === "DRAFT") };
     }
 }
 
