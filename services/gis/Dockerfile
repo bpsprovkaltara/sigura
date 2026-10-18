@@ -1,26 +1,29 @@
-# SIGURA GIS service - build context = repo root (butuh prisma/schema.prisma + lockfile workspace root)
-FROM oven/bun:1-alpine
+# SIGURA GIS service - build context = repo root
+FROM node:20.19-alpine
 
 WORKDIR /app
+# Corepack di node:20.19-alpine tidak mengekstrak bin pnpm 12.6.0 (pnpm.cjs hilang).
+RUN apk add --no-cache openssl && npm install -g pnpm@12.6.0
 
 # Install ter-pin pada lockfile root (workspace)
-COPY package.json bun.lock ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY services/gis/package.json services/gis/package.json
-RUN bun install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
-# Schema Prisma dari root repo - generate client lokal image ini
+# Schema saja. Migrasi aditif dijalankan entrypoint web, bukan image ini.
 COPY prisma/schema.prisma ./prisma/schema.prisma
-COPY prisma/migrations/20260723000000_atomic_wilkerstat_import ./prisma/migrations/20260723000000_atomic_wilkerstat_import
-RUN bunx prisma generate --schema=./prisma/schema.prisma
+RUN pnpm exec prisma generate --schema=./prisma/schema.prisma
 
-COPY services/gis/tsconfig.json ./services/gis/
+# Modul root yang diimpor lewat alias @/* pada tsconfig GIS.
+COPY src ./src
+COPY services/gis/tsconfig.json ./services/gis/tsconfig.json
 COPY services/gis/src ./services/gis/src
 COPY services/gis/docker-entrypoint.sh /usr/local/bin/gis-entrypoint
 RUN chmod +x /usr/local/bin/gis-entrypoint
 
-WORKDIR /app/services/gis
-
 ENV PORT=4000
 EXPOSE 4000
 ENTRYPOINT ["gis-entrypoint"]
-CMD ["bun", "src/main.ts"]
+# --tsconfig wajib: tanpa tsconfig GIS, tsx menolak decorator Nest dan alias @/*.
+CMD ["./node_modules/.bin/tsx", "--tsconfig", "services/gis/tsconfig.json", "services/gis/src/main.ts"]

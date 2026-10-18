@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export interface GeolocationState {
   latitude: number | null;
@@ -20,7 +20,7 @@ export function useGeolocation(autoRequest = true) {
     errorMessage: null,
   });
 
-  function request() {
+  const request = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setState((s) => ({ ...s, status: "error", errorMessage: "Perangkat tidak mendukung GPS" }));
       return;
@@ -45,12 +45,14 @@ export function useGeolocation(autoRequest = true) {
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
-  }
+  }, []);
 
   useEffect(() => {
-    if (autoRequest) request();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!autoRequest) return;
+
+    const timer = window.setTimeout(() => request(), 0);
+    return () => window.clearTimeout(timer);
+  }, [autoRequest, request]);
 
   return { ...state, request };
 }

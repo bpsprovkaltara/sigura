@@ -1,17 +1,20 @@
-import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import {
     ensureIntegrationDatabase,
     ensureMigrationContractDatabase,
 } from "./integration-database";
 
-const databaseUrl = await ensureIntegrationDatabase();
-const migrationDatabaseUrl = await ensureMigrationContractDatabase();
-const repositoryRoot = resolve(import.meta.dir, "../../..");
-const commands: Array<{ args: string[]; databaseUrl: string }> = [
+async function main(): Promise<void> {
+    const databaseUrl = await ensureIntegrationDatabase();
+    const migrationDatabaseUrl = await ensureMigrationContractDatabase();
+    const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
+    const commands: Array<{ args: string[]; databaseUrl: string }> = [
     {
         args: [
-        "bunx",
+        "pnpm",
+        "exec",
         "prisma",
         "db",
         "push",
@@ -23,7 +26,8 @@ const commands: Array<{ args: string[]; databaseUrl: string }> = [
     },
     {
         args: [
-        "bunx",
+        "pnpm",
+        "exec",
         "prisma",
         "db",
         "execute",
@@ -34,7 +38,8 @@ const commands: Array<{ args: string[]; databaseUrl: string }> = [
     },
     {
         args: [
-            "bunx",
+            "pnpm",
+            "exec",
             "prisma",
             "db",
             "execute",
@@ -45,7 +50,8 @@ const commands: Array<{ args: string[]; databaseUrl: string }> = [
     },
     ...Array.from({ length: 2 }, () => ({
         args: [
-            "bunx",
+            "pnpm",
+            "exec",
             "prisma",
             "db",
             "execute",
@@ -54,25 +60,24 @@ const commands: Array<{ args: string[]; databaseUrl: string }> = [
         ],
         databaseUrl: migrationDatabaseUrl,
     })),
-];
+    ];
 
-for (const command of commands) {
-    const result = Bun.spawnSync(command.args, {
-        cwd: repositoryRoot,
-        env: { ...process.env, DATABASE_URL: command.databaseUrl },
-        stdout: "inherit",
-        stderr: "inherit",
-    });
-    if (result.exitCode !== 0) {
-        throw new Error(`Gagal menyiapkan database integration test (exit ${result.exitCode})`);
+    for (const command of commands) {
+        const result = spawnSync(command.args[0], command.args.slice(1), {
+            cwd: repositoryRoot,
+            env: { ...process.env, DATABASE_URL: command.databaseUrl },
+            stdio: "inherit",
+        });
+        if (result.status !== 0) {
+            throw new Error(`Gagal menyiapkan database integration test (exit ${result.status})`);
+        }
     }
-}
 
-const migrationDatabase = new PrismaClient({
-    datasources: { db: { url: migrationDatabaseUrl } },
-});
-try {
-    const [contract] = await migrationDatabase.$queryRaw<
+    const migrationDatabase = new PrismaClient({
+        datasources: { db: { url: migrationDatabaseUrl } },
+    });
+    try {
+        const [contract] = await migrationDatabase.$queryRaw<
         Array<{
             has_blok_sensus: boolean;
             has_stage: boolean;
@@ -115,19 +120,25 @@ try {
             FROM information_schema.columns
             WHERE table_name = 'WilkerstatVersion' AND column_name = 'legacy'
           ) AS has_legacy`;
-    if (
-        contract?.has_blok_sensus !== false ||
-        !contract.has_stage ||
-        contract.has_old_unique ||
-        !contract.has_new_unique ||
-        !contract.has_stage_fk ||
-        !contract.has_batch ||
-        !contract.has_current_slot_index ||
-        !contract.has_cancelled ||
-        !contract.has_legacy
-    ) {
-        throw new Error("Kontrak migrasi registry Wilkerstat tidak terpenuhi");
+        if (
+            contract?.has_blok_sensus !== false ||
+            !contract.has_stage ||
+            contract.has_old_unique ||
+            !contract.has_new_unique ||
+            !contract.has_stage_fk ||
+            !contract.has_batch ||
+            !contract.has_current_slot_index ||
+            !contract.has_cancelled ||
+            !contract.has_legacy
+        ) {
+            throw new Error("Kontrak migrasi registry Wilkerstat tidak terpenuhi");
+        }
+    } finally {
+        await migrationDatabase.$disconnect();
     }
-} finally {
-    await migrationDatabase.$disconnect();
 }
+
+void main().catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+});

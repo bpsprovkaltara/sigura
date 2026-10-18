@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/.pnpm-store
 /.pnp
 .pnp.*
 .yarn/*
@@ -32,6 +33,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.production.example
 
 # vercel
 .vercel
@@ -57,3 +59,22 @@ next-env.d.ts
 # Artefak turunan
 /graphify-out/
 /.impeccable/
+/.worktrees/
+
+# Artefak sesi agent: arsip workspace, bukan kontrak repo
+/docs/superpowers/
+/plans/
+/docs/audits/
+/docs/reports/
+
+# Indeks dan skill lokal, bukan kontrak repo
+/.codegraph/
+/services/gis/.claude/
+
+# Scaffold sesi perencanaan, bukan dokumen durabel
+/specs/
+
+# Keluaran build PWA, dibuat ulang oleh next build
+/public/sw.js
+/public/workbox-*.js
+/public/fallback-*.js

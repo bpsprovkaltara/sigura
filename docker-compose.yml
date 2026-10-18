@@ -133,9 +133,6 @@ services:
 
       # App Config
       NODE_ENV: production
-      # Bun specific
-      BUN_ENV: production
-
       # GIS service (proxy /api/gis meneruskan ke sini)
       GIS_URL: http://gis:4000
       GIS_API_KEY: ${GIS_API_KEY:-}
@@ -144,6 +141,12 @@ services:
       - "5555:5555"  # Prisma Studio
     networks:
       - sigura-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/auth/providers').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
     volumes:
       # Mount data folder for SLS imports (optional)
       - ./data:/app/data:ro
@@ -167,6 +170,8 @@ services:
     container_name: sigura-gis
     restart: unless-stopped
     depends_on:
+      app:
+        condition: service_healthy
       db:
         condition: service_healthy
     environment:

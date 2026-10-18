@@ -1,0 +1,133 @@
+# Development SIGURA
+
+## Prasyarat
+
+Node `>=20.19.0 <21` (file .node-version), Corepack/pnpm 12.6.0, PostgreSQL dengan PostGIS, Redis dan environment lokal. `node --version` dan `pnpm --version` harus cocok dengan manifest, bukan dokumentasi pnpm lama. Lockfile multi-document memuat package manager terpisah dari runtime.
+
+## Setup lokal
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+cp .env.production.example .env
+```
+
+Isi DATABASE_URL untuk database development khusus pada PostgreSQL/PostGIS yang sudah berjalan, REDIS_URL lokal, NEXTAUTH_URL=http://localhost:3000 dan NEXTAUTH_SECRET yang dibuat lewat `openssl rand -base64 32`. Isi ADMIN_EMAIL/PASSWORD/NAME untuk akun pertama; contoh file tidak berisi credential siap pakai.
+
+```bash
+pnpm exec prisma generate
+pnpm db:push
+pnpm setup:postgis
+pnpm create:admin
+pnpm dev:all
+```
+
+Web :3000, GIS :4000. db:push hanya database development yang sengaja dipilih. Impor master nyata lewat UI/alur GIS, cek readiness lalu release versi; jangan membuat area sintetis. Docker tidak wajib untuk development. Compose adalah konfigurasi deployment tersendiri, bukan harness test disposable.
+
+## Environment
+
+[operations](operations.md#environment-variables) memetakan environment. GIS_URL default http://localhost:4000; GIS_API_KEY hanya server dan harus cocok dengan ApiClient aktif untuk endpoint konsumen. Browser tidak membaca key tersebut. HTTPS lokal ada di [setup](setup/https-setup.md).
+
+## Scripts
+
+Sumber [package.json](../package.json); semua script root:
+
+| Script pnpm | Perintah manifest / makna |
+|---|---|
+| dev | `next dev` |
+| dev:gis | `pnpm --filter sigura-gis dev` |
+| dev:all | `concurrently -k -n web,gis -c blue,green "next dev" "pnpm --filter sigura-gis dev"` |
+| dev:https | `concurrently -k -n web,https -c blue,green "next dev" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
+| build | `prisma generate && next build --webpack` |
+| start | `next start` |
+| lint | `eslint` |
+| type-check | `tsc --noEmit` |
+| test | `vitest run` |
+| test:watch | `vitest` |
+| test:coverage | `vitest run --coverage` |
+| test:integration:setup | `tsx services/gis/test/setup-integration-db.ts` |
+| test:integration | `pnpm test:integration:setup && vitest run --config vitest.integration.config.ts` |
+| test:e2e | `pnpm test:integration:setup && vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
+| db:seed | `tsx prisma/seed.ts` |
+| db:push | `prisma db push`, development saja |
+| db:studio | `prisma studio` |
+| setup:postgis | `tsx scripts/setup-postgis.ts` |
+| test:gis:integration | `pnpm --filter sigura-gis test:integration` |
+| test:detect | `tsx scripts/test-detect-area.ts`, diagnostik DB |
+| retire:v1 | `tsx scripts/retire-v1.ts`, audit read-only tanpa flag |
+| test:db | `tsx scripts/test-db.ts`, diagnostik DB |
+| create:admin | `tsx scripts/create-admin.ts` |
+| seed:bps-users | `tsx scripts/seed-bps-users.ts` |
+
+Package GIS: dev `tsx watch src/main.ts`, start `tsx src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `pnpm --workspace-root`; mereka bukan runner Bun atau suite unit khusus GIS yang terisolasi.
+
+Makefile masih memakai docker-compose; target db-migrate hanya SQL idempotensi Juli, bukan keseluruhan registry. Gunakan [operations](operations.md) untuk memahami langkah nyata sebelum memakai wrapper.
+
+## Branching dan commit
+
+Workflow deployment dipicu push main/manual; CI pada pull request dan push main. Konvensi nama branch dan commit belum dipelihara — diisi operator. Jangan commit/push/merge tanpa instruksi. Jangan menimpa working tree orang lain.
+
+## Alur menambah fitur
+
+Langkah 1–6 di bawah berlaku untuk pola hexagonal (Wilkerstat, Areas, SQL spasial). CRUD forms/projects/submissions tidak diawali use case core.
+
+1. Baca working tree, schema dan kontrak test terbaru; tentukan invariant serta ownership.
+2. Tambahkan test kontrak/perilaku yang gagal; core entity/port/use case mendahului adapter dan composition.
+3. Bila perlu data baru, review SQL aditif dan schema; validasi pada PostGIS disposable.
+4. Tambahkan adapter/composition; route/action melakukan auth, validasi dan pemetaan hasil; UI menerima data/endpoint.
+5. Verifikasi versi pin, scope kegiatan, offline/idempotensi dan boundary auth; perbarui dokumen durabel.
+6. Jalankan quality gate relevan dan review diff, termasuk allowlist yang hanya boleh menyusut.
+
+## Fitur baru — pilih pola
+
+Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fitur ke composition Next atau ke module Nest. Matriks lengkap ada di [Pola per domain](architecture.md#pola-per-domain).
+
+- Wilkerstat dan Areas: Nest + use case `src/core`. HTTP Wilkerstat hanya di Nest. Jangan menambah composition Next untuk Wilkerstat.
+- Forms, projects, review: `src/modules` + Zod + `@/lib/prisma`, mengikuti action yang sudah ada. Jangan membuat module Nest.
+- Submission yang menulis geometri: tetap di modul submission; PostGIS hanya lewat `spatial()`.
+- Thematic dan dataset GIS lain: entry HTTP tetap service Nest + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
+
+Composition Next yang hidup hanya `areas()` dan `spatial()`. ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Jangan menulis seolah seluruh Server Action sudah lewat composition.
+
+## Konvensi kode
+
+TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation dan Server Action baru pada jalur hexagonal tidak mengakses database konkret; forms/projects/submissions yang ada masih memakai `@/lib/prisma` sampai dimigrasi. Raw SQL tetap hanya di adapter spasial. Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
+
+## Testing
+
+```bash
+pnpm test
+pnpm lint
+pnpm type-check
+pnpm --filter sigura-gis type-check
+pnpm test:coverage
+pnpm build
+```
+
+Pilih checks sesuai perubahan. Untuk perubahan dokumentasi saja, periksa tautan relatif, heading yang sudah ada di file, kecocokan perintah dengan `package.json`, dan `git diff --check`. Full test atau build aplikasi tidak wajib. Unit Vitest menggunakan config root; integrasi memakai config terpisah.
+
+Integration/E2E memerlukan TEST_DATABASE_URL eksplisit PostgreSQL lokal dengan nama aman berakhiran _test maksimal 53 karakter, tanpa query parameter/fragment, dan TEST_DATABASE_DISPOSABLE=1. Database tersebut harus sudah ada. DATABASE_URL aplikasi tidak pernah fallback. Helper dapat membuat database pasangan _migration_test pada server yang sama; account test membutuhkan izin yang sesuai.
+
+```bash
+export TEST_DATABASE_URL='postgresql://sigura_test:password_lokal@localhost:5432/sigura_test'
+export TEST_DATABASE_DISPOSABLE=1
+pnpm test:integration
+pnpm test:e2e
+```
+
+Ganti contoh credential sesuai DB disposable. Test memodifikasi schema/data; jangan menunjuk DB development bersama/produksi. Kontrak mencakup release/readiness, transaksi/lock, batch superseded, migrasi dan auth HTTP GIS. Root test:e2e adalah HTTP Nest, bukan browser web.
+
+Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai pnpm/Vitest. Belum ada harness Playwright/E2E web yang dipelihara. Smoke eksplisit untuk login, publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
+
+## Debugging
+
+- Session GIS 401: cek session internal; key eksternal tidak menggantikan login.
+- GIS key ditolak: cocokkan hash ApiClient aktif, bukan memasukkan key ke klien.
+- Form lama ditolak setelah publish: periksa snapshot/ID versi pin; jangan retarget submission.
+- Sync conflict: periksa clientSubmissionId dan formVersionId; konflik non-retryable bukan network retry.
+- Registry belum ready: periksa slot master/polygon/hash versi yang sama; jangan bypass gate.
+- Image GIS gagal start: pastikan `tsx` memakai `services/gis/tsconfig.json` dan `src/` root ada di image. GIS tidak menjalankan migrasi.
+
+## Kontribusi
+
+PR menjelaskan trigger, hasil, checks aktual dan keterbatasan. Jaga perubahan orang lain, immutable form/wilayah, owner outbox dan trust boundary. Reviu independen sebelum serah terima; bila sesi berjalan di herdr, reviu lewat annotator dan tangani `request_changes` atau `reject` sebelum melanjutkan. [AGENTS](../AGENTS.md#verifikasi) merinci matriks minimum.

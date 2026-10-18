@@ -6,7 +6,6 @@ import { WilkerstatPolygonService } from "./wilkerstat-polygon.service";
 import { WilkerstatReadinessService } from "./wilkerstat-readiness.service";
 import { WilkerstatRegistryService } from "./wilkerstat-registry.service";
 import { WilkerstatReleaseService } from "./wilkerstat-release.service";
-import { WilkerstatStagingRepository } from "./wilkerstat-staging.repository";
 import { WilkerstatVersionService } from "./wilkerstat-version.service";
 
 @Module({
@@ -18,7 +17,6 @@ import { WilkerstatVersionService } from "./wilkerstat-version.service";
         WilkerstatReadinessService,
         WilkerstatRegistryService,
         WilkerstatReleaseService,
-        WilkerstatStagingRepository,
         WilkerstatVersionService,
     ],
 })

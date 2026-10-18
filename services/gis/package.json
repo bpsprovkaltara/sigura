@@ -5,14 +5,15 @@
   "description": "SIGURA GIS service — wilkerstat versioned master wilayah + thematic choropleth API",
   "scripts": {
     "prisma:generate": "prisma generate --schema=../../prisma/schema.prisma",
-    "dev": "bun --watch src/main.ts",
-    "start": "bun src/main.ts",
+    "dev": "bun --watch --env-file=../../.env run src/main.ts",
+    "start": "bun --env-file=../../.env run src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun run test:integration:setup && bun test src",
-    "test:integration:setup": "bun test/setup-integration-db.ts",
-    "test:integration": "bun run test:integration:setup && bun test src/wilkerstat/wilkerstat-registry.integration.spec.ts",
-    "test:e2e": "bun test src/wilkerstat/wilkerstat.controller.e2e.spec.ts",
-    "test:coverage": "bun run test:integration:setup && bun test src/wilkerstat --coverage"
+    "type-check": "tsc --noEmit",
+    "test": "pnpm --workspace-root test",
+    "test:integration:setup": "pnpm --workspace-root test:integration:setup",
+    "test:integration": "pnpm --workspace-root test:integration",
+    "test:e2e": "pnpm --workspace-root test:e2e",
+    "test:coverage": "pnpm --workspace-root test:coverage"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

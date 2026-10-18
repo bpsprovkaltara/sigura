@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { LogOut, Menu, User, Loader2, Sun, Moon, Monitor } from "lucide-react";
@@ -26,6 +26,7 @@ import { navItems } from "@/components/layout/nav-items";
 export function Header() {
   const { data: session } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -49,7 +50,7 @@ export function Header() {
 
     setIsLoggingOut(true);
     try {
-      await handleSignOut();
+      await handleSignOut(router.replace);
     } catch {
       toast.error("Gagal logout", {
         description: "Silakan coba lagi atau refresh halaman",

@@ -9,10 +9,9 @@ out
 build
 dist
 
-# Package manager files (use bun.lock only)
+# Other package-manager lockfiles (pnpm-lock.yaml is required for Docker builds)
 package-lock.json
 yarn.lock
-pnpm-lock.yaml
 
 # Testing
 coverage

@@ -1,37 +1,74 @@
-# Product
+# Produk SIGURA
 
-## Register
+<!-- impeccable:product-schema 1 -->
 
-product
+## Platform
+
+web
 
 ## Users
 
-- **Admin**: membuat kegiatan (project), merancang form JSON Schema berversi, mengelola assignment wilayah, memantau progres pengumpulan.
-- **Enumerator**: mengisi form di lapangan lewat PWA offline (outbox Dexie), sering di kondisi sinyal lemah/cahaya terik, di HP.
-- **Responden publik**: mengisi form online tanpa login, sesi anonim, sekali jalan.
-- **Reviewer**: memeriksa submission (status log, approve/reject) sebelum data dipakai di dashboard/ekspor/peta tematik.
+Admin membuat kegiatan, form JSON Schema berversi dan assignment wilayah.
+Enumerator mengisi di lapangan melalui PWA pada HP, sering dengan sinyal
+lemah atau cahaya terik. Responden publik mengisi online tanpa login.
+Reviewer memeriksa submission dan status log sebelum data dipakai.
+Konsumen eksternal GIS menggunakan API key terdaftar, terpisah dari pengguna web.
 
 ## Product Purpose
 
-Platform pengumpulan data spasial generik untuk instansi statistik (alur `Project -> Form -> FormVersion (immutable) -> Submission`, master wilayah `WilkerstatVersion -> Area` versioned). Mengganti tool survei ad-hoc dengan satu sistem: form dinamis, submission bergeometri PostGIS, offline-first di lapangan, dan visualisasi (dashboard, peta tematik, ekspor). Sukses = data submission akurat, tervalidasi terhadap versi form yang tepat, tanpa kehilangan data saat offline.
+SIGURA menggabungkan form dinamis, pengumpulan bergeometri dan wilayah berversi,
+pengisian offline, review, dashboard, ekspor dan peta tematik untuk instansi
+statistik. Keberhasilan berarti submission divalidasi terhadap versi form yang
+tepat dan data petugas tetap aman ketika jaringan terputus.
 
-## Brand Personality
+## Positioning
 
-Formal, tegas, terpercaya. Nada instansi kerja: fungsional dan kredibel, bukan playful atau menjual. Hierarki visual jelas, tanpa dekorasi yang tidak menambah makna. Bahasa antarmuka lugas, langsung ke tugas.
+Mekanisme inti adalah Project → Form → FormVersion immutable → Submission,
+dengan WilkerstatVersion → Area sebagai konteks wilayah. Perubahan kuesioner
+dan semester wilayah tidak mengganti konteks jawaban historis.
 
-## Anti-references
+## Operating Context
 
-- **SaaS generik/startup**: gradient text, card grid seragam identik, hero-metric template, eyebrow uppercase di tiap section, glassmorphism dekoratif. Ini instansi kerja, bukan produk yang harus "dijual".
-- Portal pemerintah legacy juga bukan target (table-heavy tanpa hierarki, biru pudar generik, tipografi default browser) — formal tidak berarti usang.
+Produk digunakan internal BPS Provinsi Kalimantan Utara. Admin/reviewer memakai
+session dan scope kegiatan; ProjectMember bukan role global pengganti.
+Enumerator bekerja berdasarkan assignment user × form × area, snapshot form
+dan cache area. Outbox hanya memproses owner aktif. Pengisian publik adalah
+alur online tersendiri, bukan outbox enumerator anonim.
 
-## Design Principles
+## Capabilities and Constraints
 
-- **Tugas lapangan menang atas estetika**: kontras tinggi, target tap besar, status offline/sinkronisasi selalu terlihat — enumerator kerja di HP, cahaya terik, sinyal lemah.
-- **Hierarki lewat struktur, bukan dekorasi**: bedakan section pakai spacing/tipografi/urutan, bukan border warna-warni atau card bersarang.
-- **Formal bukan berarti flat**: satu warna aksen dipakai konsisten untuk status (draft/submitted/reviewed/approved), sisanya netral.
-- **Immutability terlihat di UI**: FormVersion yang dipakai submission harus jelas ke reviewer, tidak ambigu dengan versi terbaru.
-- **Trustworthy over playful**: tanpa animasi/copy yang terkesan menjual; kepercayaan datang dari kejelasan status dan konsistensi.
+Form dinamis/rjsf, validasi JSON Schema, geometri PostGIS, attachment ber-geotag,
+audit StatusLog, review queue, ekspor CSV/GeoJSON, peta submission/tematik dan
+registry impor Wilkerstat. FormVersion published dan pin submission tidak
+boleh diubah. Batch impor historis mempertahankan audit; reimport supersede.
+Deployment memerlukan wilayah ACTIVE dengan Area nyata. Tombstone V1 410 tetap
+dipensiunkan. Offline legacy tanpa identitas diblokir dan bisa diekspor.
+
+## Brand Commitments
+
+Nama SIGURA, suara formal, tegas dan terpercaya. Bahasa antarmuka lugas,
+fungsional, langsung ke tugas petugas statistik. Identitas incumbent navy/amber
+dan karakter meja kerja prosedural direkam di [DESIGN](DESIGN.md); konteks
+produk ini tidak mengganti arah visual.
+
+## Evidence on Hand
+
+[README](README.md) mencatat fitur, [schema](prisma/schema.prisma) memuat model,
+source dan tests memuat kontrak versi/offline/GIS. Aset ikon ada di public dan
+layout menggunakan nama SIGURA. Angka adopsi, SLA, testimoni, pricing dan URL
+produksi terverifikasi belum dipelihara — diisi operator; jangan mengarangnya.
+
+## Product Principles
+
+- Tugas lapangan dan keamanan data mendahului dekorasi.
+- Status offline/sync dan versi form harus jelas bagi petugas/reviewer.
+- Versi historis tetap dapat dibaca; metadata otoritatif berasal dari server.
+- Auth, assignment dan mode publik/enumerator tetap boundary berbeda.
+- Kepercayaan datang dari prosedur, validasi dan audit yang konsisten.
 
 ## Accessibility & Inclusion
 
-WCAG AA minimum. Prioritas kondisi lapangan: kontras tinggi (termasuk di bawah sinar matahari langsung), target tap ≥44px untuk enumerator mobile, indikator offline/sync yang jelas tanpa bergantung warna saja, form tetap dapat diisi di koneksi lemah/terputus.
+Target WCAG AA minimum, kontras untuk kondisi lapangan, target tap ≥44px
+untuk enumerator mobile, dan status tanpa bergantung warna saja. Ini target
+produk, bukan klaim audit aksesibilitas seluruh komponen lulus; primitive
+tombol/input default 36px membutuhkan penyesuaian konteks lapangan.

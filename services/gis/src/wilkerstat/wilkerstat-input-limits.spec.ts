@@ -1,6 +1,6 @@
-import { BadRequestException } from "@nestjs/common";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import * as XLSX from "xlsx";
+import { AppError } from "@/core/errors/app-error";
 import {
     assertPackageBufferLimits,
     assertSpreadsheetArchiveLimits,
@@ -38,7 +38,7 @@ describe("Wilkerstat input limits", () => {
         expect(centralEntry).toBeGreaterThanOrEqual(0);
         payload.writeUInt32LE(64 * 1024 * 1024 + 1, centralEntry + 24);
 
-        expect(() => assertSpreadsheetArchiveLimits(payload, "mfd")).toThrow(BadRequestException);
+        expect(() => assertSpreadsheetArchiveLimits(payload, "mfd")).toThrow(AppError);
     });
 
     test("menghitung posisi polygon valid tanpa rekursi", () => {

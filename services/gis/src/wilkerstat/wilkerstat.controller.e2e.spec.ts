@@ -1,6 +1,6 @@
 import { ConflictException, INestApplication, NotFoundException, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import request from "supertest";
 import { ApiKeyGuard } from "../auth/api-key.guard";
 import { JwtGuard } from "../auth/jwt.guard";
@@ -16,27 +16,27 @@ const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 describe("WilkerstatController (HTTP)", () => {
     let app: INestApplication;
 
-    const listVersions = mock(() => Promise.resolve([]));
-    const createVersion = mock((code: string) => Promise.resolve({ code, status: "DRAFT" }));
-    const cancelVersion = mock((code: string) => Promise.resolve({ code, status: "CANCELLED" }));
-    const report = mock((code: string) => {
+    const listVersions = vi.fn(() => Promise.resolve([]));
+    const createVersion = vi.fn((code: string) => Promise.resolve({ code, status: "DRAFT" }));
+    const cancelVersion = vi.fn((code: string) => Promise.resolve({ code, status: "CANCELLED" }));
+    const report = vi.fn((code: string) => {
         if (code === "9999.1") throw new NotFoundException("Versi tidak ditemukan");
         return Promise.resolve({ version: { code }, slots: [], checks: [], releasable: false });
     });
-    const importMaster = mock(() => Promise.resolve({ batchId: "batch-1", rowCount: 484 }));
-    const listRows = mock(() => Promise.resolve({ total: 0, rows: [] }));
-    const listBatches = mock(() => Promise.resolve([]));
-    const downloadFile = mock(() =>
+    const importMaster = vi.fn(() => Promise.resolve({ batchId: "batch-1", rowCount: 484 }));
+    const listRows = vi.fn(() => Promise.resolve({ total: 0, rows: [] }));
+    const listBatches = vi.fn(() => Promise.resolve([]));
+    const downloadFile = vi.fn(() =>
         Promise.resolve({ bytes: Buffer.from("PK"), mimeType: XLSX_MIME, fileName: "mfd_2025_2_65.xlsx" })
     );
-    const importPackage = mock(() => Promise.resolve({ batchId: "polygon-1" }));
-    const packageStatus = mock(() => Promise.resolve({ id: "polygon-1" }));
-    const preview = mock(() => Promise.resolve({ type: "FeatureCollection", features: [] }));
-    const release = mock((code: string) => {
+    const importPackage = vi.fn(() => Promise.resolve({ batchId: "polygon-1" }));
+    const packageStatus = vi.fn(() => Promise.resolve({ id: "polygon-1" }));
+    const preview = vi.fn(() => Promise.resolve({ type: "FeatureCollection", features: [] }));
+    const release = vi.fn((code: string) => {
         if (code === "2000.1") throw new ConflictException("Rilis lain sedang berjalan");
         return Promise.resolve({ versionCode: code, status: "ACTIVE" });
     });
-    const rollback = mock((code: string) => Promise.resolve({ code, status: "ACTIVE" }));
+    const rollback = vi.fn((code: string) => Promise.resolve({ code, status: "ACTIVE" }));
 
     beforeAll(async () => {
         const testingModule = await Test.createTestingModule({

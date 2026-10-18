@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vitest";
 import { legacyApiGone } from "./legacy-api";
 
 describe("legacyApiGone", () => {

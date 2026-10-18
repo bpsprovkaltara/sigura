@@ -16,6 +16,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Enable pnpm
+        run: corepack enable
+
       - name: Create Compose environment
         run: |
           cat > .env << 'EOF'
@@ -81,7 +84,7 @@ jobs:
 
       - name: Apply additive runtime migration
         run: |
-          docker compose exec -T app bunx prisma db execute \
+          docker compose exec -T app ./node_modules/.bin/prisma db execute \
             --schema=prisma/schema.prisma \
             --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 
@@ -110,12 +113,12 @@ jobs:
         if: steps.check_admin.outputs.needs_admin == 'true'
         run: |
           echo "Creating admin user..."
-          docker compose exec -T app bun ./scripts/create-admin.ts || true
+          docker compose exec -T app ./node_modules/.bin/tsx ./scripts/create-admin.ts || true
 
       - name: Seed BPS users
         run: |
           echo "👥 Seeding BPS users..."
-          docker compose exec -T app bun ./scripts/seed-bps-users.ts || echo "BPS seeding skipped or already done"
+          docker compose exec -T app ./node_modules/.bin/tsx ./scripts/seed-bps-users.ts || echo "BPS seeding skipped or already done"
 
       - name: Verify deployment
         run: |

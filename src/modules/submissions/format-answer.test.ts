@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { formatAnswer } from "./format-answer";
 
 // F5-E — konsumen jawaban submission (CSV, GeoJSON, review queue, tabel data)

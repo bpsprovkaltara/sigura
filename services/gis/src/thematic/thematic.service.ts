@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { AreaLevel, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import * as XLSX from "xlsx";
+import { listDatasets } from "@/core/use-cases/thematic/list-datasets";
+import { PrismaThematicRepository } from "@/infrastructure/database/repositories/thematic/prisma-thematic-repository";
 import { PrismaService } from "../prisma/prisma.service";
 
 interface InferredColumn {
@@ -398,18 +400,12 @@ export class ThematicService {
         };
     }
 
-    async listDatasets(versionCode?: string, level?: string) {
-        return this.prisma.thematicDataset.findMany({
-            where: {
-                ...(versionCode ? { version: { code: versionCode } } : {}),
-                ...(level && LEVELS.has(level as AreaLevel) ? { level: level as AreaLevel } : {}),
-            },
-            include: {
-                version: { select: { code: true, status: true } },
-                _count: { select: { rows: true } },
-            },
-            orderBy: { createdAt: "desc" },
-        });
+    private thematicRepository() {
+        return new PrismaThematicRepository(this.prisma);
+    }
+
+    listDatasets(versionCode?: string, level?: string) {
+        return listDatasets(this.thematicRepository(), { versionCode, level });
     }
 
     async deleteDataset(id: string) {

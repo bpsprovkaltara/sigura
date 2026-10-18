@@ -1,6 +1,6 @@
 ---
-name: SIGURA
-description: Platform pengumpulan data spasial untuk instansi statistik — form berversi, submission bergeometri, peta tematik.
+name: Sigura
+description: Antarmuka pengumpulan data spasial — navy struktural, aksen amber, permukaan datar.
 colors:
   primary: "#1F3347"
   primary-foreground: "#FFFFFF"
@@ -9,200 +9,309 @@ colors:
   accent: "#FEBD26"
   accent-foreground: "#000000"
   background: "oklch(0.98 0.003 250)"
+  foreground: "oklch(0.145 0 0)"
   card: "oklch(1 0 0)"
   muted: "oklch(0.97 0.003 250)"
   muted-foreground: "oklch(0.556 0 0)"
   border: "oklch(0.90 0.005 250)"
   destructive: "oklch(0.577 0.245 27.325)"
+  ring: "#FEBD26"
   sidebar: "#1F3347"
   sidebar-foreground: "#FFFFFF"
   sidebar-primary: "#FEBD26"
+  sidebar-accent: "#2C4157"
+  sidebar-border: "#34506B"
 typography:
   headline:
-    fontFamily: "Figtree, ui-sans-serif, system-ui"
+    fontFamily: "Figtree, sans-serif"
     fontSize: "1.5rem"
-    fontWeight: 600
-    lineHeight: 1.3
+    fontWeight: 700
+    lineHeight: "calc(2 / 1.5)"
     letterSpacing: "normal"
   title:
-    fontFamily: "Figtree, ui-sans-serif, system-ui"
+    fontFamily: "Figtree, sans-serif"
     fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: 1.4
+    fontWeight: 700
+    lineHeight: "calc(1.75 / 1.25)"
     letterSpacing: "normal"
   body:
-    fontFamily: "Figtree, ui-sans-serif, system-ui"
+    fontFamily: "Figtree, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: "calc(1.25 / 0.875)"
     letterSpacing: "normal"
   label:
-    fontFamily: "ui-monospace, monospace"
-    fontSize: "0.75rem"
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "0.875rem"
     fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "0.01em"
+    lineHeight: 1
+    letterSpacing: "normal"
+  code:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: "calc(1 / 0.75)"
+    letterSpacing: "normal"
 rounded:
-  sm: "6px"
-  md: "8px"
-  lg: "10px"
-  xl: "14px"
+  sm: "calc(0.625rem - 4px)"
+  md: "calc(0.625rem - 2px)"
+  lg: "0.625rem"
+  xl: "calc(0.625rem + 4px)"
+  full: "9999px"
 spacing:
   xs: "6px"
   sm: "8px"
   sm2: "12px"
   md: "16px"
   lg: "24px"
+  xl: "32px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
+    height: "36px"
   button-primary-hover:
-    backgroundColor: "{colors.primary}"
+    backgroundColor: "color-mix(in oklab, #1F3347 90%, transparent)"
+    textColor: "{colors.primary-foreground}"
   button-secondary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.secondary-foreground}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
+    height: "36px"
+  button-secondary-hover:
+    backgroundColor: "color-mix(in oklab, #5B6B7A 80%, transparent)"
+    textColor: "{colors.secondary-foreground}"
+  button-outline:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    padding: "8px 16px"
+    height: "36px"
+  button-outline-hover:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-foreground}"
   input-field:
     backgroundColor: "transparent"
-    textColor: "{colors.body}"
+    textColor: "{colors.foreground}"
     rounded: "{rounded.md}"
+    padding: "4px 12px"
     height: "36px"
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.xl}"
+    padding: "24px"
+  badge-default:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    rounded: "{rounded.full}"
+    padding: "2px 10px"
+  nav-item:
+    textColor: "color-mix(in oklab, #FFFFFF 80%, transparent)"
+    rounded: "{rounded.full}"
+    padding: "12px"
+  nav-item-hover:
+    backgroundColor: "{colors.sidebar-primary}"
+    textColor: "#FFFFFF"
+  nav-item-active:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-foreground}"
+    rounded: "{rounded.full}"
+    padding: "12px"
 ---
 
-# Design System: SIGURA
+# Sistem Desain SIGURA
 
-## 1. Overview
+## Identitas dan karakter
 
-**Creative North Star: "The Survey Desk"**
+**Arah karakter: "The Survey Desk"**
 
-SIGURA reads like the desk of a field statistician: a ledger of activities, forms, and submissions laid out with procedural clarity — not a product being sold. Ink-navy carries the weight of authority and structure (sidebar, primary actions, headers); a single amber accent is reserved for what needs attention right now — a pending status, a validation flag, an active nav item. Everything else stays quiet: near-white surfaces, gray text, flat cards separated by hairline borders rather than drama.
+Meja kerja petugas statistik: daftar kegiatan, formulir, dan submission yang dibaca sebagai prosedur, bukan halaman yang menjual produk. Nama ini berasal dari konteks desain incumbent yang telah dikonsolidasikan. Sistem visual yang berjalan ada di aplikasi Next.js di root repositori (`src/app/globals.css`, `src/components`), bukan di `services/gis`. Paket itu hanya API; tidak ada stylesheet. Berkas ini tetap di root karena resolver memperlakukan `services/gis` sebagai pewaris path desain root. Jangan menulis `DESIGN.md` kedua di dalam `services/gis`.
 
-This system explicitly rejects SaaS-marketing clichés (gradient text, uniform card grids, hero-metric tiles, uppercase eyebrows) and rejects the faded, table-heavy blue of legacy e-government portals. Ink-navy is deliberately darker and more assertive than a typical "portal blue" — it reads as institutional, not decorative.
+Navy `#1F3347` memikul struktur: sidebar, tombol utama, dan header. Amber `#FEBD26` adalah satu-satunya aksen, untuk item nav yang sedang aktif, cincin fokus, tanda logo, dan tombol ciut sidebar. Permukaan lain tinggal tenang: latar hampir putih, teks gelap, kartu putih dengan garis rambut. dokumen desain incumbent menolak klise pemasaran (teks gradien, kisi kartu seragam, ubin metrik pahlawan, alis huruf kapital) dan biru portal pemerintah yang pudar.
 
-**Key Characteristics:**
-- Ink-navy structure, amber used sparingly (≤10% of any screen) for status and attention
-- Flat surfaces; shadows exist only as separators, never as "lift"
-- Dense, data-forward type scale — text-sm is the workhorse, not decoration
-- Formal and procedural voice: no marketing language, no playful copy
+**Ciri utama:**
+- Navy untuk struktur; amber hanya untuk perhatian, bukan bidang besar
+- Kartu dan input hampir datar; bayangan memisahkan permukaan, tidak mengangkat saat hover
+- Ukuran kerja dominan `text-sm` (0.875rem); judul halaman admin umumnya `text-2xl`
+- Satu keluarga huruf, Figtree, dimuat lewat `next/font` di `src/app/layout.tsx`
+- Di bawah 48rem, navigasi pindah ke bilah bawah; sidebar desktop disembunyikan
 
-## 2. Colors
+## Stack visual
 
-A restrained institutional palette: one structural dark, one warm accent kept rare, and a cool-tinted neutral scale underneath both.
+Tailwind CSS 4.3.3, komponen shadcn/Radix, Figtree dari next/font/google,
+MapLibre GL dan tw-animate-css. Sumber warna/radius aktual
+[src/app/globals.css](src/app/globals.css); primitive
+[button](src/components/ui/button.tsx), [input](src/components/ui/input.tsx),
+[card](src/components/ui/card.tsx), serta navigasi di src/components/layout.
+YAML frontmatter adalah token normatif tema terang; tabel tema gelap mencatat
+override CSS. PRODUCT/DESIGN hanya di root, termasuk untuk GIS API.
 
-### Primary
-- **Ledger Navy** (`#1F3347`): the structural color — sidebar, primary buttons, headers, primary nav. Deliberately dark and desaturated so it reads as authority, not brand-marketing blue.
+## Token warna
 
-### Secondary
-- **Field Slate** (`#5B6B7A`): secondary actions, supporting UI (secondary buttons, muted headers). Never used for large surfaces.
+Palet institusional: satu gelap struktural, satu amber, dan netral dingin pada hue 250. Nilai di depan adalah `:root` di `src/app/globals.css`. Tema `.dark` mengubah permukaan aplikasi, bukan sidebar.
 
-### Neutral
-- **Cool Paper** (`oklch(0.98 0.003 250)`): app background. A near-white with a faint cool (not warm/cream) tint, matching the navy hue family.
-- **Hairline** (`oklch(0.90 0.005 250)`): border/divider color for cards, inputs, table rows.
-- **Ink** (`oklch(0.145 0 0)`): body text.
-- **Muted Ink** (`oklch(0.556 0 0)`): secondary text, timestamps, helper copy.
+### Utama
+- **Ledger Navy** (`#1F3347`): `--primary` dan `--sidebar`. Tombol default, latar sidebar, dan header aplikasi.
 
-### Named Rules
-**The One Amber Rule.** Amber (`#FEBD26`) is reserved for things that need attention: active sidebar item, focus ring, status/attention badges. It never fills a large surface or a default button. If amber shows up on more than ~10% of a screen, it's being used wrong.
+### Sekunder
+- **Field Slate** (`#5B6B7A`): `--secondary`. Tombol sekunder. Bukan bidang besar.
 
-### Dark Mode
+### Aksen
+- **Field Amber** (`#FEBD26`): `--accent`, `--ring`, dan `--sidebar-primary`. Item nav aktif (`bg-accent` dengan teks `#000000`), cincin fokus, logo di sidebar, dan hover item nav yang tidak aktif (`hover:bg-sidebar-primary` dengan teks putih). `--sidebar-accent` (`#2C4157`) ada di CSS tetapi tidak dipakai komponen mana pun.
 
-Dark mode is a branded navy, not a generic gray inversion — same hue family (250) as the light palette, just lifted/inverted in lightness. The sidebar stays Ledger Navy in both themes; only the app surfaces (background/card/muted) invert.
+### Netral
+- **Cool Paper** (`oklch(0.98 0.003 250)`): `--background`.
+- **Card** (`oklch(1 0 0)`): `--card` dan `--popover`.
+- **Muted** (`oklch(0.97 0.003 250)`): `--muted`.
+- **Ink** (`oklch(0.145 0 0)`): `--foreground`.
+- **Muted Ink** (`oklch(0.556 0 0)`): `--muted-foreground`.
+- **Hairline** (`oklch(0.90 0.005 250)`): `--border`. Di tema terang `--input` sama dengan nilai ini.
+- **Sidebar border** (`#34506B`): garis pemisah sidebar.
 
-| Token | Light | Dark |
+Destruktif di tema terang adalah `oklch(0.577 0.245 27.325)` dengan teks `#FFFFFF`.
+
+### Aturan
+**Aturan Satu Amber.** `#FEBD26` tidak mengisi halaman atau tombol default. Pemakaian yang ada di kode: nav aktif, hover nav idle, cincin fokus, logo, dan tombol ciut sidebar.
+
+Di `.dark`, sidebar tetap `#1F3347` / `#FEBD26` / `#2C4157` / `#34506B`. Yang berubah hanya permukaan aplikasi:
+
+| Token | Terang (`:root`) | Gelap (`.dark`) |
 |---|---|---|
-| `background` | `oklch(0.98 0.003 250)` | `oklch(0.17 0.02 250)` (≈ `#0E1721`) |
-| `card` | `oklch(1 0 0)` | `oklch(0.21 0.025 250)` (≈ `#15202D`) |
-| `primary` | `#1F3347` | `oklch(0.46 0.055 250)` (lifted navy) |
-| `muted-foreground` | `oklch(0.556 0 0)` | `oklch(0.72 0.02 250)` |
-| `accent` / `ring` | `#FEBD26` | `#FEBD26` (unchanged) |
-| `destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.70 0.19 22)` — inverted: light-red bg + dark text |
-| `border` | `oklch(0.90 0.005 250)` | `oklch(0.30 0.025 250)` |
-| `sidebar` / `sidebar-*` | `#1F3347` family | identical values — sidebar does not re-theme |
+| background | `oklch(0.98 0.003 250)` | `oklch(0.17 0.02 250)` |
+| foreground | `oklch(0.145 0 0)` | `oklch(0.93 0.006 250)` |
+| card | `oklch(1 0 0)` | `oklch(0.21 0.025 250)` |
+| primary | `#1F3347` | `oklch(0.46 0.055 250)` |
+| secondary | `#5B6B7A` | `oklch(0.35 0.035 250)` |
+| muted | `oklch(0.97 0.003 250)` | `oklch(0.25 0.02 250)` |
+| muted-foreground | `oklch(0.556 0 0)` | `oklch(0.72 0.02 250)` |
+| accent / ring | `#FEBD26` | `#FEBD26` |
+| destructive | `oklch(0.577 0.245 27.325)` | `oklch(0.70 0.19 22)` |
+| border | `oklch(0.90 0.005 250)` | `oklch(0.30 0.025 250)` |
+| input | `oklch(0.90 0.005 250)` | `oklch(0.32 0.025 250)` |
 
-**Rules:**
-- **Hue stays navy (250) in both themes.** Dark mode is not `oklch(0.x 0 0)` gray — every surface token keeps the 250 hue family so the brand reads the same in both themes.
-- **Amber does not change.** `#FEBD26` is the same accent/ring value light and dark — the One Amber Rule applies per-theme, not just light.
-- **Destructive inverts, not just darkens.** Dark-mode destructive uses a *lighter* red with a *dark* foreground (`--destructive-foreground: oklch(0.17 0.02 250)`), the opposite pairing from light mode — this is deliberate, so both `text-destructive` and filled destructive buttons stay AA in dark mode.
-- **Sidebar is theme-invariant.** `--sidebar*` tokens are identical in `:root` and `.dark` — the sidebar is always Ledger Navy, regardless of app theme.
+`src/app/layout.tsx` juga mengirim `themeColor` meta `#F7F8FA` (terang) dan `#0E1721` (gelap). Itu bukan token CSS.
 
-## 3. Typography
+## Tipografi
 
-**Body Font:** Figtree (with `ui-sans-serif, system-ui` fallback)
-**Label/Mono Font:** Tailwind's default mono stack (`ui-monospace, monospace`) — no custom mono font is loaded.
+**Huruf utama:** Figtree (`next/font/google`, variabel `--font-figtree`, dipasang ke `--font-sans`)
+**Huruf label:** Figtree yang sama. Komponen `Label` adalah `text-sm font-medium leading-none`, bukan mono.
+**Huruf kode:** tumpukan mono bawaan Tailwind. Dipakai pada kode wilayah (`font-mono text-xs`), bukan pada label formulir.
 
-**Character:** A single grotesque-style sans (Figtree) carries the whole system — no display serif, no decorative pairing. The default mono stack appears only for codes, IDs, and area/wilkerstat identifiers where alignment matters.
+Tidak ada font display terpisah. Kelas `font-heading` di sidebar tidak didefinisikan di CSS; yang terpasang tetap Figtree.
 
-### Hierarchy
-- **Headline** (600, 1.5rem/24px, 1.3): page titles (`text-2xl` — the largest heading this app uses; no hero display type).
-- **Title** (600, 1.25rem/20px, 1.4): section/card titles (`text-xl`/`text-lg`).
-- **Body** (400, 0.875rem/14px, 1.5): default UI text — the dominant size across the app (`text-sm`). Cap prose at 65–75ch where free-form text appears.
-- **Label** (500, 0.75rem/12px, 1.4, mono for codes): table headers, form field labels, area/wilkerstat codes, status badges (`text-xs`).
+### Hierarki
+- **Headline** (700, 1.5rem, `calc(2 / 1.5)`): judul halaman admin (`text-2xl font-bold`). Sebagian menambah `tracking-tight` (`-0.025em`); banyak yang tidak.
+- **Title** (700, 1.25rem, `calc(1.75 / 1.25)`): judul header (`text-xl`) dan judul form lapangan/publik.
+- **Body** (400, 0.875rem, `calc(1.25 / 0.875)`): teks UI `text-sm`. Input memakai `text-base` di bawah 48rem dan `md:text-sm` di atasnya.
+- **Label** (500, 0.875rem, line-height 1): label formulir.
+- **Code** (400, 0.75rem, `calc(1 / 0.75)`, mono): kode wilayah dan sel tabel identifier.
 
-### Named Rules
-**The No-Hero Rule.** This is dashboard density, not a landing page. Nothing exceeds `text-2xl`; if a screen needs a bigger headline, that's a sign it belongs on a different surface, not a reason to scale up type here.
+### Aturan
+**Aturan Ukuran Kerja.** Halaman admin yang umum berhenti di `text-2xl`. Pengecualian yang sudah ada di kode, bukan pola baru: login `text-3xl` lalu `sm:text-4xl` dengan `font-extrabold`, dan halaman pengguna `text-3xl`.
 
-## 4. Spacing
+## Layout
 
-Base scale: `xs` 6px, `sm` 8px, `sm2` 12px, `md` 16px, `lg` 24px. `xs`/`sm2` cover cases the wider sm/md steps are too coarse for.
+Cangkang di `src/app/layout.tsx` adalah `flex h-screen` dengan `overflow-hidden`. Sidebar hanya `md:flex` (48rem): lebar `w-[80px]` saat ciut (keadaan awal) dan `w-72` (18rem) saat terbuka. Di bawah 48rem sidebar tidak dirender sebagai kolom; `MobileNav` menempel di bawah (`fixed`, `md:hidden`) dan `Header` membuka drawer.
 
-- **`xs` (`gap-1.5`)**: label→input stacks inside forms and cards — the tightest grouping in the system.
-- **`sm2` (`gap-3`/`p-3`)**: card grids, filter rows, nav-row internal padding — one step tighter than `md` for denser groupings.
-- **`sm`/`md`/`lg`** stay the default step for everything else (component padding, section rhythm, page-level `gap-6`).
+`PageContainer` memusatkan isi: `gap-6` (24px), `px-4` (16px), `py-6` (24px), `pb-24` (96px) agar tidak tertutup bilah bawah, lalu `sm:px-6`, `md:pb-8` (32px), `lg:px-8` (32px). Lebar: data `max-w-screen-2xl` (96rem), form `max-w-3xl` (48rem), atau penuh.
 
-## 5. Elevation
+Ritme yang dipakai berulang: 6px (`gap-1.5`), 8px (`gap-2` / `py-2`), 12px (`px-3` / `py-3` nav), 16px (`px-4`), 24px (`p-6` / `gap-6`), 32px (`lg:px-8`).
 
-Flat by default. Shadows are separators, not lighting effects — `shadow-xs` on inputs and `shadow-sm` on cards exist only to distinguish a surface from the page behind it, never to imply the element is "floating" or interactive-lift. No hover-elevate, no shadow growth on hover.
+Breakpoint yang benar-benar dipakai layout, dari tema Tailwind: `sm` 40rem, `md` 48rem, `lg` 64rem, `2xl` 96rem.
 
-### Shadow Vocabulary
-- **Separator** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`, i.e. Tailwind `shadow-xs`): inputs, low-emphasis surfaces.
-- **Card Separator** (`shadow-sm`): cards, popovers — same intent, marginally more contrast against `Cool Paper`.
+### Kedalaman dan bayangan
 
-### Named Rules
-**The Flat-By-Default Rule.** Surfaces sit at rest with no shadow growth on hover or focus. Depth is communicated once, at rest, by the hairline border + minimal shadow pair — never re-asserted as an interaction effect.
+Kedalaman utama adalah garis 1px plus bayangan kecil, bukan angkat saat interaksi. Hover pada tombol dan nav mengganti warna, bukan shadow. Pengecualian struktural: sidebar memakai `shadow-xl`, item nav aktif dan tombol ciut memakai `shadow-md`.
 
-## 6. Components
+### Ragam bayangan
+- **Pemisah input** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): `shadow-xs` pada input dan tombol outline.
+- **Pemisah kartu** (`box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)`): `shadow-sm` pada `Card`.
+- **Nav aktif** (`box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)`): `shadow-md`.
+- **Sidebar** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): `shadow-xl` pada kolom sidebar.
 
-### Buttons
-- **Shape:** `rounded-md` (8px), consistent across all variants.
-- **Primary:** Ledger Navy background, white text, `h-9 px-4`. No shadow.
-- **Secondary:** Field Slate background, white text — same shape and sizing as primary.
-- **Outline / Ghost:** transparent, hairline border (outline) or none (ghost); hover fills with the neutral `accent` background at low emphasis — this is the one place a lighter amber-tinted hover is acceptable, since it's a state, not a rest color.
-- **Hover / Focus:** background darkens ~10% (`/90` opacity trick) on primary/secondary/destructive; focus-visible ring is always **Field Amber** (`#FEBD26`) at 3px — the ring is the app's one consistent amber touchpoint on every interactive element.
+### Aturan
+**Aturan Bayangan Diam.** Jangan menumbuhkan shadow pada hover. Bayangan yang ada dipasang pada keadaan diam.
 
-### Cards / Containers
-- **Corner Style:** `rounded-xl` (14px).
-- **Background:** white (`--card`), sitting on `Cool Paper` background — the only two-tone layering in the system.
-- **Shadow Strategy:** `shadow-sm`, per Elevation §4. Never increases on hover.
-- **Border:** 1px `Hairline`.
-- **Internal Padding:** `py-6` container, `px-6` per header/content section.
+### Bentuk
 
-### Inputs / Fields
-- **Style:** transparent background, 1px `Hairline` border, `rounded-md`, `h-9`.
-- **Focus:** border shifts to `--ring` (Field Amber) + 3px amber ring at 50% opacity — no glow, no color fill.
-- **Error / Disabled:** invalid fields get a destructive-red border + ring; disabled fields drop to 50% opacity, pointer-events off.
+Radius dasar `--radius: 0.625rem` (10px pada root 16px). `--radius-sm` mengurangi 4px, `--radius-md` mengurangi 2px, `--radius-lg` sama dengan dasar, `--radius-xl` menambah 4px. Tombol, input, dan badge memakai `rounded-md` kecuali badge yang `rounded-full`. Kartu memakai `rounded-xl`. Item nav sidebar, drawer, dan tombol ciut memakai `rounded-full`. Bilah bawah memakai `rounded-xl` pada tautan.
 
-### Navigation (Sidebar)
-- **Style:** solid Ledger Navy background, white text/icons.
-- **Shape:** nav items are pills — `rounded-full`, not `rounded-md`. This is the one deliberate exception to the `rounded-md`/`rounded-xl` system used everywhere else (buttons/cards); it applies uniformly to Sidebar, the mobile drawer nav, and MobileNav's bottom bar so "this is a nav item" reads consistently across surfaces.
-- **Active/selected item:** Field Amber background, black text — the sidebar's one deliberate application of the One Amber Rule at rest (it marks "you are here", which counts as attention).
-- **Hover (non-active):** a lighter navy tint (`#2C4157`), not amber — amber stays reserved for the active state only.
-- **Border:** a slightly lighter navy hairline (`#34506B`) separates the sidebar from content.
+Garis batas 1px memakai `--border` atau, di sidebar, `#34506B`.
 
-## 7. Do's and Don'ts
+## Komponen
 
-### Do:
-- **Do** keep Ledger Navy as the only large-surface structural color (sidebar, primary buttons, headers).
-- **Do** reserve Field Amber for status, focus rings, and the single active-nav-item — the One Amber Rule.
-- **Do** use hairline borders + `shadow-xs`/`shadow-sm` as the only depth cues; never increase shadow on hover.
-- **Do** keep type capped at `text-2xl`; this is a dense product surface, not a marketing page.
+### Tombol
+- **Bentuk:** `rounded-md` (`calc(0.625rem - 2px)`), tinggi default `h-9` (36px), `px-4 py-2`, `text-sm font-medium`.
+- **Utama:** latar `#1F3347`, teks `#FFFFFF`. Hover `bg-primary/90`. Tidak ada shadow.
+- **Sekunder:** latar `#5B6B7A`, teks putih. Hover `bg-secondary/80`.
+- **Outline:** latar `--background`, garis `--border`, `shadow-xs`. Hover mengisi `#FEBD26` dengan teks `#000000`.
+- **Ghost:** transparan; hover sama seperti outline, amber dengan teks hitam. Di sidebar, ghost logout menimpa itu menjadi `hover:bg-destructive/10`.
+- **Hover/fokus:** `focus-visible` memakai garis `--ring` dan cincin 3px pada 50% (`ring-ring/50`). Transisi bawaan 150ms `cubic-bezier(0.4, 0, 0.2, 1)`. Disabled: opacity 0.5, tanpa pointer.
 
-### Don't:
-- **Don't** use gradient text, uniform icon+heading card grids, hero-metric tiles, or uppercase tracked eyebrows — the SaaS-marketing clichés PRODUCT.md explicitly rejects.
-- **Don't** reach for faded, desaturated "portal blue" anywhere — Ledger Navy is deliberately darker and more assertive than that legacy e-government look.
-- **Don't** let amber cover more than ~10% of any single screen; if it's filling a surface, it's the wrong color for that job.
-- **Don't** add hover-elevate or shadow-growth micro-interactions — depth is asserted once, at rest.
-- **Don't** hardcode `gray-*`/`white`/`red-*` (or any raw Tailwind color) utilities for structural UI — use the semantic tokens (`bg-background`, `text-muted-foreground`, `text-destructive`, etc.) so the component works in both themes. A `dark:` variant is only acceptable for status colors that have no semantic token (e.g. green/amber "Aktif"/"Nonaktif" badges), never as a substitute for the token system itself.
+### Kartu dan wadah
+- **Sudut:** `rounded-xl`.
+- **Latar:** `--card` di atas `--background`.
+- **Bayangan:** `shadow-sm`, tetap saat hover. Lihat bagian kedalaman pada Layout.
+- **Garis:** 1px `--border`.
+- **Padding:** `py-6` pada kartu, `px-6` pada header dan isi, `gap-6` antar blok. Judul kartu `font-semibold` tanpa ukuran tetap.
+
+### Input dan field
+- **Tampilan:** latar transparan, garis `--input`, `rounded-md`, `h-9`, `px-3 py-1`, `shadow-xs`. Ukuran huruf `text-base`, menjadi `text-sm` mulai 48rem.
+- **Fokus:** garis `--ring` dan cincin 3px pada 50%. Tanpa isi warna.
+- **Error/disabled:** `aria-invalid` memakai garis destruktif dan cincin `destructive/20` (gelap: `/40`). Disabled opacity 0.5.
+
+### Navigasi
+Sidebar desktop (`src/components/layout/Sidebar.tsx`) dan drawer di header memakai pola yang sama. Item adalah pil (`rounded-full`), `px-3 py-3`, `text-base font-medium`. Aktif: `#FEBD26`, teks `#000000`, `shadow-md`. Idle: teks putih 80%. Hover idle: `#FEBD26` dengan teks putih, bukan `#2C4157`. Submenu aktif: `bg-sidebar-primary` dengan teks putih. Header setinggi `h-16` (64px), `bg-background/80` dan `backdrop-blur-md`. `MobileNav` tidak memakai pil amber; tautan aktif hanya `text-primary`.
+
+### Badge
+Pil `rounded-full`, `px-2.5 py-0.5` (10px × 2px), `text-xs font-semibold`. Varian default: navy dengan teks putih, hover `bg-primary/80`. Fokus sumber memakai `ring-2` dan offset 2px pada `--ring`.
+
+## Motion
+
+Transisi tombol/input/navigasi memakai pergantian warna/fokus singkat.
+Jangan menambah hover-elevate atau shadow-growth. Pengguna lapangan perlu
+status sync/offline jelas tanpa animasi dekoratif. Kebijakan reduced-motion
+khusus aplikasi belum dipelihara — diisi operator; tw-animate-css bukan bukti
+semua alur sudah menghormatinya.
+
+## Aksesibilitas
+
+Target produk WCAG AA minimum. Navigasi keyboard, label input, focus-visible
+amber, aria-invalid, serta indikator offline/sync tidak hanya melalui warna.
+Target tap enumerator mobile ≥44px; button/input primitive default 36px adalah
+kondisi aktual, bukan bukti target lapangan telah terpenuhi. Hover nav idle
+amber/teks putih dan state destruktif perlu dicek kontras pada audit tersendiri.
+Dokumen ini tidak menyatakan audit AA lulus.
+
+## Anti-referensi
+
+### Pertahankan
+- pakai token semantik di `src/app/globals.css` (`bg-primary`, `bg-background`, `text-muted-foreground`, `border-border`), bukan utilitas warna mentah.
+- jaga Figtree sebagai satu-satunya huruf UI.
+- simpan `#FEBD26` untuk nav aktif, hover nav, cincin fokus, dan tanda kecil.
+- biarkan shadow pada keadaan diam; hover hanya mengganti warna.
+- sisakan `pb-24` pada konten mobile karena `MobileNav` menutup bagian bawah.
+
+### Hindari
+- Jangan mengisi permukaan besar atau tombol default dengan `#FEBD26`.
+- Jangan menganggap `#2C4157` (`--sidebar-accent`) sebagai hover nav. Token itu tidak dipakai; hover idle memakai `--sidebar-primary`.
+- Jangan menumbuhkan shadow saat hover atau fokus.
+- Jangan menambah font display, teks gradien, atau ubin metrik pemasaran. dokumen desain incumbent menolak pola itu.
+- Jangan menulis sistem visual kedua di `services/gis`. Paket itu tidak memiliki CSS.
+
+## Catatan pemakaian
+
+Pertahankan karakter formal, tegas, terpercaya dari [PRODUCT](PRODUCT.md).
+Amber dijaga jarang (panduan incumbent sekitar 10% permukaan), struktur navy
+dan netral untuk membaca data. Jangan menjadikan batas persentase itu klaim
+pengukuran tiap layar. Pada lapangan utamakan target tap, kontras dan status
+sync; reviewer perlu melihat versi form asal. Jangan mengganti suara prosedural
+dengan copy pemasaran, glassmorphism dekoratif atau animasi playful.
+
+Dokumen desain lama tidak disimpan di repo ini. Fakta yang masih berlaku ada di file ini dan PRODUCT.md.
+Perbedaan lama tentang font mono label, batas judul mutlak text-2xl dan hover
+sidebar diselesaikan mengikuti CSS/komponen aktual; kode tidak diubah.

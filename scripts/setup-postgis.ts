@@ -5,7 +5,7 @@
  * sudah membuat tabel "Area" (kolom geometry tidak dimodelkan di Prisma
  * karena proyek pakai db push, bukan migrations).
  *
- * Usage: bun run scripts/setup-postgis.ts
+ * Usage: pnpm setup:postgis
  */
 import { PrismaClient } from "@prisma/client";
 

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { POLYGON_LAYERS } from "./wilkerstat-datasets";
 import { WilkerstatPolygonParser } from "./wilkerstat-polygon.parser";
 import { parseVersionCode } from "./wilkerstat-version-code";

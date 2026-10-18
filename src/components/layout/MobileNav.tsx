@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { navItems } from "@/components/layout/nav-items";
 
 export function MobileNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: session } = useSession();
 
   if (pathname === "/login" || pathname.startsWith("/isi/") || pathname.startsWith("/lapangan")) return null;
@@ -30,7 +31,7 @@ export function MobileNav() {
             </Link>
           );
         })}
-        <Button variant="ghost" onClick={() => void handleSignOut()} className="flex h-auto min-w-16 flex-col gap-1 p-2 text-xs text-muted-foreground hover:text-destructive">
+        <Button variant="ghost" onClick={() => void handleSignOut(router.replace)} className="flex h-auto min-w-16 flex-col gap-1 p-2 text-xs text-muted-foreground hover:text-destructive">
           <LogOut className="h-5 w-5" />
           Keluar
         </Button>
