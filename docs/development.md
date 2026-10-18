@@ -12,7 +12,15 @@ pnpm install --frozen-lockfile
 cp .env.production.example .env
 ```
 
-Isi DATABASE_URL untuk database development khusus pada PostgreSQL/PostGIS yang sudah berjalan, REDIS_URL lokal, NEXTAUTH_URL=http://localhost:3000 dan NEXTAUTH_SECRET yang dibuat lewat `openssl rand -base64 32`. Isi ADMIN_EMAIL/PASSWORD/NAME untuk akun pertama; contoh file tidak berisi credential siap pakai.
+Development memakai PostgreSQL/PostGIS native di mesin lokal, tanpa Docker. Contoh macOS:
+
+```bash
+brew install postgresql@16 postgis
+brew services start postgresql@16
+createdb sigura_dev
+```
+
+Isi DATABASE_URL ke database development tersebut (mis. `postgresql://localhost:5432/sigura_dev`), REDIS_URL lokal, NEXTAUTH_URL=http://localhost:3000 dan NEXTAUTH_SECRET yang dibuat lewat `openssl rand -base64 32`. Isi ADMIN_EMAIL/PASSWORD/NAME untuk akun pertama; contoh file tidak berisi credential siap pakai.
 
 ```bash
 pnpm exec prisma generate
@@ -22,7 +30,7 @@ pnpm create:admin
 pnpm dev:all
 ```
 
-Web :3000, GIS :4000. db:push hanya database development yang sengaja dipilih. Impor master nyata lewat UI/alur GIS, cek readiness lalu release versi; jangan membuat area sintetis. Docker tidak wajib untuk development. Compose adalah konfigurasi deployment tersendiri, bukan harness test disposable.
+Web :3000, GIS :4000. db:push hanya database development yang sengaja dipilih. Impor master nyata lewat UI/alur GIS, cek readiness lalu release versi; jangan membuat area sintetis. Docker tidak dipakai untuk development maupun test. Dockerfile dan Compose hanya untuk deployment.
 
 ## Environment
 
@@ -60,8 +68,6 @@ Sumber [package.json](../package.json); semua script root:
 | seed:bps-users | `tsx scripts/seed-bps-users.ts` |
 
 Package GIS: dev `tsx watch src/main.ts`, start `tsx src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `pnpm --workspace-root`; mereka bukan runner Bun atau suite unit khusus GIS yang terisolasi.
-
-Makefile masih memakai docker-compose; target db-migrate hanya SQL idempotensi Juli, bukan keseluruhan registry. Gunakan [operations](operations.md) untuk memahami langkah nyata sebelum memakai wrapper.
 
 ## Branching dan commit
 
