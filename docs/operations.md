@@ -31,7 +31,7 @@ Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, GIS_API_KEY, 
 
 Dockerfile web: Node 20.19 Alpine, Corepack/pnpm frozen lock workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres_data; Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
 
-**Blocker checkout saat ini:** services/gis/Dockerfile dan services/gis/docker-entrypoint.sh menunjuk `prisma/migrations/20260723000000_atomic_wilkerstat_import/migration.sql` yang tidak tersedia. COPY image GIS gagal sebelum start. Adapter/parser GIS baru juga mengambil modul root melalui alias; kontrak COPY/config image harus diverifikasi dalam perbaikan runtime. Jangan menyebut docker compose build siap/lulus atau membuat migration palsu untuk menutupi masalah.
+Image GIS menyalin `src/` root dan `services/gis/tsconfig.json`, lalu `tsx --tsconfig` menyelesaikan alias `@/*` saat start. Entrypoint GIS hanya menunggu database dengan `SELECT 1`. Entrypoint web tetap satu-satunya yang menjalankan SQL 20260719 dan 20260725. Jangan menambah file migrasi fiktif.
 
 ## Deploy procedure
 
@@ -45,11 +45,11 @@ flowchart TD
   D -->|"gagal"| G["Hentikan handoff, perbaiki master"]
 ```
 
-Alur ini adalah kontrak workflow saat blocker image diselesaikan; standardisasi docs tidak menjalankan deployment.
+Alur ini adalah kontrak workflow. Standardisasi docs tidak menjalankan deployment.
 
 1. Operator memeriksa source/release, secret, volume, kapasitas dan backup yang bisa dipulihkan. Workflow backup memakai continue-on-error; keberadaan step itu tidak membuktikan backup valid.
 2. Push main atau workflow_dispatch menjalankan checkout, Corepack, pembuatan environment secret, backup, down, build --no-cache, lalu up.
-3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal kemudian node server.js. GIS mempunyai kontrak migration yang saat ini belum konsisten.
+3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal kemudian node server.js. Compose menjalankan GIS setelah healthcheck app pada `/api/auth/providers`, jadi GIS start sesudah proses web menggantikan entrypoint. Entrypoint GIS tidak memutar migrasi; ia menunggu database lalu start.
 4. Workflow memeriksa DB dan environment, mengulang SQL 20260719, lalu query minimal satu versi ACTIVE dan Area pada versi ACTIVE. Gate wajib fail-closed; import/release master dilakukan lewat workflow GIS yang disetujui, tidak otomatis deployment.
 5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image.
 6. Operator melakukan smoke login/publish/pengisian/review/ekspor/peta. Keberhasilan probe HTTP bukan seluruh fitur lulus.
@@ -69,7 +69,7 @@ docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_mod
 docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_modules/.bin/prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260725000000_wilkerstat_master_registry/migration.sql'
 ```
 
-Schema historis bukan bootstrap lengkap produksi kosong. Jangan memakai make db-migrate sebagai bukti kedua SQL sudah diterapkan; target itu hanya 20260719. Rincian [database](database.md#migrations).
+Schema historis bukan bootstrap lengkap produksi kosong. Rincian [database](database.md#migrations).
 
 ## Health check dan monitoring
 
@@ -99,7 +99,7 @@ Jangan menghidupkan Business/SLSBoundary, sync/IndexedDB lama, fallback geometri
 
 | Gejala | Observasi dan langkah operator |
 |---|---|
-| Build GIS gagal COPY | Cocokkan Dockerfile dengan daftar migration; file atomic 20260723 hilang, perlu perbaikan runtime sebelum deploy |
+| Build GIS gagal | Periksa salinan `src/` dan `services/gis/tsconfig.json` di image; jangan menambah file migrasi fiktif |
 | Entrypoint timeout | Periksa db health dan koneksi langsung/migration SQL; jangan mengganti dengan db push |
 | Readiness wilayah gagal | Periksa ACTIVE dan Area versi sama, registry/manifest slot; impor/release master resmi, tanpa area sintetis |
 | 401/403 GIS | Cek jenis endpoint, session/role ADMIN atau ApiClient aktif; jangan membuat fallback auth |

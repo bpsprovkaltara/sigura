@@ -126,7 +126,7 @@ Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config
 - Form lama ditolak setelah publish: periksa snapshot/ID versi pin; jangan retarget submission.
 - Sync conflict: periksa clientSubmissionId dan formVersionId; konflik non-retryable bukan network retry.
 - Registry belum ready: periksa slot master/polygon/hash versi yang sama; jangan bypass gate.
-- Image GIS gagal COPY migrasi: checkout belum memuat file atomic 20260723 yang dirujuk Dockerfile; catat blocker dan perbaiki pada task runtime.
+- Image GIS gagal start: pastikan `tsx` memakai `services/gis/tsconfig.json` dan `src/` root ada di image. GIS tidak menjalankan migrasi.
 
 ## Kontribusi
 

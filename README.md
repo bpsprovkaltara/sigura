@@ -54,7 +54,7 @@ HTTPS development: [panduan HTTPS](docs/setup/https-setup.md). Service worker ne
 
 [operations](docs/operations.md) menjelaskan Compose dan workflow self-hosted pada push `main`, koneksi langsung migrasi, backup, rollback, readiness wilayah, serta retirement V1. Entrypoint web menjalankan SQL runtime melalui `prisma db execute`, bukan `db:push`.
 
-**Keterbatasan working tree:** Dockerfile dan entrypoint GIS merujuk migrasi `20260723000000_atomic_wilkerstat_import` yang tidak tersedia. Deployment seluruh stack perlu perbaikan runtime tersendiri sebelum dipakai; dokumentasi ini tidak menyatakan build/deploy berhasil.
+Image GIS tidak menjalankan migrasi. Container web menerapkan SQL 20260719 lalu 20260725. GIS menunggu database siap, lalu start. Gate wilayah ACTIVE ber-Area tetap fail-closed di workflow deployment.
 
 ## Kontribusi
 

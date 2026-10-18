@@ -116,6 +116,6 @@ SQL spatial web berada di adapter `src/infrastructure/database/repositories/spat
 
 ## Migration notes
 
-Entrypoint dan Dockerfile GIS merujuk migrasi atomic Wilkerstat bertanggal 20260723 yang tidak tersedia dalam checkout. Ini penghambat build/start GIS yang harus diperbaiki pada task runtime terpisah; jangan membuat file migrasi fiktif atau menyebut deployment lulus.
+Entrypoint web menjalankan SQL 20260719 lalu 20260725. Image GIS tidak menyalin dan tidak menjalankan file migrasi. Jangan membuat file migrasi fiktif.
 
 Retirement V1 adalah langkah operator terpisah dengan backup restore-tested, maintenance window dan konfirmasi eksplisit; [operations](operations.md#rollback) menjelaskan gate. Tidak ada drop tabel, seed, backfill atau migration yang dijalankan oleh standardisasi dokumentasi.

@@ -341,8 +341,10 @@ memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
 prisma/schema.prisma+migrations, next.config.ts, eslint config+allowlist,
 Dockerfile/Compose/entrypoint/workflows dan tests aktif.
 
-Blocker runtime: Dockerfile/entrypoint GIS merujuk migration atomic 20260723
-yang tidak tersedia; jangan mengklaim build/deploy siap sebelum diperbaiki.
+Image GIS tidak menjalankan migrasi. Entrypoint web tetap pemilik SQL 20260719
+dan 20260725. Entrypoint GIS hanya menunggu database, lalu `tsx` membaca
+`services/gis/tsconfig.json` agar alias `@/*` mengarah ke `src/` root. Gate
+deployment Wilkerstat tetap fail-closed: minimal satu versi ACTIVE yang punya Area.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
