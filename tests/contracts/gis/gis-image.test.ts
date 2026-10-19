@@ -27,7 +27,10 @@ describe("GIS image contract", () => {
 
   it("ships root src with the GIS tsconfig and starts after the app", () => {
     expect(dockerfile).toContain("COPY src ./src");
-    expect(dockerfile).toContain('CMD ["./node_modules/.bin/tsx", "--tsconfig", "services/gis/tsconfig.json", "services/gis/src/main.ts"]');
+    expect(dockerfile).toContain("COPY tsconfig.json ./tsconfig.json");
+    expect(dockerfile).toContain("WORKDIR /app/services/gis");
+    expect(dockerfile).toContain('CMD ["bun", "run", "src/main.ts"]');
+    expect(dockerfile).not.toMatch(/CMD \[[^\]]*tsx/);
     expect(gisEntrypoint).toContain("SELECT 1");
     expect(gisService()).toMatch(/depends_on:\n\s+app:\n\s+condition: service_healthy/);
     expect(compose).toContain("/api/auth/providers");

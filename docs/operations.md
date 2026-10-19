@@ -31,7 +31,7 @@ Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, GIS_API_KEY, 
 
 Dockerfile web: Node 20.19 Alpine, Corepack/pnpm frozen lock workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres_data; Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
 
-Image GIS menyalin `src/` root dan `services/gis/tsconfig.json`, lalu `tsx --tsconfig` menyelesaikan alias `@/*` saat start. Entrypoint GIS hanya menunggu database dengan `SELECT 1`. Entrypoint web tetap satu-satunya yang menjalankan SQL 20260719 dan 20260725. Jangan menambah file migrasi fiktif.
+Image GIS menyalin `src/` root, `tsconfig.json` root, dan `services/gis/tsconfig.json`, lalu menjalankan `bun run src/main.ts` dari `services/gis/`. Entrypoint GIS hanya menunggu database dengan `SELECT 1`. Entrypoint web tetap satu-satunya yang menjalankan SQL 20260719 dan 20260725. Jangan menambah file migrasi fiktif.
 
 ## Deploy procedure
 
