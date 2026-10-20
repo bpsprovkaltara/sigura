@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import Link from "next/link";
-import { getPublishedForm } from "@/modules/forms/queries";
+import { forms } from "@/application/composition/forms";
 import { schemaToFieldConfigs, type FieldConfig } from "@/modules/forms/palette";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export default async function FormBuilderPage({
   if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
 
   const { slug, formSlug } = await params;
-  const form = await getPublishedForm(slug, formSlug);
+  const form = await forms().published(slug, formSlug);
   if (!form) notFound();
 
   const latest = form.versions[0];

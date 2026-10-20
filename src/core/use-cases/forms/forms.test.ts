@@ -1,0 +1,145 @@
+import { describe, expect, test } from "vitest";
+import type { Actor } from "@/core/entities/actor";
+import type { Form, FormVersion, UserAssignment } from "@/core/entities/form";
+import type { FormRepository, NewFormVersion } from "@/core/repositories/form-repository";
+import { createAssignment, createForm, deleteAssignment, publishFormVersion } from "./manage-forms";
+import { getAssignedForms } from "./read-forms";
+
+const admin: Actor = { id: "admin", role: "ADMIN" };
+const manager: Actor = { id: "manager", role: "SUPERVISOR" };
+const outsider: Actor = { id: "outsider", role: "SUPERVISOR" };
+const ref = { projectId: "p1", projectSlug: "survei" };
+
+function fakeRepository(overrides: Partial<FormRepository> = {}) {
+  const versions: NewFormVersion[] = [];
+  const deleted: string[] = [];
+  const repository: FormRepository = {
+    memberRole: async (userId) => (userId === "manager" ? "MANAGER" : userId === "outsider" ? "VIEWER" : null),
+    findPublished: async () => null,
+    findWithAssignments: async () => null,
+    findFormRef: async (id) => (id === "f1" ? ref : null),
+    formSlugExists: async (_projectId, slug) => slug === "dipakai",
+    createForm: async (input) => ({ id: "f-new", ...input }) as unknown as Form,
+    projectSlug: async () => "survei",
+    latestVersionNumber: async () => 2,
+    createVersion: async (input) => {
+      versions.push(input);
+      return { id: "v", ...input } as unknown as FormVersion;
+    },
+    listActiveEnumerators: async () => [],
+    listUserAssignments: async () => [],
+    userExists: async (id) => id === "enum-1",
+    assignmentExists: async (input) => input.areaCode === "ada",
+    createAssignment: async (input) => ({ id: "a1", createdAt: new Date(), ...input }),
+    findAssignmentRef: async (id) => (id === "a1" ? ref : null),
+    deleteAssignment: async (id) => {
+      deleted.push(id);
+    },
+    ...overrides,
+  };
+  return { repository, versions, deleted };
+}
+
+const newForm = { projectId: "p1", name: "Form", slug: "form-baru", geoConfig: {}, modes: {} };
+const publishInput = (keys: string[]) => ({ formId: "f1", fieldKeys: keys, schema: {}, uiSchema: {}, builderConfig: [] });
+
+describe("otorisasi pengelolaan form", () => {
+  test("tanpa actor, non-member, dan member non-MANAGER ditolak 'Tidak diizinkan'", async () => {
+    const { repository } = fakeRepository();
+    for (const actor of [null, outsider, { id: "lain", role: "ENUMERATOR" } as Actor]) {
+      await expect(createForm(repository, actor, newForm)).rejects.toMatchObject({ code: "FORBIDDEN", message: "Tidak diizinkan" });
+    }
+  });
+
+  test("ADMIN dan MANAGER kegiatan diizinkan", async () => {
+    const { repository } = fakeRepository();
+    await expect(createForm(repository, admin, newForm)).resolves.toMatchObject({ projectSlug: "survei" });
+    await expect(createForm(repository, manager, newForm)).resolves.toMatchObject({ projectSlug: "survei" });
+  });
+});
+
+describe("createForm", () => {
+  test("slug yang sudah dipakai di kegiatan → CONFLICT", async () => {
+    const { repository } = fakeRepository();
+    await expect(createForm(repository, admin, { ...newForm, slug: "dipakai" })).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "Slug sudah dipakai di kegiatan ini",
+    });
+  });
+});
+
+describe("publishFormVersion", () => {
+  test("form tidak ada → NOT_FOUND sebelum cek izin", async () => {
+    const { repository } = fakeRepository();
+    await expect(publishFormVersion(repository, null, { ...publishInput(["a"]), formId: "x" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Form tidak ditemukan",
+    });
+  });
+
+  test("key duplikat ditolak tanpa membuat versi", async () => {
+    const { repository, versions } = fakeRepository();
+    await expect(publishFormVersion(repository, admin, publishInput(["a", "a"]))).rejects.toMatchObject({
+      message: "Key field tidak boleh duplikat",
+    });
+    expect(versions).toHaveLength(0);
+  });
+
+  test("publish membuat versi baru = terakhir + 1 atas nama publisher", async () => {
+    const { repository, versions } = fakeRepository();
+    await publishFormVersion(repository, manager, publishInput(["a", "b"]));
+    expect(versions).toMatchObject([{ formId: "f1", version: 3, publishedById: "manager" }]);
+  });
+
+  test("form tanpa versi mulai dari v1", async () => {
+    const { repository, versions } = fakeRepository({ latestVersionNumber: async () => null });
+    await publishFormVersion(repository, admin, publishInput(["a"]));
+    expect(versions[0]?.version).toBe(1);
+  });
+});
+
+describe("assignment", () => {
+  test("urutan pesan: form, izin, user, duplikat", async () => {
+    const { repository } = fakeRepository();
+    const input = { formId: "f1", userId: "enum-1", areaCode: "6501" };
+    await expect(createAssignment(repository, null, { ...input, formId: "x" })).rejects.toMatchObject({ message: "Form tidak ditemukan" });
+    await expect(createAssignment(repository, null, input)).rejects.toMatchObject({ message: "Tidak diizinkan" });
+    await expect(createAssignment(repository, admin, { ...input, userId: "x" })).rejects.toMatchObject({ message: "User tidak ditemukan" });
+    await expect(createAssignment(repository, admin, { ...input, areaCode: "ada" })).rejects.toMatchObject({ message: "Assignment ini sudah ada" });
+    await expect(createAssignment(repository, admin, input)).resolves.toMatchObject({ projectSlug: "survei" });
+  });
+
+  test("hapus assignment: tidak ada → NOT_FOUND, tanpa izin → FORBIDDEN, MANAGER → terhapus", async () => {
+    const { repository, deleted } = fakeRepository();
+    await expect(deleteAssignment(repository, admin, "x")).rejects.toMatchObject({ message: "Assignment tidak ditemukan" });
+    await expect(deleteAssignment(repository, outsider, "a1")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await deleteAssignment(repository, manager, "a1");
+    expect(deleted).toEqual(["a1"]);
+  });
+});
+
+describe("getAssignedForms", () => {
+  const assignment = (formId: string, areaCode: string, form: Partial<UserAssignment["form"]> = {}): UserAssignment =>
+    ({
+      id: `${formId}-${areaCode}`,
+      userId: "u",
+      formId,
+      areaCode,
+      createdAt: new Date(),
+      form: { id: formId, isActive: true, modes: { enumerator: true }, project: { name: "P", slug: "p", status: "ACTIVE" }, ...form },
+    }) as UserAssignment;
+
+  test("mengelompokkan area per form dan hanya form enumerator aktif di kegiatan ACTIVE", async () => {
+    const { repository } = fakeRepository({
+      listUserAssignments: async () => [
+        assignment("f1", "6501"),
+        assignment("f1", "6502"),
+        assignment("f2", "6501", { isActive: false }),
+        assignment("f3", "6501", { modes: { enumerator: false } }),
+        assignment("f4", "6501", { project: { name: "P", slug: "p", status: "CLOSED" } }),
+      ],
+    });
+    const result = await getAssignedForms(repository, "u");
+    expect(result.map(({ form, areaCodes }) => [form.id, areaCodes])).toEqual([["f1", ["6501", "6502"]]]);
+  });
+});

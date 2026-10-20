@@ -93,7 +93,7 @@ Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fi
 - Submission yang menulis geometri: tetap di modul submission; PostGIS hanya lewat `spatial()`.
 - Thematic dan dataset GIS lain: entry HTTP tetap service Nest + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
 
-Composition Next yang hidup: `areas()`, `spatial()`, `projects()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Jangan menulis seolah seluruh Server Action sudah lewat composition.
+Composition Next yang hidup: `areas()`, `spatial()`, `projects()`, `forms()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Jangan menulis seolah seluruh Server Action sudah lewat composition.
 
 ## Konvensi kode
 
