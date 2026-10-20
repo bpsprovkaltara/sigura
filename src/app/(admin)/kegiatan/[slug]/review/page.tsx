@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { getProjectBySlug } from "@/modules/projects/queries";
+import { projects } from "@/application/composition/projects";
 import { listPendingSubmissions } from "@/modules/submissions/queries";
 import { ReviewQueue } from "./ReviewQueue";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -12,7 +12,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
   if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
 
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
+  const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
   const submissions = await listPendingSubmissions(project.id);

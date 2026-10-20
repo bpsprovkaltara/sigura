@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { getProjectBySlug } from "@/modules/projects/queries";
+import { projects } from "@/application/composition/projects";
 import { listSubmissions, getSubmissionStats } from "@/modules/submissions/queries";
 import { formatAnswer } from "@/modules/submissions/format-answer";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +54,7 @@ export default async function DataPage({
 
   const { slug } = await params;
   const sp = await searchParams;
-  const project = await getProjectBySlug(slug);
+  const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
   const stats = await getSubmissionStats(project.id);

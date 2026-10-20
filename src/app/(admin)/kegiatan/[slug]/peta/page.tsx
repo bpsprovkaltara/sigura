@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { getProjectBySlug } from "@/modules/projects/queries";
+import { projects } from "@/application/composition/projects";
 import { getSubmissionStats } from "@/modules/submissions/queries";
 import { PetaSubmission } from "./PetaSubmission";
 import { PageBreadcrumb } from "@/components/layout/PageBreadcrumb";
@@ -12,7 +12,7 @@ export default async function PetaPage({ params }: { params: Promise<{ slug: str
   if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
 
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
+  const project = await projects().getBySlug(slug);
   if (!project) notFound();
   const stats = await getSubmissionStats(project.id);
 
