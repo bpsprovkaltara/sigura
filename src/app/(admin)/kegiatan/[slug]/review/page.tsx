@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { projects } from "@/application/composition/projects";
-import { listPendingSubmissions } from "@/modules/submissions/queries";
+import { submissions as submissionService } from "@/application/composition/submissions";
 import { ReviewQueue } from "./ReviewQueue";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { ProjectTabs } from "../ProjectTabs";
@@ -15,7 +15,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
-  const submissions = await listPendingSubmissions(project.id);
+  const submissions = await submissionService().pending(project.id);
 
   return (
     <PageContainer width="form" breadcrumbOverrides={{ [project.slug]: project.name }}>

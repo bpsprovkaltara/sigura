@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import { projects } from "@/application/composition/projects";
-import { getSubmissionStats } from "@/modules/submissions/queries";
+import { submissions } from "@/application/composition/submissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FileSpreadsheet } from "lucide-react";
@@ -28,7 +28,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
-  const stats = await getSubmissionStats(project.id);
+  const stats = await submissions().stats(project.id);
 
   return (
     <PageContainer width="data" breadcrumbOverrides={{ [project.slug]: project.name }}>

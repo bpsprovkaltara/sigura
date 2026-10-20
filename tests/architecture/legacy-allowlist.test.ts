@@ -2,8 +2,6 @@ import { describe, expect, test } from "vitest";
 import * as allowlist from "../../eslint.legacy-allowlist.mjs";
 
 const PRISMA_LEGACY_REQUIRED = [
-  "src/modules/submissions/actions.ts",
-  "src/modules/submissions/queries.ts",
   "src/modules/submissions/submit.ts",
   "src/app/(field)/lapangan/[projectSlug]/[formSlug]/page.tsx",
   "src/app/api/kegiatan/[slug]/export/route.ts",
@@ -24,8 +22,8 @@ describe("legacy architecture allowlist", () => {
     });
   }
 
-  test("PRISMA_LEGACY_ALLOWLIST length matches MAX and contains the 7 product importers", () => {
-    expect(allowlist.PRISMA_LEGACY_MAX).toBe(7);
+  test("PRISMA_LEGACY_ALLOWLIST length matches MAX and contains the 5 product importers", () => {
+    expect(allowlist.PRISMA_LEGACY_MAX).toBe(5);
     expect(allowlist.PRISMA_LEGACY_ALLOWLIST).toHaveLength(allowlist.PRISMA_LEGACY_MAX);
     for (const path of PRISMA_LEGACY_REQUIRED) {
       expect(allowlist.PRISMA_LEGACY_ALLOWLIST).toContain(path);

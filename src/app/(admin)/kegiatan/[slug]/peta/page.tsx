@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { projects } from "@/application/composition/projects";
-import { getSubmissionStats } from "@/modules/submissions/queries";
+import { submissions } from "@/application/composition/submissions";
 import { PetaSubmission } from "./PetaSubmission";
 import { PageBreadcrumb } from "@/components/layout/PageBreadcrumb";
 import { ProjectTabs } from "../ProjectTabs";
@@ -14,7 +14,7 @@ export default async function PetaPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
-  const stats = await getSubmissionStats(project.id);
+  const stats = await submissions().stats(project.id);
 
   return (
     <div className="flex h-full flex-col">

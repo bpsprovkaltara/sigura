@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { submissionsToCsv, submissionsToGeoJson } from "./export";
-import type { SubmissionRow } from "./queries";
+import type { SubmissionRow } from "@/core/entities/submission";
 
 // F5 hardening — field jawaban ber-key sama dengan kolom meta (mis. "status")
 // dulu menimpa metadata submission di CSV/GeoJSON (dan mewarnai marker peta
