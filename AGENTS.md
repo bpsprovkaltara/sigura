@@ -342,8 +342,9 @@ prisma/schema.prisma+migrations, next.config.ts, eslint config+allowlist,
 Dockerfile/Compose/entrypoint/workflows dan tests aktif.
 
 Image GIS tidak menjalankan migrasi. Entrypoint web tetap pemilik SQL 20260719
-dan 20260725. Entrypoint GIS hanya menunggu database, lalu `tsx` membaca
-`services/gis/tsconfig.json` agar alias `@/*` mengarah ke `src/` root. Gate
+dan 20260725. Entrypoint GIS hanya menunggu database, lalu image menjalankan
+`bun run src/main.ts` dari `services/gis/`, sama dengan dev. Jangan memakai
+`tsx` untuk GIS: decorator metadata hilang dan DI Nest kosong (guard → 500). Gate
 deployment Wilkerstat tetap fail-closed: minimal satu versi ACTIVE yang punya Area.
 
 <!-- SKILL-ROUTING:START -->

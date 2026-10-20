@@ -67,7 +67,7 @@ Sumber [package.json](../package.json); semua script root:
 | create:admin | `tsx scripts/create-admin.ts` |
 | seed:bps-users | `tsx scripts/seed-bps-users.ts` |
 
-Package GIS: dev `tsx watch src/main.ts`, start `tsx src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `pnpm --workspace-root`; mereka bukan runner Bun atau suite unit khusus GIS yang terisolasi.
+Package GIS: dev `bun --watch --env-file=../../.env run src/main.ts`, start `bun --env-file=../../.env run src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `pnpm --workspace-root`; mereka bukan runner Bun atau suite unit khusus GIS yang terisolasi.
 
 ## Branching dan commit
 
@@ -132,7 +132,7 @@ Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config
 - Form lama ditolak setelah publish: periksa snapshot/ID versi pin; jangan retarget submission.
 - Sync conflict: periksa clientSubmissionId dan formVersionId; konflik non-retryable bukan network retry.
 - Registry belum ready: periksa slot master/polygon/hash versi yang sama; jangan bypass gate.
-- Image GIS gagal start: pastikan `tsx` memakai `services/gis/tsconfig.json` dan `src/` root ada di image. GIS tidak menjalankan migrasi.
+- GIS start tetapi request ber-API-key → 500 `reading 'apiClient'`: GIS dijalankan dengan `tsx`. Pakai `bun` dari `services/gis/`. `tests/integration/gis-runtime.integration.test.ts` menjaga ini. GIS tidak menjalankan migrasi.
 
 ## Kontribusi
 

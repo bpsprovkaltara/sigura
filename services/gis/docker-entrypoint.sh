@@ -6,7 +6,7 @@ max_attempts=30
 attempt=0
 
 while [ "$attempt" -lt "$max_attempts" ]; do
-  if echo "SELECT 1" | ./node_modules/.bin/prisma db execute --schema=/app/prisma/schema.prisma --stdin; then
+  if echo "SELECT 1" | /app/node_modules/.bin/prisma db execute --schema=/app/prisma/schema.prisma --stdin; then
     exec "$@"
   fi
 

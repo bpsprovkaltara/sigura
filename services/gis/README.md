@@ -20,9 +20,9 @@ dipilih, PORT opsional. GIS tidak otomatis mendaftarkan ApiClient dari environme
 
 ## Perintah
 
-Manifest paket: dev/start memakai Bun (`bun --watch` / `bun`). Image
-memakai `tsx --tsconfig services/gis/tsconfig.json`; tanpa tsconfig itu tsx
-menolak decorator Nest. typecheck/type-check `tsc --noEmit`,
+Manifest paket: dev/start memakai Bun (`bun --watch` / `bun`), dan image
+juga. Jangan memakai `tsx`: decorator metadata tidak di-emit sehingga DI Nest
+kosong. typecheck/type-check `tsc --noEmit`,
 prisma:generate terhadap schema root.
 test, test:coverage, test:integration:setup, test:integration dan test:e2e
 meneruskan ke scripts root memakai pnpm --workspace-root. Integrasi/HTTP E2E
@@ -34,6 +34,7 @@ TEST_DATABASE_DISPOSABLE=1; tidak memakai DATABASE_URL aplikasi sebagai fallback
 [API](../../docs/api.md), [database](../../docs/database.md),
 [development](../../docs/development.md), [operations](../../docs/operations.md),
 [AGENTS root](../../AGENTS.md) dan [DESIGN root](../../DESIGN.md).
-Image menjalankan `tsx --tsconfig services/gis/tsconfig.json`. Alias `@/*`
-mengarah ke `src/` root. Entrypoint hanya menunggu database; migrasi aditif
+Image menjalankan `bun run src/main.ts` dari `services/gis/` dengan
+`tsconfig.json` root dan GIS. Bun memakai tsconfig terdekat per file, jadi alias
+`@/*` di `src/` root dan decorator di GIS sama-sama ter-resolve. Entrypoint hanya menunggu database; migrasi aditif
 tetap dijalankan container web.
