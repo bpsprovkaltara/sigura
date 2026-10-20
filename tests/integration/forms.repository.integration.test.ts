@@ -1,0 +1,87 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PrismaClient } from "@prisma/client";
+import { PrismaFormRepository } from "@/infrastructure/database/repositories/forms/prisma-form-repository";
+import { integrationDatabaseUrl } from "../../services/gis/test/integration-database";
+
+const slug = "it-form-repository";
+let prisma: PrismaClient;
+let repository: PrismaFormRepository;
+let adminId: string;
+let enumeratorId: string;
+let projectId: string;
+let formId: string;
+
+beforeAll(async () => {
+  prisma = new PrismaClient({ datasources: { db: { url: integrationDatabaseUrl() } } });
+  repository = new PrismaFormRepository(prisma);
+  adminId = (await prisma.user.create({ data: { email: `${slug}-admin@example.test`, name: "Admin", role: "ADMIN", password: "x" } })).id;
+  enumeratorId = (
+    await prisma.user.create({ data: { email: `${slug}-enum@example.test`, name: "Enum", role: "ENUMERATOR", password: "x" } })
+  ).id;
+  projectId = (
+    await prisma.project.create({
+      data: { name: "IT", slug, status: "ACTIVE", createdById: adminId, members: { create: { userId: adminId, role: "MANAGER" } } },
+    })
+  ).id;
+});
+
+afterAll(async () => {
+  await prisma.assignment.deleteMany({ where: { form: { projectId } } });
+  await prisma.formVersion.deleteMany({ where: { form: { projectId } } });
+  await prisma.form.deleteMany({ where: { projectId } });
+  await prisma.projectMember.deleteMany({ where: { projectId } });
+  await prisma.project.deleteMany({ where: { id: projectId } });
+  await prisma.user.deleteMany({ where: { id: { in: [adminId, enumeratorId] } } });
+  await prisma.$disconnect();
+});
+
+describe("PrismaFormRepository", () => {
+  it("form: create, slug unik per kegiatan, ref, dan member role", async () => {
+    const form = await repository.createForm({
+      projectId,
+      name: "Form IT",
+      slug: "form-it",
+      geoConfig: { location: "required" },
+      modes: { enumerator: true, selfSubmission: true },
+    });
+    formId = form.id;
+    expect(form).toMatchObject({ isActive: true, modes: { enumerator: true } });
+    await expect(repository.formSlugExists(projectId, "form-it")).resolves.toBe(true);
+    await expect(repository.findFormRef(formId)).resolves.toEqual({ projectId, projectSlug: slug });
+    await expect(repository.memberRole(adminId, projectId)).resolves.toBe("MANAGER");
+    await expect(repository.memberRole(enumeratorId, projectId)).resolves.toBeNull();
+  });
+
+  it("FormVersion: nomor naik, published hanya memuat versi terbaru, nomor ganda ditolak DB", async () => {
+    await expect(repository.latestVersionNumber(formId)).resolves.toBeNull();
+    const base = { formId, schema: { type: "object" }, uiSchema: {}, builderConfig: [], publishedById: adminId };
+    await repository.createVersion({ ...base, version: 1 });
+    await repository.createVersion({ ...base, version: 2 });
+    await expect(repository.latestVersionNumber(formId)).resolves.toBe(2);
+
+    const published = await repository.findPublished(slug, "form-it");
+    expect(published?.versions.map((v) => v.version)).toEqual([2]);
+    expect(published?.project).toMatchObject({ slug, status: "ACTIVE" });
+
+    await expect(repository.createVersion({ ...base, version: 2 })).rejects.toMatchObject({ code: "P2002" });
+  });
+
+  it("assignment: create, duplikat terdeteksi, terbaca untuk halaman admin dan lapangan, lalu dihapus", async () => {
+    const input = { formId, userId: enumeratorId, areaCode: "6501" };
+    await expect(repository.userExists(enumeratorId)).resolves.toBe(true);
+    const assignment = await repository.createAssignment(input);
+    await expect(repository.assignmentExists(input)).resolves.toBe(true);
+
+    const admin = await repository.findWithAssignments(slug, "form-it");
+    expect(admin?.assignments).toMatchObject([{ areaCode: "6501", user: { id: enumeratorId, name: "Enum" } }]);
+    await expect(repository.listActiveEnumerators()).resolves.toContainEqual(
+      expect.objectContaining({ id: enumeratorId, email: `${slug}-enum@example.test` }),
+    );
+    const mine = await repository.listUserAssignments(enumeratorId);
+    expect(mine).toMatchObject([{ areaCode: "6501", form: { slug: "form-it", project: { slug, status: "ACTIVE" } } }]);
+
+    await expect(repository.findAssignmentRef(assignment.id)).resolves.toEqual({ projectId, projectSlug: slug });
+    await repository.deleteAssignment(assignment.id);
+    await expect(repository.assignmentExists(input)).resolves.toBe(false);
+  });
+});

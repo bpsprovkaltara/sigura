@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
-import { getPublishedForm } from "@/modules/forms/queries";
+import { forms } from "@/application/composition/forms";
 import { PublicFormPage } from "./PublicFormPage";
 
 export default async function IsiFormPage({
@@ -9,7 +9,7 @@ export default async function IsiFormPage({
   params: Promise<{ projectSlug: string; formSlug: string }>;
 }) {
   const { projectSlug, formSlug } = await params;
-  const form = await getPublishedForm(projectSlug, formSlug);
+  const form = await forms().published(projectSlug, formSlug);
   if (!form) notFound();
 
   const modes = form.modes as { selfSubmission?: boolean };

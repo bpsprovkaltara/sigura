@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
-import { getAssignedForms } from "@/modules/forms/queries";
+import { forms } from "@/application/composition/forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ClipboardList } from "lucide-react";
@@ -13,7 +13,7 @@ export default async function LapanganPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/login");
 
-  const assigned = await getAssignedForms(session.user.id);
+  const assigned = await forms().assignedTo(session.user.id);
 
   return (
     <div className="h-full overflow-y-auto bg-background">

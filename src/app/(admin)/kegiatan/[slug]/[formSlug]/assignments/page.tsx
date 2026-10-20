@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { getFormForAssignments } from "@/modules/forms/queries";
+import { forms } from "@/application/composition/forms";
 import { AssignmentsList } from "./AssignmentsList";
 import { PageContainer } from "@/components/layout/PageContainer";
 
@@ -14,7 +14,7 @@ export default async function AssignmentsPage({
   if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
 
   const { slug, formSlug } = await params;
-  const result = await getFormForAssignments(slug, formSlug);
+  const result = await forms().forAssignments(slug, formSlug);
   if (!result) notFound();
   const { form, enumerators } = result;
 

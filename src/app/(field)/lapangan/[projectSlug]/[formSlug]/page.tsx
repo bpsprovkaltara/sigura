@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getPublishedForm } from "@/modules/forms/queries";
+import { forms } from "@/application/composition/forms";
 import { EnumeratorFormPage } from "./EnumeratorFormPage";
 
 export default async function LapanganFormPage({
@@ -15,7 +15,7 @@ export default async function LapanganFormPage({
   if (!session?.user) redirect("/login");
 
   const { projectSlug, formSlug } = await params;
-  const form = await getPublishedForm(projectSlug, formSlug);
+  const form = await forms().published(projectSlug, formSlug);
   if (!form) notFound();
 
   const modes = form.modes as { enumerator?: boolean };

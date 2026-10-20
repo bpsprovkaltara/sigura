@@ -56,10 +56,11 @@ Pemisahan proses Next.js dan NestJS tetap disengaja (session vs API key). Core h
 | Mutasi dan rilis Wilkerstat | adapter Nest → core | Nest lewat `gis-proxy` | `PrismaWilkerstatRepository` |
 | Geometri submission | composition | `spatial()` dari `src/modules/submissions/submit.ts` | adapter spasial |
 | Projects | composition (acuan) | Server Action `src/modules/projects` dan halaman `kegiatan` | `PrismaProjectRepository` lewat `projects()` |
-| Forms, review, users | modul datar | Server Action dan route | `@/lib/prisma` langsung |
+| Forms, FormVersion, Assignment | composition | Server Action `src/modules/forms`, halaman builder/assignments/isi/lapangan | `PrismaFormRepository` lewat `forms()` |
+| Review, users | modul datar | Server Action dan route | `@/lib/prisma` langsung |
 | Thematic | service Nest | Nest lewat proxy | `this.prisma` di `ThematicService` |
 
-- Composition Next yang hidup: `areas()`, `spatial()`, `projects()`, dan `currentActor()` (session → `Actor`). HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
+- Composition Next yang hidup: `areas()`, `spatial()`, `projects()`, `forms()`, `currentActor()` (session → `Actor`), dan `currentActorOrNull()`. HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
 - **Acuan migrasi modul (projects):** entity dan port per agregat di `src/core/entities` dan `src/core/repositories`; use case di `src/core/use-cases/<agregat>` menerima `Actor` dan memutuskan otorisasi (aturan bersama di `src/core/services`, misalnya `requireProjectAdmin`); adapter Prisma di `src/infrastructure/database/repositories/<agregat>`; satu entry composition. Server Action tetap memvalidasi Zod di boundary, mengambil actor lewat `currentActor()`, memanggil composition, dan memetakan `AppError` ke bentuk hasil lama. Halaman memanggil composition langsung. Test: use case dengan fake port, action dengan composition di-mock, adapter terhadap DB disposable.
 - CRUD kegiatan lain di `src/modules` boleh memakai Prisma di action sampai modul itu dimigrasi. Jangan membuat module Nest untuk fitur Next.
 - Thematic tetap milik Nest dan tidak seluruhnya hexagonal: `listDatasets` mendelegasikan ke `src/core/use-cases/thematic/list-datasets`, sedangkan import, commit, choropleth, dan Map dry-run tetap di `ThematicService`.
