@@ -1,21 +1,13 @@
 import { getServerSession } from "next-auth/next";
 import { AppError } from "@/core/errors/app-error";
+import { INTERNAL_ROLES, type Actor, type InternalRole } from "@/core/entities/actor";
 import { authOptions } from "@/lib/auth";
-
-const INTERNAL_ROLES = ["ADMIN", "SUPERVISOR", "ENUMERATOR"] as const;
-
-export type InternalRole = (typeof INTERNAL_ROLES)[number];
-
-export interface InternalActor {
-  id: string;
-  role: InternalRole;
-}
 
 function isInternalRole(role: unknown): role is InternalRole {
   return typeof role === "string" && INTERNAL_ROLES.includes(role as InternalRole);
 }
 
-export async function requireInternalUser(): Promise<InternalActor> {
+export async function requireInternalUser(): Promise<Actor> {
   const session = await getServerSession(authOptions);
   const id = session?.user?.id;
   const role = session?.user?.role;

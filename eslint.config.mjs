@@ -87,8 +87,8 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["**/infrastructure/database/**", "**/generated/**"],
-              message: "app/ harus memakai application/composition, bukan database konkret.",
+              group: ["**/infrastructure/**", "**/generated/**"],
+              message: "app/ harus memakai application/composition, bukan infrastruktur konkret.",
             },
             {
               group: ["@/core/use-cases/**"],
