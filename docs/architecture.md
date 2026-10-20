@@ -58,7 +58,7 @@ Pemisahan proses Next.js dan NestJS tetap disengaja (session vs API key). Core h
 | Forms, projects, review, users | modul datar | Server Action dan route | `@/lib/prisma` langsung |
 | Thematic | service Nest | Nest lewat proxy | `this.prisma` di `ThematicService` |
 
-- Composition Next yang hidup hanya `areas()` dan `spatial()`. HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
+- Composition Next yang hidup: `areas()`, `spatial()`, dan `currentActor()` (session → `Actor`). HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
 - CRUD kegiatan di `src/modules` boleh memakai Prisma di action sampai modul itu dimigrasi. Jangan membuat module Nest untuk fitur Next.
 - Thematic tetap milik Nest dan tidak seluruhnya hexagonal: `listDatasets` mendelegasikan ke `src/core/use-cases/thematic/list-datasets`, sedangkan import, commit, choropleth, dan Map dry-run tetap di `ThematicService`.
 - Browser tidak memegang `GIS_API_KEY`. Proxy menambah Bearer session dan API key hanya di server. `JwtGuard` (ADMIN) dan `ApiKeyGuard` bukan fallback satu sama lain.
@@ -95,7 +95,7 @@ GIS, Redis, PostgreSQL, unggahan dan cache browser merupakan boundary berbeda. P
 
 ## Kontrak lint
 
-[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor database konkret atau menjalankan use case secara langsung; use case dirakit melalui composition. Itu target untuk `src/app` pada jalur composition; forms/projects/submissions yang ada masih mengimpor `@/lib/prisma` lewat `PRISMA_LEGACY_ALLOWLIST`, dan import baru di luar daftar itu ditolak lint. Aturan aktual app masih mengizinkan adapter auth infrastruktur.
+[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor `@/infrastructure/**` apa pun (termasuk auth) atau menjalankan use case secara langsung; actor session diambil lewat `currentActor()` di composition; use case dirakit melalui composition. Itu target untuk `src/app` pada jalur composition; forms/projects/submissions yang ada masih mengimpor `@/lib/prisma` lewat `PRISMA_LEGACY_ALLOWLIST`, dan import baru di luar daftar itu ditolak lint.
 
 [allowlist](../eslint.legacy-allowlist.mjs): `LAYER_ALLOWLIST=[]`, `LAYER_MAX=0`; `PRISMA_LEGACY_ALLOWLIST` 11 file, `PRISMA_LEGACY_MAX=11`; hanya `ThematicMap.tsx` mendapat pengecualian ukuran (`SIZE_MAX=1`). Batas umum file 600 baris, kecuali komponen UI/generated. Allowlist dan nilai maksimum tidak boleh bertambah; pengecualian ukuran tidak membebaskan aturan dependency. Pemeriksaan arsitektur berada di `tests/architecture`.
 
