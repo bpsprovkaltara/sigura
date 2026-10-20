@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
-import { listProjects } from "@/modules/projects/queries";
+import { projects } from "@/application/composition/projects";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ export default async function KegiatanPage({
   if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
 
   const sp = await searchParams;
-  const projects = await listProjects({ search: sp.q, status: sp.status === ALL_STATUS ? undefined : sp.status });
+  const projectList = await projects().list({ search: sp.q, status: sp.status === ALL_STATUS ? undefined : sp.status });
   const isFiltering = !!(sp.q || sp.status);
 
   return (
@@ -88,7 +88,7 @@ export default async function KegiatanPage({
         </Button>
       </form>
 
-      {projects.length === 0 ? (
+      {projectList.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title={isFiltering ? "Tidak ada kegiatan yang cocok" : "Belum ada kegiatan"}
@@ -100,7 +100,7 @@ export default async function KegiatanPage({
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {projects.map((p) => (
+          {projectList.map((p) => (
             <Link key={p.id} href={`/kegiatan/${p.slug}`}>
               <Card className="h-full transition-colors hover:bg-accent/50">
                 <CardHeader>

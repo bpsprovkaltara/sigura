@@ -17,8 +17,6 @@ export const SIZE_MAX = 1;
 export const PRISMA_LEGACY_ALLOWLIST = [
   "src/modules/forms/actions.ts",
   "src/modules/forms/queries.ts",
-  "src/modules/projects/actions.ts",
-  "src/modules/projects/queries.ts",
   "src/modules/submissions/actions.ts",
   "src/modules/submissions/queries.ts",
   "src/modules/submissions/submit.ts",
@@ -27,4 +25,4 @@ export const PRISMA_LEGACY_ALLOWLIST = [
   "src/app/api/search/route.ts",
   "src/app/api/users/register/route.ts",
 ];
-export const PRISMA_LEGACY_MAX = 11;
+export const PRISMA_LEGACY_MAX = 9;

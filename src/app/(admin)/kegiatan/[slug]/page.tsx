@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
-import { getProjectBySlug } from "@/modules/projects/queries";
+import { projects } from "@/application/composition/projects";
 import { getSubmissionStats } from "@/modules/submissions/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
 
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
+  const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
   const stats = await getSubmissionStats(project.id);
