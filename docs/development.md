@@ -75,14 +75,14 @@ Workflow deployment dipicu push main/manual; CI pada pull request dan push main.
 
 ## Alur menambah fitur
 
-Langkah 1–6 di bawah berlaku untuk pola hexagonal: Wilkerstat, Areas, SQL spasial, serta projects, forms, review/query dan submit submission, register user, ekspor, search, dan halaman lapangan. CRUD admin users (`/api/users`, `/api/users/[id]`) masih modul datar sampai dimigrasi.
+Langkah 1–6 di bawah berlaku untuk pola hexagonal: Wilkerstat, Areas, SQL spasial, serta projects, forms, review/query dan submit submission, users, ekspor, search, dan halaman lapangan. Tidak ada modul datar yang tersisa.
 
 1. Baca working tree, schema dan kontrak test terbaru; tentukan invariant serta ownership.
 2. Tambahkan test kontrak/perilaku yang gagal; core entity/port/use case mendahului adapter dan composition.
 3. Bila perlu data baru, review SQL aditif dan schema; validasi pada PostGIS disposable.
 4. Tambahkan adapter/composition; route/action melakukan auth, validasi dan pemetaan hasil; UI menerima data/endpoint.
 5. Verifikasi versi pin, scope kegiatan, offline/idempotensi dan boundary auth; perbarui dokumen durabel.
-6. Jalankan quality gate relevan dan review diff, termasuk allowlist yang hanya boleh menyusut.
+6. Jalankan quality gate relevan dan review diff. Allowlist arsitektur kosong dan terkunci; jangan menambah pengecualian.
 
 ## Fitur baru — pilih pola
 
@@ -93,11 +93,11 @@ Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fi
 - Submission yang menulis geometri: use case submit di core; titik PostGIS ditulis adapter spasial di dalam transaksi `createWithStatusLog`.
 - Thematic dan dataset GIS lain: entry HTTP tetap service Nest + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
 
-Composition Next yang hidup: `areas()`, `projects()`, `forms()`, `submissions()`, `users()`, dan `currentActor()`. ESLint menolak import statis `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action; `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs` kosong dan terkunci di 0. `src/app/api/users/route.ts` dan `src/app/api/users/[id]/route.ts` masih memakai `await import("@/lib/prisma")`; import dinamis tidak terdeteksi `no-restricted-imports`, jadi keduanya belum lewat composition walau allowlist kosong.
+Composition Next yang hidup: `areas()`, `projects()`, `forms()`, `submissions()`, `users()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` (import statis maupun `import()`) di `src/app`, `src/modules`, dan Server Action; allowlist di `eslint.legacy-allowlist.mjs` kosong dan terkunci di 0.
 
 ## Konvensi kode
 
-TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation dan Server Action baru pada jalur hexagonal tidak mengakses database konkret; pengecualian tersisa hanya route CRUD admin users yang memakai `@/lib/prisma` lewat import dinamis sampai dimigrasi. Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
+TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation dan Server Action tidak mengakses database konkret; tidak ada pengecualian. Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
 
 ## Testing
 
