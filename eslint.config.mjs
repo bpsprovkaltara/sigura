@@ -25,6 +25,9 @@ assertAllowlist("LAYER_ALLOWLIST", LAYER_ALLOWLIST, LAYER_MAX);
 assertAllowlist("SIZE_ALLOWLIST", SIZE_ALLOWLIST, SIZE_MAX);
 assertAllowlist("PRISMA_LEGACY_ALLOWLIST", PRISMA_LEGACY_ALLOWLIST, PRISMA_LEGACY_MAX);
 
+const DYNAMIC_PRISMA = "ImportExpression[source.value='@/lib/prisma']";
+const DYNAMIC_PRISMA_MESSAGE = "import() `@/lib/prisma` dilarang di kode produk; pakai application/composition.";
+
 const FRAMEWORK_MODULES = [
   "next",
   "next/*",
@@ -162,6 +165,29 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    // no-restricted-imports tidak melihat import(); pagar yang sama untuk import dinamis.
+    name: "architecture/no-dynamic-escape-app",
+    files: ["src/app/**/*.{ts,tsx}", "src/presentation/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: DYNAMIC_PRISMA, message: DYNAMIC_PRISMA_MESSAGE },
+        {
+          selector: "ImportExpression[source.value=/^@\\/infrastructure\\//]",
+          message: "import() infrastruktur dilarang di app/ dan presentation/; pakai application/composition.",
+        },
+      ],
+    },
+  },
+  {
+    name: "architecture/no-dynamic-prisma",
+    files: ["src/modules/**/*.{ts,tsx}", "src/**/actions.{ts,tsx}", "src/**/*.actions.{ts,tsx}"],
+    ignores: ["src/app/**", "src/presentation/**"],
+    rules: {
+      "no-restricted-syntax": ["error", { selector: DYNAMIC_PRISMA, message: DYNAMIC_PRISMA_MESSAGE }],
     },
   },
   {
