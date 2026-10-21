@@ -43,7 +43,7 @@ Browser tidak menyimpan key GIS. Enumerator dan reviewer/admin menggunakan sessi
 - `services/gis/src`: module/controller Nest untuk wilayah, thematic, auth dan Prisma; beberapa parser menjadi adapter atas implementasi root.
 - `prisma`, `scripts`, `tests/architecture`, `tests/contracts`: data, operasi dan pemeriksaan kontrak.
 
-Raw SQL spasial berada di adapter `src/infrastructure/database/repositories/spatial/`, termasuk deteksi wilayah dan titik Submission serta Attachment. Rilis Wilkerstat dijalankan use case core lewat adapter itu; service Nest hanya meneruskan. Jangan menaruh SQL pada page, komponen, controller, atau modul bisnis lain.
+Raw SQL spasial berada di adapter `src/infrastructure/database/repositories/spatial/`, termasuk deteksi wilayah dan titik Submission serta Attachment. Rilis Wilkerstat dijalankan use case core lewat adapter itu; service Nest hanya meneruskan. SQL non-spasial berparameter boleh berada di adapter repository lain di `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup, misalnya filter dan pencarian JSONB submission. Jangan menaruh SQL pada page, komponen, controller, atau modul bisnis lain.
 
 ## Pola per domain
 
@@ -62,7 +62,7 @@ Pemisahan proses Next.js dan NestJS tetap disengaja (session vs API key). Core h
 | Thematic | service Nest | Nest lewat proxy | `this.prisma` di `ThematicService` |
 
 - Composition Next yang hidup: `areas()`, `spatial()`, `projects()`, `forms()`, `submissions()`, `currentActor()` (session → `Actor`), dan `currentActorOrNull()`. HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
-- **Acuan migrasi modul (projects):** entity dan port per agregat di `src/core/entities` dan `src/core/repositories`; use case di `src/core/use-cases/<agregat>` menerima `Actor` dan memutuskan otorisasi (aturan bersama di `src/core/services`, misalnya `requireProjectAdmin`); adapter Prisma di `src/infrastructure/database/repositories/<agregat>`; satu entry composition. Server Action tetap memvalidasi Zod di boundary, mengambil actor lewat `currentActor()`, memanggil composition, dan memetakan `AppError` ke bentuk hasil lama. Halaman memanggil composition langsung. Test: use case dengan fake port, action dengan composition di-mock, adapter terhadap DB disposable.
+- **Acuan migrasi modul (projects):** entity dan port per agregat di `src/core/entities` dan `src/core/repositories`; use case di `src/core/use-cases/<agregat>` menerima `Actor` dan memutuskan otorisasi (aturan bersama di `src/core/services`, misalnya `requireProjectAdmin`); adapter Prisma di `src/infrastructure/database/repositories/<agregat>`; satu entry composition. Server Action tetap memvalidasi Zod di boundary, mengambil actor lewat `currentActor()`, memanggil composition, dan memetakan `AppError` ke bentuk hasil lama. Halaman memanggil composition langsung. Test: use case dengan fake port, action dengan composition di-mock, adapter terhadap DB disposable. Use case baca (daftar, ekspor, statistik) belum menerima `Actor`; otorisasinya masih cek session ADMIN di halaman dan route ekspor sampai dipindah ke core.
 - CRUD kegiatan lain di `src/modules` boleh memakai Prisma di action sampai modul itu dimigrasi. Jangan membuat module Nest untuk fitur Next.
 - Thematic tetap milik Nest dan tidak seluruhnya hexagonal: `listDatasets` mendelegasikan ke `src/core/use-cases/thematic/list-datasets`, sedangkan import, commit, choropleth, dan Map dry-run tetap di `ThematicService`.
 - Browser tidak memegang `GIS_API_KEY`. Proxy menambah Bearer session dan API key hanya di server. `JwtGuard` (ADMIN) dan `ApiKeyGuard` bukan fallback satu sama lain.
@@ -99,7 +99,7 @@ GIS, Redis, PostgreSQL, unggahan dan cache browser merupakan boundary berbeda. P
 
 ## Kontrak lint
 
-[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor `@/infrastructure/**` apa pun (termasuk auth) atau menjalankan use case secara langsung; actor session diambil lewat `currentActor()` di composition; use case dirakit melalui composition. Itu target untuk `src/app` pada jalur composition; forms/projects/submissions yang ada masih mengimpor `@/lib/prisma` lewat `PRISMA_LEGACY_ALLOWLIST`, dan import baru di luar daftar itu ditolak lint.
+[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor `@/infrastructure/**` apa pun (termasuk auth) atau menjalankan use case secara langsung; actor session diambil lewat `currentActor()` di composition; use case dirakit melalui composition. Itu target untuk `src/app` pada jalur composition; file yang belum dimigrasi (submit, users, export, search, halaman lapangan) masih mengimpor `@/lib/prisma` lewat `PRISMA_LEGACY_ALLOWLIST`, dan import baru di luar daftar itu ditolak lint.
 
 [allowlist](../eslint.legacy-allowlist.mjs): `LAYER_ALLOWLIST=[]`, `LAYER_MAX=0`; `PRISMA_LEGACY_ALLOWLIST` 11 file, `PRISMA_LEGACY_MAX=11`; hanya `ThematicMap.tsx` mendapat pengecualian ukuran (`SIZE_MAX=1`). Batas umum file 600 baris, kecuali komponen UI/generated. Allowlist dan nilai maksimum tidak boleh bertambah; pengecualian ukuran tidak membebaskan aturan dependency. Pemeriksaan arsitektur berada di `tests/architecture`.
 

@@ -6,11 +6,20 @@ export const REVIEW_DECISIONS = ["APPROVED", "REJECTED", "REVISION"] as const;
 
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
+/** Satu keputusan review: transisi status beserta reviewer, dicatat di StatusLog. */
+export interface ReviewRecord {
+  submissionId: string;
+  fromStatus: SubmissionStatus;
+  toStatus: ReviewDecision;
+  changedById: string;
+  note?: string;
+}
+
 /** Baris tabel data/ekspor: submission bersama nomor dan nama form versi asalnya. */
 export interface SubmissionRow {
   id: string;
   data: Record<string, unknown>;
-  status: string;
+  status: SubmissionStatus;
   createdAt: Date;
   areaCode: string | null;
   latitude: number | null;

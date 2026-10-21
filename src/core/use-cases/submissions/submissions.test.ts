@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Actor } from "@/core/entities/actor";
-import type { SubmissionStatus } from "@/core/entities/submission";
+import { REVIEW_DECISIONS, type SubmissionStatus } from "@/core/entities/submission";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
 import { getSubmissionStats, listSubmissions } from "./read-submissions";
 import { reviewSubmission } from "./review-submission";
@@ -58,9 +58,11 @@ describe("reviewSubmission", () => {
 
   test("ADMIN, MANAGER, dan REVIEWER boleh mereview; StatusLog mencatat transisi dan reviewer", async () => {
     for (const who of [actor("admin", "ADMIN"), actor("manager"), actor("reviewer")]) {
-      const { repository, reviews } = fakeRepository();
-      await expect(reviewSubmission(repository, who, { ...decide, note: "ok" })).resolves.toEqual({ projectSlug: "survei" });
-      expect(reviews).toEqual([{ submissionId: "s1", fromStatus: "PENDING", toStatus: "APPROVED", changedById: who.id, note: "ok" }]);
+      for (const decision of REVIEW_DECISIONS) {
+        const { repository, reviews } = fakeRepository();
+        await expect(reviewSubmission(repository, who, { ...decide, decision, note: "ok" })).resolves.toEqual({ projectSlug: "survei" });
+        expect(reviews).toEqual([{ submissionId: "s1", fromStatus: "PENDING", toStatus: decision, changedById: who.id, note: "ok" }]);
+      }
     }
   });
 

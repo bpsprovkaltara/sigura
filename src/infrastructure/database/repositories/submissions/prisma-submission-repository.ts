@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type {
   PendingSubmission,
-  ReviewDecision,
+  ReviewRecord,
   SubmissionFilters,
   SubmissionRow,
   SubmissionStatus,
@@ -44,13 +44,7 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
       : null;
   }
 
-  async recordReview(input: {
-    submissionId: string;
-    fromStatus: SubmissionStatus;
-    toStatus: ReviewDecision;
-    changedById: string;
-    note?: string;
-  }): Promise<void> {
+  async recordReview(input: ReviewRecord): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.submission.update({ where: { id: input.submissionId }, data: { status: input.toStatus } }),
       this.prisma.statusLog.create({ data: input }),
@@ -101,7 +95,7 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
     });
   }
 
-  async countByStatus(projectId: string): Promise<{ status: string; count: number }[]> {
+  async countByStatus(projectId: string): Promise<{ status: SubmissionStatus; count: number }[]> {
     const rows = await this.prisma.submission.groupBy({ by: ["status"], where: { projectId }, _count: true });
     return rows.map((row) => ({ status: row.status, count: row._count }));
   }
