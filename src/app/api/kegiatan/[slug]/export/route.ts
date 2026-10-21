@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { projects } from "@/application/composition/projects";
 import { submissions } from "@/application/composition/submissions";
 import { submissionsToCsv, submissionsToGeoJson } from "@/modules/submissions/export";
 
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   }
 
   const { slug } = await params;
-  const project = await prisma.project.findUnique({ where: { slug }, select: { id: true, slug: true } });
+  const project = await projects().getBySlug(slug);
   if (!project) return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 });
 
   const { searchParams } = req.nextUrl;

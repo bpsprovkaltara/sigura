@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hash } from "bcrypt";
-import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { currentActorOrNull } from "@/application/composition/auth";
+import { users } from "@/application/composition/users";
+import { AppError } from "@/core/errors/app-error";
+
+const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session || session.user.role !== "ADMIN") {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+    const actor = await currentActorOrNull();
+    // Gate sebelum body dibaca: selain ADMIN tidak melihat hasil validasi apa pun.
+    if (actor?.role !== "ADMIN") return unauthorized();
 
     const body = await req.json();
     const { name, email, password, role, phone, nip } = body;
@@ -25,55 +21,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "Email sudah terdaftar" },
-        { status: 400 }
-      );
-    }
-
-    if (nip) {
-      const existingNip = await prisma.user.findUnique({
-        where: { nip },
-      });
-
-      if (existingNip) {
-        return NextResponse.json(
-          { error: "NIP sudah terdaftar" },
-          { status: 400 }
-        );
-      }
-    }
-
-    const hashedPassword = await hash(password, 12);
-
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        role: role || "ENUMERATOR",
-        phone,
-        nip,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        phone: true,
-        nip: true,
-        isActive: true,
-        createdAt: true,
-      },
-    });
-
+    const user = await users().register(actor, { name, email, password, role: role || "ENUMERATOR", phone, nip });
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
+    if (error instanceof AppError && error.code === "FORBIDDEN") return unauthorized();
+    if (error instanceof AppError && error.code === "CONFLICT") {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error("Error creating user:", error);
     return NextResponse.json(
       { error: "Terjadi kesalahan server" },

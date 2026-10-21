@@ -5,7 +5,12 @@ import {
   deleteAssignment,
   publishFormVersion,
 } from "@/core/use-cases/forms/manage-forms";
-import { getAssignedForms, getFormForAssignments, getPublishedForm } from "@/core/use-cases/forms/read-forms";
+import {
+  getAssignedForms,
+  getEnumeratorForm,
+  getFormForAssignments,
+  getPublishedForm,
+} from "@/core/use-cases/forms/read-forms";
 import { PrismaFormRepository } from "@/infrastructure/database/repositories/forms/prisma-form-repository";
 import { prisma } from "@/lib/prisma";
 
@@ -16,6 +21,8 @@ export function forms() {
     published: (projectSlug: string, formSlug: string) => getPublishedForm(repository, projectSlug, formSlug),
     forAssignments: (projectSlug: string, formSlug: string) => getFormForAssignments(repository, projectSlug, formSlug),
     assignedTo: (userId: string) => getAssignedForms(repository, userId),
+    forEnumerator: (userId: string, projectSlug: string, formSlug: string) =>
+      getEnumeratorForm(repository, userId, projectSlug, formSlug),
     create: (actor: Actor | null, input: Parameters<typeof createForm>[2]) => createForm(repository, actor, input),
     publish: (actor: Actor | null, input: Parameters<typeof publishFormVersion>[2]) =>
       publishFormVersion(repository, actor, input),

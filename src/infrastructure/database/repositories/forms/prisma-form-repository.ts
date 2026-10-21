@@ -96,6 +96,14 @@ export class PrismaFormRepository implements FormRepository {
     });
   }
 
+  searchByName(query: string, take: number) {
+    return this.prisma.form.findMany({
+      where: { name: { contains: query, mode: "insensitive" } },
+      select: { name: true, slug: true, project: { select: { name: true, slug: true } } },
+      take,
+    });
+  }
+
   findVersionForSubmission(formVersionId: string): Promise<SubmissionFormVersion | null> {
     return this.prisma.formVersion.findUnique({
       where: { id: formVersionId },

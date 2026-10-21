@@ -33,6 +33,14 @@ export class PrismaProjectRepository implements ProjectRepository {
     });
   }
 
+  searchByName(query: string, take: number): Promise<{ name: string; slug: string }[]> {
+    return this.prisma.project.findMany({
+      where: { name: { contains: query, mode: "insensitive" } },
+      select: { name: true, slug: true },
+      take,
+    });
+  }
+
   findBySlug(slug: string): Promise<ProjectDetail | null> {
     return this.prisma.project.findUnique({
       where: { slug },

@@ -14,10 +14,5 @@ export const LAYER_MAX = 0;
 export const SIZE_ALLOWLIST = ["src/components/thematic-map/ThematicMap.tsx"];
 export const SIZE_MAX = 1;
 
-export const PRISMA_LEGACY_ALLOWLIST = [
-  "src/app/(field)/lapangan/[projectSlug]/[formSlug]/page.tsx",
-  "src/app/api/kegiatan/[slug]/export/route.ts",
-  "src/app/api/search/route.ts",
-  "src/app/api/users/register/route.ts",
-];
-export const PRISMA_LEGACY_MAX = 4;
+export const PRISMA_LEGACY_ALLOWLIST = [];
+export const PRISMA_LEGACY_MAX = 0;

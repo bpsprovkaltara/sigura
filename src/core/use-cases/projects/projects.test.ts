@@ -17,6 +17,7 @@ function fakeRepository(existingSlugs: string[] = []) {
     },
     findBySlug: async () => null,
     slugExists: async (slug) => existingSlugs.includes(slug),
+    searchByName: async () => [],
     create: async (input) => {
       created.push(input);
       return { id: "p-1", ...input, description: input.description ?? null } as unknown as Project;
