@@ -1,4 +1,4 @@
-import type { AssignedForm, FormWithAssignments, PublishedForm, UserRef } from "@/core/entities/form";
+import type { AssignedForm, FormVersion, FormWithAssignments, PublishedForm, UserRef } from "@/core/entities/form";
 import type { FormRepository } from "@/core/repositories/form-repository";
 
 /** Form aktif + FormVersion terbaru (halaman publik, builder, lapangan). */
@@ -32,4 +32,24 @@ export async function getAssignedForms(repository: FormRepository, userId: strin
     ({ form }) =>
       form.project.status === "ACTIVE" && form.isActive && (form.modes as { enumerator?: boolean } | null)?.enumerator === true,
   );
+}
+
+export type EnumeratorForm =
+  | { status: "not-found" }
+  | { status: "unassigned" }
+  | { status: "ok"; form: PublishedForm; version: FormVersion };
+
+/** Halaman isian lapangan: form mode enumerator yang di-assign ke user, dengan FormVersion terbaru untuk dipin. */
+export async function getEnumeratorForm(
+  repository: FormRepository,
+  userId: string,
+  projectSlug: string,
+  formSlug: string,
+): Promise<EnumeratorForm> {
+  const form = await repository.findPublished(projectSlug, formSlug);
+  if (!form || !(form.modes as { enumerator?: boolean } | null)?.enumerator) return { status: "not-found" };
+  // Assignment dicek sebelum versi: user tanpa assignment diarahkan ke daftar tugasnya, bukan 404.
+  if ((await repository.assignedAreaCodes(userId, form.id)).length === 0) return { status: "unassigned" };
+  const version = form.versions[0];
+  return version ? { status: "ok", form, version } : { status: "not-found" };
 }

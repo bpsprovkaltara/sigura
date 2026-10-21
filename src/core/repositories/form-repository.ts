@@ -36,6 +36,8 @@ export interface FormRepository {
   findWithAssignments(projectSlug: string, formSlug: string): Promise<FormWithAssignments | null>;
   findFormRef(formId: string): Promise<{ projectId: string; projectSlug: string } | null>;
   formSlugExists(projectId: string, slug: string): Promise<boolean>;
+  /** Nama mengandung `query` tanpa peka huruf, maksimal `take` baris. */
+  searchByName(query: string, take: number): Promise<{ name: string; slug: string; project: { name: string; slug: string } }[]>;
   createForm(input: NewForm): Promise<Form>;
   projectSlug(projectId: string): Promise<string | null>;
 

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import type { Actor } from "@/core/entities/actor";
-import type { Form, FormVersion, UserAssignment } from "@/core/entities/form";
+import type { Form, FormVersion, PublishedForm, UserAssignment } from "@/core/entities/form";
 import type { FormRepository, NewFormVersion } from "@/core/repositories/form-repository";
 import { createAssignment, createForm, deleteAssignment, publishFormVersion } from "./manage-forms";
-import { getAssignedForms } from "./read-forms";
+import { getAssignedForms, getEnumeratorForm } from "./read-forms";
 
 const admin: Actor = { id: "admin", role: "ADMIN" };
 const manager: Actor = { id: "manager", role: "SUPERVISOR" };
@@ -19,6 +19,7 @@ function fakeRepository(overrides: Partial<FormRepository> = {}) {
     findWithAssignments: async () => null,
     findFormRef: async (id) => (id === "f1" ? ref : null),
     formSlugExists: async (_projectId, slug) => slug === "dipakai",
+    searchByName: async () => [],
     createForm: async (input) => ({ id: "f-new", ...input }) as unknown as Form,
     projectSlug: async () => "survei",
     latestVersionNumber: async () => 2,
@@ -143,5 +144,34 @@ describe("getAssignedForms", () => {
     });
     const result = await getAssignedForms(repository, "u");
     expect(result.map(({ form, areaCodes }) => [form.id, areaCodes])).toEqual([["f1", ["6501", "6502"]]]);
+  });
+});
+
+describe("getEnumeratorForm", () => {
+  const version = { id: "v2" } as FormVersion;
+  const published = (modes: unknown, versions: FormVersion[] = [version]) =>
+    ({ id: "f1", modes, versions }) as unknown as PublishedForm;
+  const lookup = (form: PublishedForm | null, assigned: string[]) =>
+    getEnumeratorForm(
+      fakeRepository({ findPublished: async () => form, assignedAreaCodes: async () => assigned }).repository,
+      "u1",
+      "survei",
+      "form-a",
+    );
+
+  test("form enumerator yang di-assign → versi terbaru untuk dipin", async () => {
+    const form = published({ enumerator: true });
+    await expect(lookup(form, ["6501"])).resolves.toEqual({ status: "ok", form, version });
+  });
+
+  test("form tidak ada atau mode enumerator mati → not-found", async () => {
+    for (const form of [null, published({ selfSubmission: true }), published(null)]) {
+      await expect(lookup(form, ["6501"])).resolves.toEqual({ status: "not-found" });
+    }
+  });
+
+  test("assignment dicek sebelum versi: tanpa assignment → unassigned meski belum ada versi", async () => {
+    await expect(lookup(published({ enumerator: true }, []), [])).resolves.toEqual({ status: "unassigned" });
+    await expect(lookup(published({ enumerator: true }, []), ["6501"])).resolves.toEqual({ status: "not-found" });
   });
 });
