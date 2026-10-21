@@ -1,0 +1,106 @@
+import { describe, expect, test } from "vitest";
+import type { Actor } from "@/core/entities/actor";
+import { REVIEW_DECISIONS, type SubmissionStatus } from "@/core/entities/submission";
+import type { SubmissionRepository } from "@/core/repositories/submission-repository";
+import { getSubmissionStats, listSubmissions } from "./read-submissions";
+import { reviewSubmission } from "./review-submission";
+
+type Review = Parameters<SubmissionRepository["recordReview"]>[0];
+
+function fakeRepository(status: SubmissionStatus = "PENDING", overrides: Partial<SubmissionRepository> = {}) {
+  const reviews: Review[] = [];
+  const pages: { limit: number; offset: number }[] = [];
+  const repository: SubmissionRepository = {
+    memberRole: async (userId) => ({ manager: "MANAGER", reviewer: "REVIEWER", viewer: "VIEWER" })[userId] ?? null,
+    findReviewRef: async (id) => (id === "s1" ? { id, projectId: "p1", projectSlug: "survei", status } : null),
+    recordReview: async (input) => {
+      reviews.push(input);
+    },
+    listPage: async (_p, _f, page) => {
+      pages.push(page);
+      return [];
+    },
+    count: async () => 42,
+    listForExport: async () => [],
+    listPending: async () => [],
+    countByStatus: async () => [],
+    countByFormVersion: async () => [],
+    ...overrides,
+  };
+  return { repository, reviews, pages };
+}
+
+const actor = (id: string, role: Actor["role"] = "SUPERVISOR"): Actor => ({ id, role });
+const decide = { submissionId: "s1", decision: "APPROVED" as const };
+
+describe("reviewSubmission", () => {
+  test("submission tidak ada → NOT_FOUND sebelum cek izin", async () => {
+    const { repository } = fakeRepository();
+    await expect(reviewSubmission(repository, null, { ...decide, submissionId: "x" })).rejects.toMatchObject({
+      message: "Submission tidak ditemukan",
+    });
+  });
+
+  test("keputusan di luar APPROVED/REJECTED/REVISION → VALIDATION, StatusLog tidak ditulis", async () => {
+    const { repository, reviews } = fakeRepository();
+    const input = { ...decide, decision: "PENDING" as unknown as "APPROVED" };
+    await expect(reviewSubmission(repository, actor("admin", "ADMIN"), input)).rejects.toMatchObject({ code: "VALIDATION" });
+    expect(reviews).toHaveLength(0);
+  });
+
+  test("tanpa actor, VIEWER, dan non-member ditolak", async () => {
+    const { repository, reviews } = fakeRepository();
+    for (const who of [null, actor("viewer"), actor("orang-lain", "ENUMERATOR")]) {
+      await expect(reviewSubmission(repository, who, decide)).rejects.toMatchObject({ code: "FORBIDDEN", message: "Tidak diizinkan" });
+    }
+    expect(reviews).toHaveLength(0);
+  });
+
+  test("ADMIN, MANAGER, dan REVIEWER boleh mereview; StatusLog mencatat transisi dan reviewer", async () => {
+    for (const who of [actor("admin", "ADMIN"), actor("manager"), actor("reviewer")]) {
+      for (const decision of REVIEW_DECISIONS) {
+        const { repository, reviews } = fakeRepository();
+        await expect(reviewSubmission(repository, who, { ...decide, decision, note: "ok" })).resolves.toEqual({ projectSlug: "survei" });
+        expect(reviews).toEqual([{ submissionId: "s1", fromStatus: "PENDING", toStatus: decision, changedById: who.id, note: "ok" }]);
+      }
+    }
+  });
+
+  test("submission yang bukan PENDING → 'Submission ini sudah direview'", async () => {
+    const { repository, reviews } = fakeRepository("APPROVED");
+    await expect(reviewSubmission(repository, actor("admin", "ADMIN"), decide)).rejects.toMatchObject({
+      message: "Submission ini sudah direview",
+    });
+    expect(reviews).toHaveLength(0);
+  });
+});
+
+describe("read submissions", () => {
+  test("listSubmissions menghitung offset dari page dan pageSize", async () => {
+    const { repository, pages } = fakeRepository();
+    await expect(listSubmissions(repository, "p1", { page: 3, pageSize: 25 })).resolves.toEqual({ rows: [], total: 42 });
+    expect(pages).toEqual([{ limit: 25, offset: 50 }]);
+  });
+
+  test("stats menjumlah per status dan menggabungkan versi form bernama sama", async () => {
+    const { repository } = fakeRepository("PENDING", {
+      countByStatus: async () => [
+        { status: "PENDING", count: 3 },
+        { status: "APPROVED", count: 2 },
+      ],
+      countByFormVersion: async () => [
+        { formName: "Form A", count: 3 },
+        { formName: "Form A", count: 1 },
+        { formName: null, count: 1 },
+      ],
+    });
+    await expect(getSubmissionStats(repository, "p1")).resolves.toEqual({
+      total: 5,
+      byStatus: { PENDING: 3, APPROVED: 2 },
+      byForm: [
+        { name: "Form A", count: 4 },
+        { name: "?", count: 1 },
+      ],
+    });
+  });
+});

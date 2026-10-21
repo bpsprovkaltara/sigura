@@ -1,4 +1,4 @@
-import type { SubmissionRow } from "./queries";
+import type { SubmissionRow } from "@/core/entities/submission";
 import { formatAnswer } from "./format-answer";
 
 const META_COLUMNS = ["id", "form", "version", "status", "createdAt", "latitude", "longitude", "areaCode"] as const;

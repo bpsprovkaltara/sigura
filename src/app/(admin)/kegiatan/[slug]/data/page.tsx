@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { projects } from "@/application/composition/projects";
-import { listSubmissions, getSubmissionStats } from "@/modules/submissions/queries";
+import { submissions } from "@/application/composition/submissions";
 import { formatAnswer } from "@/modules/submissions/format-answer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,9 +57,9 @@ export default async function DataPage({
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
-  const stats = await getSubmissionStats(project.id);
+  const stats = await submissions().stats(project.id);
   const page = Math.max(1, Number(sp.page) || 1);
-  const { rows, total } = await listSubmissions(project.id, {
+  const { rows, total } = await submissions().list(project.id, {
     status: sp.status && sp.status !== ALL_STATUS ? sp.status : undefined,
     formId: sp.formId && sp.formId !== ALL_FORMS ? sp.formId : undefined,
     search: sp.q || undefined,

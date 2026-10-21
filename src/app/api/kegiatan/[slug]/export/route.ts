@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { listSubmissionsForExport } from "@/modules/submissions/queries";
+import { submissions } from "@/application/composition/submissions";
 import { submissionsToCsv, submissionsToGeoJson } from "@/modules/submissions/export";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
 
   const { searchParams } = req.nextUrl;
   const format = searchParams.get("format") === "geojson" ? "geojson" : "csv";
-  const rows = await listSubmissionsForExport(project.id, {
+  const rows = await submissions().forExport(project.id, {
     status: searchParams.get("status") || undefined,
     formId: searchParams.get("formId") || undefined,
     search: searchParams.get("q") || undefined,

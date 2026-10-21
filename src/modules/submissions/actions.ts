@@ -1,52 +1,32 @@
 "use server";
 
-import { getServerSession } from "next-auth/next";
 import { revalidatePath } from "next/cache";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+import { currentActorOrNull } from "@/application/composition/auth";
+import { submissions } from "@/application/composition/submissions";
+import { REVIEW_DECISIONS } from "@/core/entities/submission";
+import { AppError } from "@/core/errors/app-error";
 
-async function requireReviewer(projectId: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return null;
-  if (session.user.role === "ADMIN") return session.user;
-
-  const member = await prisma.projectMember.findUnique({
-    where: { userId_projectId: { userId: session.user.id, projectId } },
-  });
-  return member && (member.role === "MANAGER" || member.role === "REVIEWER") ? session.user : null;
-}
+// Server Action adalah endpoint POST publik: argumen tidak dijamin tipe TS.
+const reviewInput = z.object({
+  submissionId: z.string().min(1).max(64),
+  decision: z.enum(REVIEW_DECISIONS),
+  note: z.string().max(2000).optional(),
+});
 
 export async function reviewSubmission(
   submissionId: string,
   decision: "APPROVED" | "REJECTED" | "REVISION",
   note?: string
 ) {
-  const submission = await prisma.submission.findUnique({
-    where: { id: submissionId },
-    select: { id: true, projectId: true, status: true, project: { select: { slug: true } } },
-  });
-  if (!submission) return { success: false as const, error: "Submission tidak ditemukan" };
-
-  const user = await requireReviewer(submission.projectId);
-  if (!user) return { success: false as const, error: "Tidak diizinkan" };
-
-  if (submission.status !== "PENDING") {
-    return { success: false as const, error: "Submission ini sudah direview" };
+  const parsed = reviewInput.safeParse({ submissionId, decision, note });
+  if (!parsed.success) return { success: false as const, error: "Input tidak valid" };
+  try {
+    const { projectSlug } = await submissions().review(await currentActorOrNull(), parsed.data);
+    revalidatePath(`/kegiatan/${projectSlug}/review`);
+    return { success: true as const };
+  } catch (error) {
+    if (error instanceof AppError && error.code !== "INTERNAL") return { success: false as const, error: error.message };
+    throw error;
   }
-
-  await prisma.$transaction([
-    prisma.submission.update({ where: { id: submissionId }, data: { status: decision } }),
-    prisma.statusLog.create({
-      data: {
-        submissionId,
-        fromStatus: submission.status,
-        toStatus: decision,
-        changedById: user.id,
-        note,
-      },
-    }),
-  ]);
-
-  revalidatePath(`/kegiatan/${submission.project.slug}/review`);
-  return { success: true as const };
 }
