@@ -11,8 +11,8 @@ export function escapeGlob(path) {
 export const LAYER_ALLOWLIST = [];
 export const LAYER_MAX = 0;
 
-export const SIZE_ALLOWLIST = ["src/components/thematic-map/ThematicMap.tsx"];
-export const SIZE_MAX = 1;
+export const SIZE_ALLOWLIST = [];
+export const SIZE_MAX = 0;
 
 export const PRISMA_LEGACY_ALLOWLIST = [];
 export const PRISMA_LEGACY_MAX = 0;

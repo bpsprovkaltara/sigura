@@ -18,4 +18,9 @@ describe("legacy architecture allowlist", () => {
     expect(allowlist.PRISMA_LEGACY_MAX).toBe(0);
     expect(allowlist.PRISMA_LEGACY_ALLOWLIST).toEqual([]);
   });
+
+  test("SIZE_ALLOWLIST kosong dan terkunci di 0", () => {
+    expect(allowlist.SIZE_MAX).toBe(0);
+    expect(allowlist.SIZE_ALLOWLIST).toEqual([]);
+  });
 });
