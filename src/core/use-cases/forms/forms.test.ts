@@ -8,7 +8,7 @@ import { getAssignedForms, getEnumeratorForm } from "./read-forms";
 const admin: Actor = { id: "admin", role: "ADMIN" };
 const manager: Actor = { id: "manager", role: "SUPERVISOR" };
 const outsider: Actor = { id: "outsider", role: "SUPERVISOR" };
-const ref = { projectId: "p1", projectSlug: "survei" };
+const ref = { projectId: "p1", projectSlug: "survei", formSlug: "form-a" };
 
 function fakeRepository(overrides: Partial<FormRepository> = {}) {
   const versions: NewFormVersion[] = [];
@@ -31,7 +31,7 @@ function fakeRepository(overrides: Partial<FormRepository> = {}) {
     listUserAssignments: async () => [],
     assignedAreaCodes: async () => [],
     findVersionForSubmission: async () => null,
-    userExists: async (id) => id === "enum-1",
+    userRole: async (id) => ({ "enum-1": "ENUMERATOR", "sup-1": "SUPERVISOR" })[id] ?? null,
     assignmentExists: async (input) => input.areaCode === "ada",
     createAssignment: async (input) => ({ id: "a1", createdAt: new Date(), ...input }),
     findAssignmentRef: async (id) => (id === "a1" ? ref : null),
@@ -102,14 +102,27 @@ describe("publishFormVersion", () => {
 });
 
 describe("assignment", () => {
-  test("urutan pesan: form, izin, user, duplikat", async () => {
+  const areas = (active: { id: string; code: string } | null = { id: "wv", code: "2025.1" }, sls = ["6501"]) => ({
+    findActiveVersion: async () => active,
+    levelsByCode: async (_version: string, codes: string[]) =>
+      codes.map((code) => ({ code, level: sls.includes(code) ? ("SLS" as const) : ("DESA" as const) })).filter((row) => row.code !== "hilang"),
+  });
+
+  test("urutan pesan: form, izin, user, role, wilayah, duplikat", async () => {
     const { repository } = fakeRepository();
     const input = { formId: "f1", userId: "enum-1", areaCode: "6501" };
-    await expect(createAssignment(repository, null, { ...input, formId: "x" })).rejects.toMatchObject({ message: "Form tidak ditemukan" });
-    await expect(createAssignment(repository, null, input)).rejects.toMatchObject({ message: "Tidak diizinkan" });
-    await expect(createAssignment(repository, admin, { ...input, userId: "x" })).rejects.toMatchObject({ message: "User tidak ditemukan" });
-    await expect(createAssignment(repository, admin, { ...input, areaCode: "ada" })).rejects.toMatchObject({ message: "Assignment ini sudah ada" });
-    await expect(createAssignment(repository, admin, input)).resolves.toMatchObject({ projectSlug: "survei" });
+    const assign = (actor: Actor | null, overrides: Partial<typeof input>, area = areas(undefined, ["6501", "ada"])) =>
+      createAssignment(repository, area, actor, { ...input, ...overrides });
+    await expect(assign(null, { formId: "x" })).rejects.toMatchObject({ message: "Form tidak ditemukan" });
+    await expect(assign(null, {})).rejects.toMatchObject({ message: "Tidak diizinkan" });
+    await expect(assign(admin, { userId: "x" })).rejects.toMatchObject({ message: "User tidak ditemukan" });
+    await expect(assign(admin, { userId: "sup-1" })).rejects.toMatchObject({ code: "VALIDATION", message: "Hanya enumerator yang bisa di-assign" });
+    await expect(assign(admin, {}, areas(null))).rejects.toMatchObject({ code: "CONFLICT", message: "Belum ada versi Wilkerstat aktif" });
+    for (const areaCode of ["hilang", "6501010"]) {
+      await expect(assign(admin, { areaCode })).rejects.toMatchObject({ code: "VALIDATION", message: "Kode SLS tidak ditemukan pada versi Wilkerstat aktif" });
+    }
+    await expect(assign(admin, { areaCode: "ada" })).rejects.toMatchObject({ message: "Assignment ini sudah ada" });
+    await expect(assign(admin, {})).resolves.toMatchObject({ projectSlug: "survei", formSlug: "form-a" });
   });
 
   test("hapus assignment: tidak ada → NOT_FOUND, tanpa izin → FORBIDDEN, MANAGER → terhapus", async () => {

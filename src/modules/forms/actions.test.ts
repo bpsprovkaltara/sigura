@@ -58,9 +58,25 @@ describe("forms actions", () => {
     expect(payload.schema).toMatchObject({ properties: { nama: expect.any(Object) } });
   });
 
-  test("createAssignment: path revalidate tetap memakai formId seperti sebelumnya", async () => {
-    composition.assign.mockResolvedValue({ assignment: { id: "x" }, projectSlug: "survei" });
-    await createAssignment({ formId: "f1", userId: "u", areaCode: "6501" });
-    expect(revalidatePath).toHaveBeenCalledWith("/kegiatan/survei/f1/assignments");
+  test("createAssignment: path revalidate memakai formSlug halaman assignments", async () => {
+    composition.assign.mockResolvedValue({ assignment: { id: "x" }, projectSlug: "survei", formSlug: "form-a" });
+    await expect(createAssignment({ formId: "f1", userId: "u", areaCode: " 6501 " })).resolves.toEqual({ success: true, assignment: { id: "x" } });
+    expect(composition.assign).toHaveBeenCalledWith(admin, { formId: "f1", userId: "u", areaCode: "6501" });
+    expect(revalidatePath).toHaveBeenCalledWith("/kegiatan/survei/form-a/assignments");
+  });
+
+  test("createAssignment: input di luar kontrak ditolak di boundary tanpa memanggil core", async () => {
+    const bad = [
+      { formId: "", userId: "u", areaCode: "6501" },
+      { formId: "f1", userId: 42, areaCode: "6501" },
+      { formId: "f1", userId: "u", areaCode: "   " },
+      { formId: "f1", userId: "u", areaCode: "6".repeat(65) },
+      { formId: "f".repeat(65), userId: "u", areaCode: "6501" },
+      null,
+    ];
+    for (const input of bad) {
+      await expect(createAssignment(input as never)).resolves.toEqual({ success: false, error: "Input tidak valid" });
+    }
+    expect(composition.assign).not.toHaveBeenCalled();
   });
 });

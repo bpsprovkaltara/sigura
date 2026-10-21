@@ -59,19 +59,19 @@ export default async function DataPage({
 
   const stats = await submissions().stats(project.id);
   const page = Math.max(1, Number(sp.page) || 1);
-  const { rows, total } = await submissions().list(project.id, {
+  const filters = {
     status: sp.status && sp.status !== ALL_STATUS ? sp.status : undefined,
     formId: sp.formId && sp.formId !== ALL_FORMS ? sp.formId : undefined,
     search: sp.q || undefined,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  };
+  const { rows, total } = await submissions().list(project.id, { ...filters, page, pageSize: PAGE_SIZE });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  // Ekspor memakai filter yang sama dengan tabel: sentinel "Semua ..." tidak ikut ke URL.
   const exportQuery = new URLSearchParams();
-  if (sp.status) exportQuery.set("status", sp.status);
-  if (sp.formId) exportQuery.set("formId", sp.formId);
-  if (sp.q) exportQuery.set("q", sp.q);
+  if (filters.status) exportQuery.set("status", filters.status);
+  if (filters.formId) exportQuery.set("formId", filters.formId);
+  if (filters.search) exportQuery.set("q", filters.search);
 
   return (
     <PageContainer width="data" breadcrumbOverrides={{ [project.slug]: project.name }}>

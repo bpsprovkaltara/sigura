@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Actor } from "@/core/entities/actor";
 import { REVIEW_DECISIONS, type SubmissionStatus } from "@/core/entities/submission";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
-import { getSubmissionStats, listSubmissions } from "./read-submissions";
+import { getSubmissionStats, listSubmissions, listSubmissionsForExport } from "./read-submissions";
 import { reviewSubmission } from "./review-submission";
 
 type Review = Parameters<SubmissionRepository["recordReview"]>[0];
@@ -82,6 +82,28 @@ describe("read submissions", () => {
     const { repository, pages } = fakeRepository();
     await expect(listSubmissions(repository, "p1", { page: 3, pageSize: 25 })).resolves.toEqual({ rows: [], total: 42 });
     expect(pages).toEqual([{ limit: 25, offset: 50 }]);
+  });
+
+  test("status di luar SubmissionStatus (mis. sentinel __all__) dibuang sebelum ke repository", async () => {
+    const seen: unknown[] = [];
+    const { repository } = fakeRepository("PENDING", {
+      listPage: async (_p, filters) => {
+        seen.push(filters);
+        return [];
+      },
+      count: async (_p, filters) => {
+        seen.push(filters);
+        return 0;
+      },
+      listForExport: async (_p, filters) => {
+        seen.push(filters);
+        return [];
+      },
+    });
+    await listSubmissions(repository, "p1", { status: "__all__", formId: "f1", page: 1, pageSize: 10 });
+    await listSubmissionsForExport(repository, "p1", { status: "bogus" });
+    await listSubmissionsForExport(repository, "p1", { status: "APPROVED" });
+    expect(seen).toEqual([{ status: undefined, formId: "f1" }, { status: undefined, formId: "f1" }, { status: undefined }, { status: "APPROVED" }]);
   });
 
   test("stats menjumlah per status dan menggabungkan versi form bernama sama", async () => {

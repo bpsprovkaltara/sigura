@@ -155,6 +155,15 @@ describe("GET /api/kegiatan/[slug]/export", () => {
     });
   });
 
+  it("status sentinel/asing (#18) diperlakukan sebagai semua status, bukan 500", async () => {
+    asAdmin();
+    for (const status of ["__all__", "BOGUS"]) {
+      const res = await get(`?status=${status}`);
+      expect(res.status).toBe(200);
+      expect((await res.text()).split("\n")).toHaveLength(3);
+    }
+  });
+
   it("non-admin 403, kegiatan tidak ada 404", async () => {
     asEnumerator();
     const forbidden = await get("");

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { currentActorOrNull } from "@/application/composition/auth";
 import { forms } from "@/application/composition/forms";
 import { AppError } from "@/core/errors/app-error";
@@ -60,10 +61,19 @@ export async function publishFormVersion(input: PublishFormVersionInput) {
   }
 }
 
+const assignmentInput = z.object({
+  formId: z.string().min(1).max(64),
+  userId: z.string().min(1).max(64),
+  areaCode: z.string().trim().min(1).max(64),
+});
+
 export async function createAssignment(input: { formId: string; userId: string; areaCode: string }) {
+  // Server Action adalah endpoint POST publik: argumen tidak dijamin sesuai tipe TS.
+  const parsed = assignmentInput.safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "Input tidak valid" };
   try {
-    const { assignment, projectSlug } = await forms().assign(await currentActorOrNull(), input);
-    revalidatePath(`/kegiatan/${projectSlug}/${input.formId}/assignments`);
+    const { assignment, projectSlug, formSlug } = await forms().assign(await currentActorOrNull(), parsed.data);
+    revalidatePath(`/kegiatan/${projectSlug}/${formSlug}/assignments`);
     return { success: true as const, assignment };
   } catch (error) {
     return failure(error);

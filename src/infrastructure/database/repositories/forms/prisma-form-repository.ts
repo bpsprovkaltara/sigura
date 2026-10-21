@@ -53,12 +53,12 @@ export class PrismaFormRepository implements FormRepository {
     });
   }
 
-  async findFormRef(formId: string): Promise<{ projectId: string; projectSlug: string } | null> {
+  async findFormRef(formId: string): Promise<{ projectId: string; projectSlug: string; formSlug: string } | null> {
     const form = await this.prisma.form.findUnique({
       where: { id: formId },
-      select: { projectId: true, project: { select: { slug: true } } },
+      select: { projectId: true, slug: true, project: { select: { slug: true } } },
     });
-    return form ? { projectId: form.projectId, projectSlug: form.project.slug } : null;
+    return form ? { projectId: form.projectId, projectSlug: form.project.slug, formSlug: form.slug } : null;
   }
 
   async formSlugExists(projectId: string, slug: string): Promise<boolean> {
@@ -145,8 +145,9 @@ export class PrismaFormRepository implements FormRepository {
     return rows.map((row) => row.areaCode);
   }
 
-  async userExists(userId: string): Promise<boolean> {
-    return (await this.prisma.user.count({ where: { id: userId } })) > 0;
+  async userRole(userId: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    return user?.role ?? null;
   }
 
   async assignmentExists(input: { userId: string; formId: string; areaCode: string }): Promise<boolean> {
