@@ -149,6 +149,7 @@ const eslintConfig = defineConfig([
       "src/**/*.actions.{ts,tsx}",
       "src/modules/**/*.{ts,tsx}",
       "src/app/**/*.{ts,tsx}",
+      "src/lib/**/*.{ts,tsx}",
     ],
     ignores: PRISMA_LEGACY_ALLOWLIST.map(escapeGlob),
     rules: {
@@ -184,7 +185,7 @@ const eslintConfig = defineConfig([
   },
   {
     name: "architecture/no-dynamic-prisma",
-    files: ["src/modules/**/*.{ts,tsx}", "src/**/actions.{ts,tsx}", "src/**/*.actions.{ts,tsx}"],
+    files: ["src/modules/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}", "src/**/actions.{ts,tsx}", "src/**/*.actions.{ts,tsx}"],
     ignores: ["src/app/**", "src/presentation/**"],
     rules: {
       "no-restricted-syntax": ["error", { selector: DYNAMIC_PRISMA, message: DYNAMIC_PRISMA_MESSAGE }],

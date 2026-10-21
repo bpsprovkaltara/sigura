@@ -26,6 +26,7 @@ function fakeRepository() {
       updates.push([id, patch]);
       return { ...target, ...patch };
     },
+    findCredentials: async () => null,
   };
   return { repository, updates };
 }

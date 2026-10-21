@@ -16,3 +16,11 @@ export interface UserRecord {
 export interface UserDetail extends UserRecord {
   updatedAt: Date;
 }
+
+/** Data minimal untuk login kredensial; hash password tidak pernah keluar dari core. */
+export interface UserCredentials extends Pick<UserRecord, "id" | "name" | "email" | "role" | "isActive"> {
+  passwordHash: string;
+}
+
+/** Payload yang disimpan di session setelah login berhasil. */
+export type SessionUser = Pick<UserRecord, "id" | "email" | "name" | "role">;

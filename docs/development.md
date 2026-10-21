@@ -97,7 +97,7 @@ Composition Next yang hidup: `areas()`, `projects()`, `forms()`, `submissions()`
 
 ## Konvensi kode
 
-TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation, `src/modules`, dan Server Action tidak mengakses database konkret. Satu-satunya pemakai `@/lib/prisma` di luar infrastruktur dan composition adalah konfigurasi NextAuth `src/lib/auth.ts` (lookup kredensial login). Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
+TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation, `src/modules`, `src/lib`, dan Server Action tidak mengakses database konkret; `@/lib/prisma` hanya dipakai infrastruktur dan composition. Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
 
 ## Testing
 

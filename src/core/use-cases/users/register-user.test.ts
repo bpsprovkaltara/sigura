@@ -18,6 +18,7 @@ function fakeDeps(taken: { emails?: string[]; nips?: string[] } = {}) {
       update: async () => {
         throw new Error("tidak dipakai");
       },
+      findCredentials: async () => null,
     },
     hashPassword: async (password) => `hashed:${password}`,
   };

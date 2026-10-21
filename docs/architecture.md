@@ -68,7 +68,7 @@ Pemisahan proses Next.js dan NestJS tetap disengaja (session vs API key). Core h
 - Tidak ada lagi modul datar: `src/app`, `src/modules`, dan Server Action hanya memakai composition. Jangan membuat module Nest untuk fitur Next.
 - Thematic tetap milik Nest dan tidak seluruhnya hexagonal: `listDatasets` mendelegasikan ke `src/core/use-cases/thematic/list-datasets`, sedangkan import, commit, choropleth, dan Map dry-run tetap di `ThematicService`.
 - Browser tidak memegang `GIS_API_KEY`. Proxy menambah Bearer session dan API key hanya di server. `JwtGuard` (ADMIN) dan `ApiKeyGuard` bukan fallback satu sama lain.
-- ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, baik import statis (`no-restricted-imports`) maupun `import()` dinamis (`no-restricted-syntax`); `import()` `@/infrastructure/**` juga ditolak di `src/app` dan `src/presentation`. Prisma hanya dipakai adapter infrastruktur, composition, dan konfigurasi NextAuth `src/lib/auth.ts`.
+- ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, `src/lib`, dan Server Action, baik import statis (`no-restricted-imports`) maupun `import()` dinamis (`no-restricted-syntax`); `import()` `@/infrastructure/**` juga ditolak di `src/app` dan `src/presentation`. Prisma hanya dipakai adapter infrastruktur dan composition; login kredensial NextAuth (`src/lib/auth.ts`) memanggil `users().authenticate`.
 
 ## Aliran request
 

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import type { UserDetail, UserRecord } from "@/core/entities/user";
+import type { UserCredentials, UserDetail, UserRecord } from "@/core/entities/user";
 import type { NewUser, UserPatch, UserRepository } from "@/core/repositories/user-repository";
 
 const userSelect = {
@@ -38,5 +38,15 @@ export class PrismaUserRepository implements UserRepository {
 
   update(id: string, patch: UserPatch): Promise<UserRecord> {
     return this.prisma.user.update({ where: { id }, data: patch, select: userSelect });
+  }
+
+  async findCredentials(email: string): Promise<UserCredentials | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, email: true, role: true, isActive: true, password: true },
+    });
+    if (!user) return null;
+    const { password, ...rest } = user;
+    return { ...rest, passwordHash: password };
   }
 }
