@@ -3,6 +3,7 @@ import {
   integrationDatabaseUrl,
   migrationContractDatabaseUrl,
 } from "../services/gis/test/integration-database";
+import { useWebIntegrationDatabase } from "./integration/web-database";
 
 describe("disposable integration database boundary", () => {
   beforeEach(() => {
@@ -51,5 +52,19 @@ describe("disposable integration database boundary", () => {
       "postgresql://test:test@127.0.0.1:55432/sigura_migration_test",
     );
     expect(migrationContractDatabaseUrl()).not.toBe(integrationDatabaseUrl());
+  });
+
+  test("web harness menimpa DATABASE_URL aplikasi dan tidak pernah fallback ke sana", () => {
+    expect(() => useWebIntegrationDatabase()).toThrow("TEST_DATABASE_URL");
+    expect(process.env.DATABASE_URL).toBe("postgresql://test:test@localhost:5433/sigura_development");
+
+    vi.stubEnv("TEST_DATABASE_URL", "postgresql://test:test@127.0.0.1:55432/sigura_test");
+    expect(() => useWebIntegrationDatabase()).toThrow("TEST_DATABASE_DISPOSABLE=1");
+
+    vi.stubEnv("TEST_DATABASE_DISPOSABLE", "1");
+    vi.stubEnv("REDIS_URL", "redis://shared:6379");
+    expect(useWebIntegrationDatabase()).toBe("postgresql://test:test@127.0.0.1:55432/sigura_test");
+    expect(process.env.DATABASE_URL).toBe("postgresql://test:test@127.0.0.1:55432/sigura_test");
+    expect(process.env.REDIS_URL).toBeUndefined();
   });
 });

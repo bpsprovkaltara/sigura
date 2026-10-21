@@ -121,6 +121,13 @@ pnpm test:integration
 pnpm test:e2e
 ```
 
+Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Next asli. `useWebIntegrationDatabase()` di `tests/integration/web-database.ts` menimpa DATABASE_URL dengan TEST_DATABASE_URL yang lolos aturan di atas dan mematikan Redis, sebelum handler di-import dinamis. Session di-mock. Characterization test submit dan sync (`POST /api/submissions`, `/api/submissions/sync`) menjaga idempotensi, versi pin, mode, lokasi, wilayah, dan assignment sebelum submit dipindah ke core:
+
+```bash
+pnpm test:integration:setup
+pnpm exec vitest run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
+```
+
 Ganti contoh credential sesuai DB disposable. Test memodifikasi schema/data; jangan menunjuk DB development bersama/produksi. Kontrak mencakup release/readiness, transaksi/lock, batch superseded, migrasi dan auth HTTP GIS. Root test:e2e adalah HTTP Nest, bukan browser web.
 
 Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai pnpm/Vitest. Belum ada harness Playwright/E2E web yang dipelihara. Smoke eksplisit untuk login, publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
