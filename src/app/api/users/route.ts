@@ -1,41 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { hash } from "bcrypt";
+import { currentActorOrNull } from "@/application/composition/auth";
+import { users } from "@/application/composition/users";
+import { AppError } from "@/core/errors/app-error";
+
+const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+const forbidden = () => NextResponse.json({ error: "Forbidden" }, { status: 403 });
+const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 });
+
+/** Pesan konflik API ini berbahasa Inggris; core memberi field yang bentrok. */
+const conflictMessage = (error: AppError) =>
+  error.details?.field === "nip" ? "NIP already exists" : "Email already exists";
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    if (session.user.role !== "ADMIN" && session.user.role !== "SUPERVISOR") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    // Production mode - use database
-    const { prisma } = await import("@/lib/prisma");
-
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        phone: true,
-        nip: true,
-        isActive: true,
-        createdAt: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-    return NextResponse.json(users);
+    const actor = await currentActorOrNull();
+    if (!actor) return unauthorized();
+    return NextResponse.json(await users().list(actor));
   } catch (error) {
+    if (error instanceof AppError && error.code === "FORBIDDEN") return forbidden();
     console.error("Error fetching users:", error);
     return NextResponse.json(
       { error: "Terjadi kesalahan server" },
@@ -46,102 +28,31 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Only ADMIN can create users
-    if (session.user.role !== "ADMIN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const actor = await currentActorOrNull();
+    if (!actor) return unauthorized();
+    // Gate sebelum body dibaca: selain ADMIN tidak melihat hasil validasi apa pun.
+    if (actor.role !== "ADMIN") return forbidden();
 
     const body = await req.json();
     const { name, email, password, role, phone, nip, isActive } = body;
 
-    // Validate required fields
-    if (!name || !email || !password) {
-      return NextResponse.json(
-        { error: "Name, email, and password are required" },
-        { status: 400 }
-      );
-    }
+    if (!name || !email || !password) return badRequest("Name, email, and password are required");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return badRequest("Invalid email format");
+    if (password.length < 6) return badRequest("Password must be at least 6 characters");
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email format" },
-        { status: 400 }
-      );
-    }
-
-    // Validate password length
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: "Password must be at least 6 characters" },
-        { status: 400 }
-      );
-    }
-
-    // Production mode - create user in database
-    const { prisma } = await import("@/lib/prisma");
-
-    // Check if email already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const newUser = await users().register(actor, {
+      name,
+      email,
+      password,
+      role: role || "ENUMERATOR",
+      phone: phone || null,
+      nip: nip || null,
+      isActive: isActive !== undefined ? isActive : true,
     });
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "Email already exists" },
-        { status: 400 }
-      );
-    }
-
-    // Check if NIP already exists (if provided)
-    if (nip) {
-      const existingNip = await prisma.user.findUnique({
-        where: { nip },
-      });
-
-      if (existingNip) {
-        return NextResponse.json(
-          { error: "NIP already exists" },
-          { status: 400 }
-        );
-      }
-    }
-
-    // Hash password
-    const hashedPassword = await hash(password, 10);
-
-    // Create user
-    const newUser = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        role: role || "ENUMERATOR",
-        phone: phone || null,
-        nip: nip || null,
-        isActive: isActive !== undefined ? isActive : true,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        phone: true,
-        nip: true,
-        isActive: true,
-        createdAt: true,
-      },
-    });
-
     return NextResponse.json(newUser, { status: 201 });
   } catch (error) {
+    if (error instanceof AppError && error.code === "FORBIDDEN") return forbidden();
+    if (error instanceof AppError && error.code === "CONFLICT") return badRequest(conflictMessage(error));
     console.error("Error creating user:", error);
     return NextResponse.json(
       { error: "Terjadi kesalahan server" },

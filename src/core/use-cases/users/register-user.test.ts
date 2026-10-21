@@ -13,6 +13,11 @@ function fakeDeps(taken: { emails?: string[]; nips?: string[] } = {}) {
         created.push(input);
         return { id: "u1", name: input.name, email: input.email, role: input.role, phone: null, nip: null, isActive: true, createdAt: new Date(0) };
       },
+      list: async () => [],
+      findById: async () => null,
+      update: async () => {
+        throw new Error("tidak dipakai");
+      },
     },
     hashPassword: async (password) => `hashed:${password}`,
   };
