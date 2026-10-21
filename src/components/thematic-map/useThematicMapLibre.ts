@@ -10,6 +10,7 @@ import {
     type AreaFeatureCollection,
     type AreaLevel,
     type CategoricalChoropleth,
+    type NumericChoropleth,
 } from "@/lib/gis-client";
 import {
     BASEMAP_LAYERS,
@@ -27,15 +28,13 @@ import {
     nf,
 } from "./map-style";
 
-export interface NumericChoropleth {
-    values: Record<string, number>;
-    breaks: number[];
-}
+/** Nilai + breaks numerik; dataset tematik dan master berbagi bentuk ini. */
+export type NumericValues = Pick<NumericChoropleth, "values" | "breaks">;
 
 interface ThematicMapLibreOptions {
     geojson: AreaFeatureCollection | undefined;
     basemap: Basemap;
-    activeNumeric: NumericChoropleth | null;
+    activeNumeric: NumericValues | null;
     activeCategorical: CategoricalChoropleth | null;
     /** Level terdalam dataset aktif; null = tanpa batas (master). */
     datasetLevelIdx: number | null;

@@ -2,7 +2,7 @@
 
 import type { CategoricalChoropleth } from "@/lib/gis-client";
 import { CATEGORY_COLORS, nf } from "./map-style";
-import type { NumericChoropleth } from "./useThematicMapLibre";
+import type { NumericValues } from "./useThematicMapLibre";
 
 export type ThematicStatsData =
     | { kind: "numeric"; min: number; max: number; avg: number; total: number; top5: { code: string; name: string; value: number }[] }
@@ -10,7 +10,7 @@ export type ThematicStatsData =
 
 /** Ringkasan indikator aktif; nama wilayah dari geometri yang sedang tampil. */
 export function computeStats(
-    activeNumeric: NumericChoropleth | null,
+    activeNumeric: NumericValues | null,
     activeCategorical: CategoricalChoropleth | null,
     nameByCode: Map<string, string>
 ): ThematicStatsData | null {

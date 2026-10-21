@@ -33,7 +33,7 @@ import { ThematicImportPanel } from "./ThematicImportPanel";
 import { DrillBreadcrumb, ThematicSelectors } from "./ThematicControls";
 import { CategoricalLegend, NumericLegend } from "./ThematicLegend";
 import { ThematicStats, computeStats } from "./ThematicStats";
-import { useThematicMapLibre, type NumericChoropleth } from "./useThematicMapLibre";
+import { useThematicMapLibre, type NumericValues } from "./useThematicMapLibre";
 
 export function ThematicMap() {
     /** Nama area yang pernah diklik — untuk label breadcrumb */
@@ -65,7 +65,7 @@ export function ThematicMap() {
     );
     const datasetChoropleth = useChoropleth(!isMaster ? datasetId : null, !isMaster ? columnKey : null);
 
-    let activeNumeric: NumericChoropleth | null = null;
+    let activeNumeric: NumericValues | null = null;
     let activeCategorical: CategoricalChoropleth | null = null;
     if (isMaster) {
         if (masterChoropleth.data?.kind === "numeric") activeNumeric = masterChoropleth.data;

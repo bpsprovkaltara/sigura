@@ -3,7 +3,7 @@
 import { Layers } from "lucide-react";
 import type { CategoricalChoropleth } from "@/lib/gis-client";
 import { CATEGORY_COLORS, COLORS, NO_DATA_COLOR, nf } from "./map-style";
-import type { NumericChoropleth } from "./useThematicMapLibre";
+import type { NumericValues } from "./useThematicMapLibre";
 
 function Swatch({ color }: { color: string }) {
     return <span className="inline-block h-3 w-5 rounded-sm border border-black/10" style={{ backgroundColor: color }} />;
@@ -20,7 +20,7 @@ function NoDataRow() {
 
 const LEGEND_CLASS = "absolute bottom-3 left-3 rounded-md bg-background/95 p-3 text-xs shadow-md";
 
-export function NumericLegend({ choropleth, label, unit }: { choropleth: NumericChoropleth; label: string; unit?: string }) {
+export function NumericLegend({ choropleth, label, unit }: { choropleth: NumericValues; label: string; unit?: string }) {
     return (
         <div className={LEGEND_CLASS}>
             <div className="mb-1.5 font-medium">
