@@ -54,7 +54,7 @@ describe("PrismaFormRepository", () => {
     formId = form.id;
     expect(form).toMatchObject({ isActive: true, modes: { enumerator: true } });
     await expect(repository.formSlugExists(projectId, "form-it")).resolves.toBe(true);
-    await expect(repository.findFormRef(formId)).resolves.toEqual({ projectId, projectSlug: slug });
+    await expect(repository.findFormRef(formId)).resolves.toEqual({ projectId, projectSlug: slug, formSlug: "form-it" });
     await expect(repository.memberRole(adminId, projectId)).resolves.toBe("MANAGER");
     await expect(repository.memberRole(enumeratorId, projectId)).resolves.toBeNull();
   });
@@ -75,7 +75,7 @@ describe("PrismaFormRepository", () => {
 
   it("assignment: create, duplikat terdeteksi, terbaca untuk halaman admin dan lapangan, lalu dihapus", async () => {
     const input = { formId, userId: enumeratorId, areaCode: "6501" };
-    await expect(repository.userExists(enumeratorId)).resolves.toBe(true);
+    await expect(repository.userRole(enumeratorId)).resolves.toBe("ENUMERATOR");
     const assignment = await repository.createAssignment(input);
     await expect(repository.assignmentExists(input)).resolves.toBe(true);
 

@@ -1,6 +1,7 @@
 import type { Actor } from "@/core/entities/actor";
 import type { Assignment, Form, FormVersion } from "@/core/entities/form";
 import { AppError } from "@/core/errors/app-error";
+import type { AreaRepository } from "@/core/repositories/area-repository";
 import type { FormRepository, NewForm } from "@/core/repositories/form-repository";
 import { requireProjectManager } from "@/core/services/form-access";
 
@@ -44,19 +45,28 @@ export async function publishFormVersion(
   return { version, projectSlug: form.projectSlug };
 }
 
+/** Assignment mengikat enumerator × form × SLS; kode SLS harus ada di versi Wilkerstat ACTIVE. */
 export async function createAssignment(
   repository: FormRepository,
+  areas: Pick<AreaRepository, "findActiveVersion" | "levelsByCode">,
   actor: Actor | null,
   input: { formId: string; userId: string; areaCode: string },
-): Promise<{ assignment: Assignment; projectSlug: string }> {
+): Promise<{ assignment: Assignment; projectSlug: string; formSlug: string }> {
   const form = await repository.findFormRef(input.formId);
   if (!form) throw new AppError("NOT_FOUND", "Form tidak ditemukan");
   await requireProjectManager(repository, actor, form.projectId);
 
-  if (!(await repository.userExists(input.userId))) throw new AppError("NOT_FOUND", "User tidak ditemukan");
-  if (await repository.assignmentExists(input)) throw new AppError("CONFLICT", "Assignment ini sudah ada");
+  const role = await repository.userRole(input.userId);
+  if (!role) throw new AppError("NOT_FOUND", "User tidak ditemukan");
+  if (role !== "ENUMERATOR") throw new AppError("VALIDATION", "Hanya enumerator yang bisa di-assign");
 
-  return { assignment: await repository.createAssignment(input), projectSlug: form.projectSlug };
+  const active = await areas.findActiveVersion();
+  if (!active) throw new AppError("CONFLICT", "Belum ada versi Wilkerstat aktif");
+  const [area] = await areas.levelsByCode(active.code, [input.areaCode]);
+  if (area?.level !== "SLS") throw new AppError("VALIDATION", "Kode SLS tidak ditemukan pada versi Wilkerstat aktif");
+
+  if (await repository.assignmentExists(input)) throw new AppError("CONFLICT", "Assignment ini sudah ada");
+  return { assignment: await repository.createAssignment(input), projectSlug: form.projectSlug, formSlug: form.formSlug };
 }
 
 export async function deleteAssignment(
