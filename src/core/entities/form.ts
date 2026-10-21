@@ -59,3 +59,18 @@ export interface AssignedForm {
   form: UserAssignment["form"];
   areaCodes: string[];
 }
+
+/** FormVersion yang dipin envelope submit, bersama form dan kegiatan asalnya. */
+export interface SubmissionFormVersion {
+  id: string;
+  schema: unknown;
+  uiSchema: unknown;
+  form: {
+    id: string;
+    slug: string;
+    isActive: boolean;
+    modes: unknown;
+    geoConfig: unknown;
+    project: { id: string; slug: string; status: ProjectStatus };
+  };
+}

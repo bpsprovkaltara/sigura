@@ -1,11 +1,17 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type {
+  NewSubmission,
   PendingSubmission,
   ReviewRecord,
   SubmissionFilters,
+  SubmissionRef,
   SubmissionRow,
   SubmissionStatus,
 } from "@/core/entities/submission";
+import type {
+  SubmissionGeometryRepository,
+  SubmissionGeometryTransaction,
+} from "@/core/repositories/submission-geometry-repository";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
 
 function where(projectId: string, filters: SubmissionFilters): Prisma.Sql {
@@ -24,7 +30,53 @@ const rowSelect = Prisma.sql`
   JOIN "Form" f ON f.id = fv."formId"`;
 
 export class PrismaSubmissionRepository implements SubmissionRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    /** Titik PostGIS ditulis adapter spasial di dalam transaksi submit. */
+    private readonly geometry: SubmissionGeometryRepository,
+  ) {}
+
+  findByClientId(submittedById: string, clientSubmissionId: string): Promise<SubmissionRef | null> {
+    return this.prisma.submission.findUnique({
+      where: { submittedById_clientSubmissionId: { submittedById, clientSubmissionId } },
+      select: { id: true, formVersionId: true, areaCode: true },
+    });
+  }
+
+  async createWithStatusLog(input: NewSubmission): Promise<{ status: "created"; id: string } | { status: "duplicate" }> {
+    const { photoUrls, statusNote, ...fields } = input;
+    const point = input.latitude != null && input.longitude != null ? { latitude: input.latitude, longitude: input.longitude } : null;
+    try {
+      const id = await this.prisma.$transaction(async (tx) => {
+        const geometryTx = tx as unknown as SubmissionGeometryTransaction;
+        const submission = await tx.submission.create({
+          data: { ...fields, data: fields.data as Prisma.InputJsonValue, status: "PENDING" },
+        });
+        if (point) await this.geometry.writeSubmissionPoint(geometryTx, submission.id, point.longitude, point.latitude);
+
+        for (const [orderIndex, url] of photoUrls.entries()) {
+          const attachment = await tx.attachment.create({
+            data: {
+              submissionId: submission.id,
+              url,
+              orderIndex,
+              exif: point
+                ? { ...point, accuracy: input.accuracy, capturedAt: new Date().toISOString() }
+                : undefined,
+            },
+          });
+          if (point) await this.geometry.writeAttachmentPoint(geometryTx, attachment.id, point.longitude, point.latitude);
+        }
+
+        await tx.statusLog.create({ data: { submissionId: submission.id, toStatus: "PENDING", note: statusNote } });
+        return submission.id;
+      });
+      return { status: "created", id };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return { status: "duplicate" };
+      throw error;
+    }
+  }
 
   async memberRole(userId: string, projectId: string): Promise<string | null> {
     const member = await this.prisma.projectMember.findUnique({

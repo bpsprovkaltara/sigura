@@ -4,6 +4,7 @@ import type {
   FormVersion,
   FormWithAssignments,
   PublishedForm,
+  SubmissionFormVersion,
   UserAssignment,
   UserRef,
 } from "@/core/entities/form";
@@ -41,10 +42,12 @@ export interface FormRepository {
   // FormVersion
   latestVersionNumber(formId: string): Promise<number | null>;
   createVersion(input: NewFormVersion): Promise<FormVersion>;
+  findVersionForSubmission(formVersionId: string): Promise<SubmissionFormVersion | null>;
 
   // Assignment
   listActiveEnumerators(): Promise<UserRef[]>;
   listUserAssignments(userId: string): Promise<UserAssignment[]>;
+  assignedAreaCodes(userId: string, formId: string): Promise<string[]>;
   userExists(userId: string): Promise<boolean>;
   assignmentExists(input: { userId: string; formId: string; areaCode: string }): Promise<boolean>;
   createAssignment(input: { userId: string; formId: string; areaCode: string }): Promise<Assignment>;

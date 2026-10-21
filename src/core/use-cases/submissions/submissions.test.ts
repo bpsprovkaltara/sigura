@@ -11,6 +11,8 @@ function fakeRepository(status: SubmissionStatus = "PENDING", overrides: Partial
   const reviews: Review[] = [];
   const pages: { limit: number; offset: number }[] = [];
   const repository: SubmissionRepository = {
+    findByClientId: async () => null,
+    createWithStatusLog: async () => ({ status: "created", id: "new" }),
     memberRole: async (userId) => ({ manager: "MANAGER", reviewer: "REVIEWER", viewer: "VIEWER" })[userId] ?? null,
     findReviewRef: async (id) => (id === "s1" ? { id, projectId: "p1", projectSlug: "survei", status } : null),
     recordReview: async (input) => {

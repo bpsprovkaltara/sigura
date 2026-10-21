@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { submissionRateLimiter, getClientIp } from "@/lib/rate-limit";
 import { publicSubmitEnvelopeSchema } from "@/modules/submissions/schema";
-import { submitPublic } from "@/modules/submissions/submit";
+import { submissions } from "@/application/composition/submissions";
 
 /** Submission publik (self-submission) — tanpa session, rate-limited per IP. */
 export async function POST(req: NextRequest) {
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = await submitPublic(parsed.data);
+  const result = await submissions().submitPublic(parsed.data);
   if (!result.success) {
     return NextResponse.json({ error: result.error, details: result.details }, { status: result.status });
   }

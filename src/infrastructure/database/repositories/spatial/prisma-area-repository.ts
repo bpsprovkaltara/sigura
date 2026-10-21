@@ -39,6 +39,13 @@ export class PrismaAreaRepository implements AreaRepository {
     });
   }
 
+  levelsByCode(versionCode: string, codes: string[]): Promise<{ code: string; level: AreaLevel }[]> {
+    return this.prisma.area.findMany({
+      where: { version: { code: versionCode }, code: { in: codes } },
+      select: { code: true, level: true },
+    });
+  }
+
   list(input: { versionId: string; level: AreaLevel; parentCode?: string }): Promise<AreaRow[]> {
     return this.prisma.area.findMany({
       where: {

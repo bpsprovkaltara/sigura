@@ -51,3 +51,57 @@ export interface SubmissionStats {
   byStatus: Record<string, number>;
   byForm: { name: string; count: number }[];
 }
+
+/** Envelope submit yang sudah lolos validasi bentuk di boundary. */
+export interface SubmitEnvelope {
+  formVersionId: string;
+  projectSlug: string;
+  formSlug: string;
+  answers: Record<string, unknown>;
+  areaVersionCode?: string;
+  latitude?: number;
+  longitude?: number;
+  accuracy?: number;
+}
+
+export interface SyncSubmitEnvelope extends SubmitEnvelope {
+  clientSubmissionId: string;
+}
+
+export interface SubmitFailure {
+  success: false;
+  status: number;
+  error: string;
+  code?: string;
+  retryable?: boolean;
+  details?: { path: string; message: string }[];
+}
+
+export type SubmitResult =
+  | { success: true; submissionId: string; areaCode: string | null; duplicate?: boolean }
+  | SubmitFailure;
+
+/** Submission lama untuk replay idempoten `(submittedById, clientSubmissionId)`. */
+export interface SubmissionRef {
+  id: string;
+  formVersionId: string;
+  areaCode: string | null;
+}
+
+/** Semua yang ditulis satu submit: Submission, geometri, Attachment, dan StatusLog awal. */
+export interface NewSubmission {
+  clientSubmissionId?: string;
+  formVersionId: string;
+  projectId: string;
+  data: Record<string, unknown>;
+  latitude?: number;
+  longitude?: number;
+  accuracy?: number;
+  areaCode: string | null;
+  wilkerstatVersionCode: string | null;
+  answerWilkerstatVersionCode: string | null;
+  mode: "SELF" | "ENUMERATOR";
+  submittedById: string | null;
+  photoUrls: string[];
+  statusNote: string;
+}

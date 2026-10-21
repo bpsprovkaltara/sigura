@@ -75,7 +75,7 @@ Workflow deployment dipicu push main/manual; CI pada pull request dan push main.
 
 ## Alur menambah fitur
 
-Langkah 1–6 di bawah berlaku untuk pola hexagonal: Wilkerstat, Areas, SQL spasial, serta projects, forms, dan review/query submission. Submit dan users masih modul datar sampai dimigrasi.
+Langkah 1–6 di bawah berlaku untuk pola hexagonal: Wilkerstat, Areas, SQL spasial, serta projects, forms, review/query, dan submit submission. Users masih modul datar sampai dimigrasi.
 
 1. Baca working tree, schema dan kontrak test terbaru; tentukan invariant serta ownership.
 2. Tambahkan test kontrak/perilaku yang gagal; core entity/port/use case mendahului adapter dan composition.
@@ -90,14 +90,14 @@ Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fi
 
 - Wilkerstat dan Areas: Nest + use case `src/core`. HTTP Wilkerstat hanya di Nest. Jangan menambah composition Next untuk Wilkerstat.
 - Projects, forms, review: Server Action `src/modules` (Zod) → composition → use case core → adapter Prisma, mengikuti [acuan migrasi](architecture.md#pola-per-domain). Jangan membuat module Nest.
-- Submission yang menulis geometri: tetap di modul submission; PostGIS hanya lewat `spatial()`.
+- Submission yang menulis geometri: use case submit di core; titik PostGIS ditulis adapter spasial di dalam transaksi `createWithStatusLog`.
 - Thematic dan dataset GIS lain: entry HTTP tetap service Nest + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
 
-Composition Next yang hidup: `areas()`, `spatial()`, `projects()`, `forms()`, `submissions()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Jangan menulis seolah seluruh Server Action sudah lewat composition.
+Composition Next yang hidup: `areas()`, `projects()`, `forms()`, `submissions()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, dan Server Action, kecuali daftar menyusut `PRISMA_LEGACY_ALLOWLIST` di `eslint.legacy-allowlist.mjs`. Jangan menulis seolah seluruh Server Action sudah lewat composition.
 
 ## Konvensi kode
 
-TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation dan Server Action baru pada jalur hexagonal tidak mengakses database konkret; hanya file di `PRISMA_LEGACY_ALLOWLIST` (submit, users, export, search, halaman lapangan) yang masih memakai `@/lib/prisma` sampai dimigrasi. Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
+TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation dan Server Action baru pada jalur hexagonal tidak mengakses database konkret; hanya file di `PRISMA_LEGACY_ALLOWLIST` (users, export, search, halaman lapangan) yang masih memakai `@/lib/prisma` sampai dimigrasi. Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
 
 ## Testing
 
@@ -121,7 +121,7 @@ pnpm test:integration
 pnpm test:e2e
 ```
 
-Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Next asli. `useWebIntegrationDatabase()` di `tests/integration/web-database.ts` menimpa DATABASE_URL dengan TEST_DATABASE_URL yang lolos aturan di atas dan mematikan Redis, sebelum handler di-import dinamis. Session di-mock. Characterization test submit dan sync (`POST /api/submissions`, `/api/submissions/sync`) menjaga idempotensi, versi pin, mode, lokasi, wilayah, dan assignment sebelum submit dipindah ke core:
+Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Next asli. `useWebIntegrationDatabase()` di `tests/integration/web-database.ts` menimpa DATABASE_URL dengan TEST_DATABASE_URL yang lolos aturan di atas dan mematikan Redis, sebelum handler di-import dinamis. Session di-mock. Characterization test submit dan sync (`POST /api/submissions`, `/api/submissions/sync`) menjaga idempotensi, versi pin, mode, lokasi, wilayah, dan assignment pada use case submit di core:
 
 ```bash
 pnpm test:integration:setup

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { syncSubmitEnvelopeSchema } from "@/modules/submissions/schema";
-import { submitEnumerator } from "@/modules/submissions/submit";
+import { submissions } from "@/application/composition/submissions";
 
 /** Sync outbox enumerator — satu submission per request, session-authenticated (no rate limit). */
 export async function POST(req: NextRequest) {
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = await submitEnumerator(parsed.data, session.user.id);
+  const result = await submissions().submitEnumerator(parsed.data, session.user.id);
   if (!result.success) {
     return NextResponse.json(
       { error: result.error, details: result.details, code: result.code, retryable: result.retryable },
