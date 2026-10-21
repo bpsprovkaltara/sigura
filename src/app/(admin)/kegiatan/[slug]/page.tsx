@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { authOptions } from "@/lib/auth";
+import { currentActorOrNull } from "@/application/composition/auth";
 import { projects } from "@/application/composition/projects";
 import { submissions } from "@/application/composition/submissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,14 +20,14 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
+  const actor = await currentActorOrNull();
+  if (actor?.role !== "ADMIN") redirect("/login");
 
   const { slug } = await params;
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
-  const stats = await submissions().stats(project.id);
+  const stats = await submissions().stats(actor, project.id);
 
   return (
     <PageContainer width="data" breadcrumbOverrides={{ [project.slug]: project.name }}>

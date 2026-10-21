@@ -11,3 +11,8 @@ export interface UserRecord {
   isActive: boolean;
   createdAt: Date;
 }
+
+/** Detail satu user untuk admin: UserRecord + waktu perubahan terakhir. */
+export interface UserDetail extends UserRecord {
+  updatedAt: Date;
+}

@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, test } from "vitest";
 
 const eslint = new ESLint();
 
-async function boundaryErrors(code: string): Promise<string[]> {
-  const [result] = await eslint.lintText(code, { filePath: "src/app/api/fence-check/route.ts" });
+async function boundaryErrors(code: string, filePath = "src/app/api/fence-check/route.ts"): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath });
   return result.messages
-    .filter((message) => message.ruleId === "@typescript-eslint/no-restricted-imports")
+    .filter((message) => ["@typescript-eslint/no-restricted-imports", "no-restricted-syntax"].includes(message.ruleId ?? ""))
     .map((message) => message.message);
 }
 
@@ -26,5 +26,18 @@ describe("app boundary", () => {
       'import { currentActor } from "@/application/composition/auth";\nexport const x = currentActor;\n',
     );
     expect(errors).toHaveLength(0);
+  });
+
+  test("menolak import() dinamis prisma dan infrastruktur dari src/app", async () => {
+    const errors = await boundaryErrors(
+      'export async function GET() {\n  const { prisma } = await import("@/lib/prisma");\n  const auth = await import("@/infrastructure/auth/require-internal-user");\n  return [prisma, auth];\n}\n',
+    );
+    expect(errors).toHaveLength(2);
+  });
+
+  test("menolak import() dinamis prisma dari modules, tetapi composition boleh", async () => {
+    const code = 'export const load = () => import("@/lib/prisma");\n';
+    await expect(boundaryErrors(code, "src/modules/fence-check/load.ts")).resolves.toHaveLength(1);
+    await expect(boundaryErrors(code, "src/application/composition/fence-check.ts")).resolves.toHaveLength(0);
   });
 });

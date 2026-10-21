@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Actor } from "@/core/entities/actor";
 import { REVIEW_DECISIONS, type SubmissionStatus } from "@/core/entities/submission";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
-import { getSubmissionStats, listSubmissions, listSubmissionsForExport } from "./read-submissions";
+import { getSubmissionStats, listPendingSubmissions, listSubmissions, listSubmissionsForExport } from "./read-submissions";
 import { reviewSubmission } from "./review-submission";
 
 type Review = Parameters<SubmissionRepository["recordReview"]>[0];
@@ -78,9 +78,28 @@ describe("reviewSubmission", () => {
 });
 
 describe("read submissions", () => {
+  const readAdmin: Actor = { id: "admin", role: "ADMIN" };
+
+  test("hanya ADMIN; selain itu FORBIDDEN tanpa membaca repository", async () => {
+    let reads = 0;
+    const counted = async () => {
+      reads++;
+      return [];
+    };
+    const { repository } = fakeRepository("PENDING", { listPage: counted, listForExport: counted, listPending: counted, countByStatus: counted });
+    for (const actor of [null, { id: "s", role: "SUPERVISOR" } as Actor, { id: "e", role: "ENUMERATOR" } as Actor]) {
+      await expect(listSubmissions(repository, actor, "p1", { page: 1, pageSize: 10 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(listSubmissionsForExport(repository, actor, "p1", {})).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(listPendingSubmissions(repository, actor, "p1")).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(getSubmissionStats(repository, actor, "p1")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    expect(reads).toBe(0);
+    await expect(listPendingSubmissions(repository, readAdmin, "p1")).resolves.toEqual([]);
+  });
+
   test("listSubmissions menghitung offset dari page dan pageSize", async () => {
     const { repository, pages } = fakeRepository();
-    await expect(listSubmissions(repository, "p1", { page: 3, pageSize: 25 })).resolves.toEqual({ rows: [], total: 42 });
+    await expect(listSubmissions(repository, readAdmin, "p1", { page: 3, pageSize: 25 })).resolves.toEqual({ rows: [], total: 42 });
     expect(pages).toEqual([{ limit: 25, offset: 50 }]);
   });
 
@@ -100,9 +119,9 @@ describe("read submissions", () => {
         return [];
       },
     });
-    await listSubmissions(repository, "p1", { status: "__all__", formId: "f1", page: 1, pageSize: 10 });
-    await listSubmissionsForExport(repository, "p1", { status: "bogus" });
-    await listSubmissionsForExport(repository, "p1", { status: "APPROVED" });
+    await listSubmissions(repository, readAdmin, "p1", { status: "__all__", formId: "f1", page: 1, pageSize: 10 });
+    await listSubmissionsForExport(repository, readAdmin, "p1", { status: "bogus" });
+    await listSubmissionsForExport(repository, readAdmin, "p1", { status: "APPROVED" });
     expect(seen).toEqual([{ status: undefined, formId: "f1" }, { status: undefined, formId: "f1" }, { status: undefined }, { status: "APPROVED" }]);
   });
 
@@ -118,7 +137,7 @@ describe("read submissions", () => {
         { formName: null, count: 1 },
       ],
     });
-    await expect(getSubmissionStats(repository, "p1")).resolves.toEqual({
+    await expect(getSubmissionStats(repository, readAdmin, "p1")).resolves.toEqual({
       total: 5,
       byStatus: { PENDING: 3, APPROVED: 2 },
       byForm: [

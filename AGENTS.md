@@ -297,9 +297,9 @@ scope task — **jangan mengklaim E2E web lulus bila tidak dijalankan**.
 
 Target dependency adalah `app/presentation → application/composition → core`
 dan `infrastructure → core`. `core/` bebas Next, React, Prisma, dan database;
-`app/` maupun `presentation/` tidak mengimpor infrastruktur konkret. Aturan
-ESLint dan baseline pengecualian legacy dijelaskan di
-`docs/architecture.md`; setiap pengecualian hanya boleh menyusut.
+`app/` maupun `presentation/` tidak mengimpor infrastruktur konkret, termasuk
+lewat `import()`. Aturan ESLint dijelaskan di `docs/architecture.md`; allowlist
+pengecualian kosong dan terkunci di 0 — jangan menambah pengecualian.
 
 Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
 yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif untuk

@@ -1,5 +1,5 @@
 import type { InternalRole } from "@/core/entities/actor";
-import type { UserRecord } from "@/core/entities/user";
+import type { UserDetail, UserRecord } from "@/core/entities/user";
 
 export interface NewUser {
   name: string;
@@ -9,10 +9,18 @@ export interface NewUser {
   role: InternalRole;
   phone?: string | null;
   nip?: string | null;
+  isActive?: boolean;
 }
+
+/** Hanya field yang ada yang diubah; password tidak bisa diubah lewat sini. */
+export type UserPatch = Partial<Pick<UserRecord, "name" | "email" | "role" | "phone" | "nip" | "isActive">>;
 
 export interface UserRepository {
   emailExists(email: string): Promise<boolean>;
   nipExists(nip: string): Promise<boolean>;
   create(input: NewUser): Promise<UserRecord>;
+  /** Semua user, terbaru dulu. */
+  list(): Promise<UserRecord[]>;
+  findById(id: string): Promise<UserDetail | null>;
+  update(id: string, patch: UserPatch): Promise<UserRecord>;
 }

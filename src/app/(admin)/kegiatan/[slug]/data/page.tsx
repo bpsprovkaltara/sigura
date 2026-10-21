@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
-import { authOptions } from "@/lib/auth";
+import { currentActorOrNull } from "@/application/composition/auth";
 import { projects } from "@/application/composition/projects";
 import { submissions } from "@/application/composition/submissions";
 import { formatAnswer } from "@/modules/submissions/format-answer";
@@ -49,22 +48,22 @@ export default async function DataPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ status?: string; formId?: string; q?: string; page?: string }>;
 }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
+  const actor = await currentActorOrNull();
+  if (actor?.role !== "ADMIN") redirect("/login");
 
   const { slug } = await params;
   const sp = await searchParams;
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
-  const stats = await submissions().stats(project.id);
+  const stats = await submissions().stats(actor, project.id);
   const page = Math.max(1, Number(sp.page) || 1);
   const filters = {
     status: sp.status && sp.status !== ALL_STATUS ? sp.status : undefined,
     formId: sp.formId && sp.formId !== ALL_FORMS ? sp.formId : undefined,
     search: sp.q || undefined,
   };
-  const { rows, total } = await submissions().list(project.id, { ...filters, page, pageSize: PAGE_SIZE });
+  const { rows, total } = await submissions().list(actor, project.id, { ...filters, page, pageSize: PAGE_SIZE });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Ekspor memakai filter yang sama dengan tabel: sentinel "Semua ..." tidak ikut ke URL.
