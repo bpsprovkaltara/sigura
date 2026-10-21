@@ -104,7 +104,7 @@ GIS, Redis, PostgreSQL, unggahan dan cache browser merupakan boundary berbeda. P
 
 [eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor `@/infrastructure/**` apa pun (termasuk auth) atau menjalankan use case secara langsung; actor session diambil lewat `currentActor()` di composition; use case dirakit melalui composition. Itu target untuk `src/app` pada jalur composition; `PRISMA_LEGACY_ALLOWLIST` sudah kosong, tetapi `src/app/api/users/route.ts` dan `src/app/api/users/[id]/route.ts` masih memakai `await import("@/lib/prisma")`; import dinamis tidak terdeteksi `no-restricted-imports`, jadi keduanya belum lewat composition walau allowlist kosong.
 
-[allowlist](../eslint.legacy-allowlist.mjs): `LAYER_ALLOWLIST=[]`, `LAYER_MAX=0`; `PRISMA_LEGACY_ALLOWLIST=[]`, `PRISMA_LEGACY_MAX=0`; hanya `ThematicMap.tsx` mendapat pengecualian ukuran (`SIZE_MAX=1`). Batas umum file 600 baris, kecuali komponen UI/generated. Allowlist dan nilai maksimum tidak boleh bertambah; pengecualian ukuran tidak membebaskan aturan dependency. Pemeriksaan arsitektur berada di `tests/architecture`.
+[allowlist](../eslint.legacy-allowlist.mjs): `LAYER_ALLOWLIST=[]`, `LAYER_MAX=0`; `PRISMA_LEGACY_ALLOWLIST=[]`, `PRISMA_LEGACY_MAX=0`; `SIZE_ALLOWLIST=[]`, `SIZE_MAX=0`. Batas umum file 600 baris, kecuali komponen UI/generated. Allowlist dan nilai maksimum tidak boleh bertambah. Pemeriksaan arsitektur berada di `tests/architecture`.
 
 ## Design decisions
 
