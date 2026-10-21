@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { currentActorOrNull } from "@/application/composition/auth";
 import { projects } from "@/application/composition/projects";
 import { submissions } from "@/application/composition/submissions";
 import { submissionsToCsv, submissionsToGeoJson } from "@/modules/submissions/export";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "ADMIN") {
+  const actor = await currentActorOrNull();
+  if (actor?.role !== "ADMIN") {
     return NextResponse.json({ error: "Tidak diizinkan" }, { status: 403 });
   }
 
@@ -17,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
 
   const { searchParams } = req.nextUrl;
   const format = searchParams.get("format") === "geojson" ? "geojson" : "csv";
-  const rows = await submissions().forExport(project.id, {
+  const rows = await submissions().forExport(actor, project.id, {
     status: searchParams.get("status") || undefined,
     formId: searchParams.get("formId") || undefined,
     search: searchParams.get("q") || undefined,

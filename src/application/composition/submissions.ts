@@ -31,10 +31,12 @@ const submitDeps: SubmitDeps = {
 
 export function submissions() {
   return {
-    list: (projectId: string, options: Parameters<typeof listSubmissions>[2]) => listSubmissions(repository, projectId, options),
-    forExport: (projectId: string, filters: SubmissionFilters) => listSubmissionsForExport(repository, projectId, filters),
-    pending: (projectId: string) => listPendingSubmissions(repository, projectId),
-    stats: (projectId: string) => getSubmissionStats(repository, projectId),
+    list: (actor: Actor | null, projectId: string, options: Parameters<typeof listSubmissions>[3]) =>
+      listSubmissions(repository, actor, projectId, options),
+    forExport: (actor: Actor | null, projectId: string, filters: SubmissionFilters) =>
+      listSubmissionsForExport(repository, actor, projectId, filters),
+    pending: (actor: Actor | null, projectId: string) => listPendingSubmissions(repository, actor, projectId),
+    stats: (actor: Actor | null, projectId: string) => getSubmissionStats(repository, actor, projectId),
     review: (actor: Actor | null, input: Parameters<typeof reviewSubmission>[2]) => reviewSubmission(repository, actor, input),
     /** Self-submission publik: tanpa session, rate limit di route. */
     submitPublic: (input: SubmitEnvelope) => submitPublic(submitDeps, input),

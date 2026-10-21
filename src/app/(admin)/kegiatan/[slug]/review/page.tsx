@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth/next";
 import { redirect, notFound } from "next/navigation";
-import { authOptions } from "@/lib/auth";
+import { currentActorOrNull } from "@/application/composition/auth";
 import { projects } from "@/application/composition/projects";
 import { submissions as submissionService } from "@/application/composition/submissions";
 import { ReviewQueue } from "./ReviewQueue";
@@ -8,14 +7,14 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { ProjectTabs } from "../ProjectTabs";
 
 export default async function ReviewPage({ params }: { params: Promise<{ slug: string }> }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "ADMIN") redirect("/login");
+  const actor = await currentActorOrNull();
+  if (actor?.role !== "ADMIN") redirect("/login");
 
   const { slug } = await params;
   const project = await projects().getBySlug(slug);
   if (!project) notFound();
 
-  const submissions = await submissionService().pending(project.id);
+  const submissions = await submissionService().pending(actor, project.id);
 
   return (
     <PageContainer width="form" breadcrumbOverrides={{ [project.slug]: project.name }}>

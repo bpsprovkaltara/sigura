@@ -5,9 +5,16 @@ import {
   type SubmissionRow,
   type SubmissionStats,
 } from "@/core/entities/submission";
+import type { Actor } from "@/core/entities/actor";
+import { AppError } from "@/core/errors/app-error";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
 
 export const EXPORT_ROW_LIMIT = 10000;
+
+/** Data submission lintas kegiatan hanya untuk ADMIN, sama dengan gate halaman admin. */
+function requireAdmin(actor: Actor | null): void {
+  if (actor?.role !== "ADMIN") throw new AppError("FORBIDDEN", "Tidak diizinkan");
+}
 
 /** Status di luar enum (sentinel UI `__all__`, input asing) berarti tanpa filter status, bukan cast enum gagal. */
 function knownStatus(filters: SubmissionFilters): SubmissionFilters {
@@ -17,9 +24,11 @@ function knownStatus(filters: SubmissionFilters): SubmissionFilters {
 
 export async function listSubmissions(
   repository: SubmissionRepository,
+  actor: Actor | null,
   projectId: string,
   options: SubmissionFilters & { page: number; pageSize: number },
 ): Promise<{ rows: SubmissionRow[]; total: number }> {
+  requireAdmin(actor);
   const { page, pageSize, ...raw } = options;
   const filters = knownStatus(raw);
   const [rows, total] = await Promise.all([
@@ -30,19 +39,31 @@ export async function listSubmissions(
 }
 
 /** Semua baris cocok filter untuk ekspor CSV/GeoJSON, dibatasi EXPORT_ROW_LIMIT. */
-export function listSubmissionsForExport(
+export async function listSubmissionsForExport(
   repository: SubmissionRepository,
+  actor: Actor | null,
   projectId: string,
   filters: SubmissionFilters,
 ): Promise<SubmissionRow[]> {
+  requireAdmin(actor);
   return repository.listForExport(projectId, knownStatus(filters), EXPORT_ROW_LIMIT);
 }
 
-export function listPendingSubmissions(repository: SubmissionRepository, projectId: string): Promise<PendingSubmission[]> {
+export async function listPendingSubmissions(
+  repository: SubmissionRepository,
+  actor: Actor | null,
+  projectId: string,
+): Promise<PendingSubmission[]> {
+  requireAdmin(actor);
   return repository.listPending(projectId);
 }
 
-export async function getSubmissionStats(repository: SubmissionRepository, projectId: string): Promise<SubmissionStats> {
+export async function getSubmissionStats(
+  repository: SubmissionRepository,
+  actor: Actor | null,
+  projectId: string,
+): Promise<SubmissionStats> {
+  requireAdmin(actor);
   const [byStatus, byFormVersion] = await Promise.all([
     repository.countByStatus(projectId),
     repository.countByFormVersion(projectId),
