@@ -1,12 +1,21 @@
 import type {
+  NewSubmission,
   PendingSubmission,
   ReviewRecord,
   SubmissionFilters,
+  SubmissionRef,
   SubmissionRow,
   SubmissionStatus,
 } from "@/core/entities/submission";
 
 export interface SubmissionRepository {
+  findByClientId(submittedById: string, clientSubmissionId: string): Promise<SubmissionRef | null>;
+  /**
+   * Atomik: Submission, titik geometri, Attachment, dan StatusLog dalam satu transaksi.
+   * `duplicate` = key idempotensi sudah dipakai request lain yang menang balapan.
+   */
+  createWithStatusLog(input: NewSubmission): Promise<{ status: "created"; id: string } | { status: "duplicate" }>;
+
   memberRole(userId: string, projectId: string): Promise<string | null>;
 
   findReviewRef(

@@ -13,5 +13,7 @@ export interface AreaRepository {
   list(input: { versionId: string; level: AreaLevel; parentCode?: string }): Promise<AreaRow[]>;
   listOperational(versionId: string): Promise<OperationalArea[]>;
   listPage(input: AreaPageQuery & { versionId: string }): Promise<{ rows: AreaRow[]; total: number }>;
+  /** Level tiap kode yang ada pada versi Wilkerstat `versionCode`; kode tak dikenal tidak dikembalikan. */
+  levelsByCode(versionCode: string, codes: string[]): Promise<{ code: string; level: AreaLevel }[]>;
   geojson(input: { versionId: string; level: AreaLevel; parentCode?: string }): Promise<AreaFeatureCollection>;
 }

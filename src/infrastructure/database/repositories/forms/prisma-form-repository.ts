@@ -5,6 +5,7 @@ import type {
   FormVersion,
   FormWithAssignments,
   PublishedForm,
+  SubmissionFormVersion,
   UserAssignment,
   UserRef,
 } from "@/core/entities/form";
@@ -95,6 +96,27 @@ export class PrismaFormRepository implements FormRepository {
     });
   }
 
+  findVersionForSubmission(formVersionId: string): Promise<SubmissionFormVersion | null> {
+    return this.prisma.formVersion.findUnique({
+      where: { id: formVersionId },
+      select: {
+        id: true,
+        schema: true,
+        uiSchema: true,
+        form: {
+          select: {
+            id: true,
+            slug: true,
+            isActive: true,
+            modes: true,
+            geoConfig: true,
+            project: { select: { id: true, slug: true, status: true } },
+          },
+        },
+      },
+    });
+  }
+
   listActiveEnumerators(): Promise<UserRef[]> {
     return this.prisma.user.findMany({
       where: { role: "ENUMERATOR", isActive: true },
@@ -108,6 +130,11 @@ export class PrismaFormRepository implements FormRepository {
       where: { userId },
       include: { form: { include: { project: { select: { name: true, slug: true, status: true } } } } },
     });
+  }
+
+  async assignedAreaCodes(userId: string, formId: string): Promise<string[]> {
+    const rows = await this.prisma.assignment.findMany({ where: { userId, formId }, select: { areaCode: true } });
+    return rows.map((row) => row.areaCode);
   }
 
   async userExists(userId: string): Promise<boolean> {

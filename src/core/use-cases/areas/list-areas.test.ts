@@ -11,6 +11,7 @@ function repository(version: { id: string; status: string } | null): AreaReposit
     list: async () => [],
     listOperational: async () => [],
     listPage: async () => ({ rows: [], total: 0 }),
+    levelsByCode: async () => [],
     geojson: async () => ({ type: "FeatureCollection", features: [] }),
   };
 }

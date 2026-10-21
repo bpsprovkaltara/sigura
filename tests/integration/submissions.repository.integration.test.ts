@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { PrismaSubmissionGeometryRepository } from "@/infrastructure/database/repositories/spatial/prisma-submission-geometry";
 import { PrismaSubmissionRepository } from "@/infrastructure/database/repositories/submissions/prisma-submission-repository";
 import { integrationDatabaseUrl } from "../../services/gis/test/integration-database";
 
@@ -25,7 +26,7 @@ async function cleanup() {
 beforeAll(async () => {
   prisma = new PrismaClient({ datasources: { db: { url: integrationDatabaseUrl() } } });
   await cleanup();
-  repository = new PrismaSubmissionRepository(prisma);
+  repository = new PrismaSubmissionRepository(prisma, new PrismaSubmissionGeometryRepository(prisma));
   adminId = (await prisma.user.create({ data: { email: `${slug}@example.test`, name: "Admin", role: "ADMIN", password: "x" } })).id;
   const project = await prisma.project.create({
     data: { name: "IT", slug, status: "ACTIVE", createdById: adminId, members: { create: { userId: adminId, role: "REVIEWER" } } },

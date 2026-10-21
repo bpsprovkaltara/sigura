@@ -28,6 +28,8 @@ function fakeRepository(overrides: Partial<FormRepository> = {}) {
     },
     listActiveEnumerators: async () => [],
     listUserAssignments: async () => [],
+    assignedAreaCodes: async () => [],
+    findVersionForSubmission: async () => null,
     userExists: async (id) => id === "enum-1",
     assignmentExists: async (input) => input.areaCode === "ada",
     createAssignment: async (input) => ({ id: "a1", createdAt: new Date(), ...input }),
