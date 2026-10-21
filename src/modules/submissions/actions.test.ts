@@ -24,6 +24,21 @@ describe("reviewSubmission action", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/kegiatan/survei/review");
   });
 
+  test("input di luar kontrak ditolak di boundary tanpa memanggil core", async () => {
+    const bad: [unknown, unknown, unknown][] = [
+      ["s1", "PENDING", undefined],
+      ["s1", "DRAFT", undefined],
+      ["", "APPROVED", undefined],
+      [42, "APPROVED", undefined],
+      ["s1", "APPROVED", "x".repeat(2001)],
+    ];
+    for (const [id, decision, note] of bad) {
+      // @ts-expect-error Server Action adalah endpoint POST publik: argumen tidak dijamin tipe TS.
+      await expect(reviewSubmission(id, decision, note)).resolves.toEqual({ success: false, error: "Input tidak valid" });
+    }
+    expect(review).not.toHaveBeenCalled();
+  });
+
   test("AppError domain → pesan; error lain dilempar", async () => {
     currentActorOrNull.mockResolvedValue(null);
     review.mockRejectedValueOnce(new AppError("FORBIDDEN", "Tidak diizinkan"));

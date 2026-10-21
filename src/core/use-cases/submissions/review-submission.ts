@@ -1,5 +1,5 @@
 import type { Actor } from "@/core/entities/actor";
-import type { ReviewDecision } from "@/core/entities/submission";
+import { REVIEW_DECISIONS, type ReviewDecision } from "@/core/entities/submission";
 import { AppError } from "@/core/errors/app-error";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
 import { requireReviewer } from "@/core/services/submission-access";
@@ -10,6 +10,7 @@ export async function reviewSubmission(
   actor: Actor | null,
   input: { submissionId: string; decision: ReviewDecision; note?: string },
 ): Promise<{ projectSlug: string }> {
+  if (!REVIEW_DECISIONS.includes(input.decision)) throw new AppError("VALIDATION", "Keputusan review tidak valid");
   const submission = await repository.findReviewRef(input.submissionId);
   if (!submission) throw new AppError("NOT_FOUND", "Submission tidak ditemukan");
   const reviewer = await requireReviewer((u, p) => repository.memberRole(u, p), actor, submission.projectId);

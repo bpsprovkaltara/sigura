@@ -41,6 +41,13 @@ describe("reviewSubmission", () => {
     });
   });
 
+  test("keputusan di luar APPROVED/REJECTED/REVISION → VALIDATION, StatusLog tidak ditulis", async () => {
+    const { repository, reviews } = fakeRepository();
+    const input = { ...decide, decision: "PENDING" as unknown as "APPROVED" };
+    await expect(reviewSubmission(repository, actor("admin", "ADMIN"), input)).rejects.toMatchObject({ code: "VALIDATION" });
+    expect(reviews).toHaveLength(0);
+  });
+
   test("tanpa actor, VIEWER, dan non-member ditolak", async () => {
     const { repository, reviews } = fakeRepository();
     for (const who of [null, actor("viewer"), actor("orang-lain", "ENUMERATOR")]) {

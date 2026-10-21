@@ -2,7 +2,9 @@ export const SUBMISSION_STATUSES = ["DRAFT", "PENDING", "APPROVED", "REJECTED", 
 
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
-export type ReviewDecision = "APPROVED" | "REJECTED" | "REVISION";
+export const REVIEW_DECISIONS = ["APPROVED", "REJECTED", "REVISION"] as const;
+
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
 /** Baris tabel data/ekspor: submission bersama nomor dan nama form versi asalnya. */
 export interface SubmissionRow {
