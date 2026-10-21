@@ -11,8 +11,20 @@ let projectId: string;
 let formId: string;
 let pendingId: string;
 
+// Kunci slug/email tetap: aman bila beforeAll gagal (id undefined = tanpa filter di Prisma)
+// dan membersihkan sisa run yang crash.
+async function cleanup() {
+  await prisma.submission.deleteMany({ where: { project: { slug } } });
+  await prisma.formVersion.deleteMany({ where: { form: { project: { slug } } } });
+  await prisma.form.deleteMany({ where: { project: { slug } } });
+  await prisma.projectMember.deleteMany({ where: { project: { slug } } });
+  await prisma.project.deleteMany({ where: { slug } });
+  await prisma.user.deleteMany({ where: { email: { startsWith: `${slug}` } } });
+}
+
 beforeAll(async () => {
   prisma = new PrismaClient({ datasources: { db: { url: integrationDatabaseUrl() } } });
+  await cleanup();
   repository = new PrismaSubmissionRepository(prisma);
   adminId = (await prisma.user.create({ data: { email: `${slug}@example.test`, name: "Admin", role: "ADMIN", password: "x" } })).id;
   const project = await prisma.project.create({
@@ -33,12 +45,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.submission.deleteMany({ where: { projectId } });
-  await prisma.formVersion.deleteMany({ where: { formId } });
-  await prisma.form.deleteMany({ where: { projectId } });
-  await prisma.projectMember.deleteMany({ where: { projectId } });
-  await prisma.project.deleteMany({ where: { id: projectId } });
-  await prisma.user.deleteMany({ where: { id: adminId } });
+  await cleanup();
   await prisma.$disconnect();
 });
 

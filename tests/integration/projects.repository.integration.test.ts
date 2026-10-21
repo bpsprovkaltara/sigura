@@ -8,8 +8,17 @@ let prisma: PrismaClient;
 let repository: PrismaProjectRepository;
 let userId: string;
 
+// Kunci slug/email tetap: aman bila beforeAll gagal (id undefined = tanpa filter di Prisma)
+// dan membersihkan sisa run yang crash.
+async function cleanup() {
+  await prisma.projectMember.deleteMany({ where: { project: { slug } } });
+  await prisma.project.deleteMany({ where: { slug } });
+  await prisma.user.deleteMany({ where: { email: `${slug}@example.test` } });
+}
+
 beforeAll(async () => {
   prisma = new PrismaClient({ datasources: { db: { url: integrationDatabaseUrl() } } });
+  await cleanup();
   repository = new PrismaProjectRepository(prisma);
   const user = await prisma.user.create({
     data: { email: `${slug}@example.test`, name: "Admin IT", role: "ADMIN", password: "x" },
@@ -18,9 +27,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.projectMember.deleteMany({ where: { project: { slug } } });
-  await prisma.project.deleteMany({ where: { slug } });
-  await prisma.user.deleteMany({ where: { id: userId } });
+  await cleanup();
   await prisma.$disconnect();
 });
 
