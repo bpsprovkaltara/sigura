@@ -83,6 +83,12 @@ export function buildNumericFillColor(breaks: number[]): maplibregl.ExpressionSp
     ] as maplibregl.ExpressionSpecification;
 }
 
+/** Warna kategori menurut indeksnya di `categories`, sama dengan `fill-color` peta; di luar daftar = tanpa data. */
+export function categoryColor(categories: string[], category: string): string {
+    const index = categories.indexOf(category);
+    return index < 0 ? NO_DATA_COLOR : CATEGORY_COLORS[index % CATEGORY_COLORS.length];
+}
+
 export function buildCategoricalFillColor(categories: string[]): maplibregl.ExpressionSpecification {
     // "match" butuh minimal satu pasang label/output selain fallback — kategori kosong
     // (mis. attrs versi ini belum terisi) berarti semua wilayah tak berdata.
@@ -90,7 +96,7 @@ export function buildCategoricalFillColor(categories: string[]): maplibregl.Expr
         return NO_DATA_COLOR as unknown as maplibregl.ExpressionSpecification;
     }
     const stops: (string)[] = [];
-    categories.forEach((cat, i) => stops.push(cat, CATEGORY_COLORS[i % CATEGORY_COLORS.length]));
+    categories.forEach((cat) => stops.push(cat, categoryColor(categories, cat)));
     const matched: unknown = ["match", ["feature-state", "category"], ...stops, NO_DATA_COLOR];
     return [
         "case",

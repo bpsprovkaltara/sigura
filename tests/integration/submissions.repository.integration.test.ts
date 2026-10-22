@@ -70,6 +70,18 @@ describe("PrismaSubmissionRepository", () => {
     expect(new Set(byVersion.map((row) => row.formName))).toEqual(new Set(["Form IT"]));
   });
 
+  it("antrean review: foto berurutan menurut orderIndex, bukan urutan insert", async () => {
+    const extra = ["c", "b"].map((name, i) => ({ submissionId: pendingId, url: `/uploads/photos/${name}.jpg`, orderIndex: 2 - i }));
+    // orderIndex 2 lalu 1 disisipkan setelah a.jpg (0): urutan heap berbeda dari urutan yang diminta.
+    for (const data of extra) await prisma.attachment.create({ data });
+    try {
+      const [pending] = await repository.listPending(projectId);
+      expect(pending.attachments.map((a) => a.url)).toEqual(["/uploads/photos/a.jpg", "/uploads/photos/b.jpg", "/uploads/photos/c.jpg"]);
+    } finally {
+      await prisma.attachment.deleteMany({ where: { submissionId: pendingId, url: { in: extra.map((a) => a.url) } } });
+    }
+  });
+
   it("antrean review lalu recordReview: status berubah dan StatusLog tercatat atomik", async () => {
     const pending = await repository.listPending(projectId);
     expect(pending).toMatchObject([

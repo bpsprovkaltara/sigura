@@ -10,6 +10,14 @@ import { AppError } from "@/core/errors/app-error";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
 
 export const EXPORT_ROW_LIMIT = 10000;
+export const MAX_PAGE_SIZE = 200;
+
+/** Bilangan bulat dalam [min, max]; nilai tak hingga, NaN, atau di luar integer aman jatuh ke `fallback`. */
+function clampInt(value: number, min: number, max: number, fallback: number): number {
+  const n = Math.floor(value);
+  if (!Number.isSafeInteger(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
 
 /** Data submission lintas kegiatan hanya untuk ADMIN, sama dengan gate halaman admin. */
 function requireAdmin(actor: Actor | null): void {
@@ -27,15 +35,18 @@ export async function listSubmissions(
   actor: Actor | null,
   projectId: string,
   options: SubmissionFilters & { page: number; pageSize: number },
-): Promise<{ rows: SubmissionRow[]; total: number }> {
+): Promise<{ rows: SubmissionRow[]; total: number; page: number }> {
   requireAdmin(actor);
-  const { page, pageSize, ...raw } = options;
+  const { page: rawPage, pageSize: rawPageSize, ...raw } = options;
+  // Query string halaman data (`?page=1e400`) tidak boleh menjadi offset Infinity atau melewati bigint.
+  const page = clampInt(rawPage, 1, Number.MAX_SAFE_INTEGER, 1);
+  const pageSize = clampInt(rawPageSize, 1, MAX_PAGE_SIZE, MAX_PAGE_SIZE);
   const filters = knownStatus(raw);
   const [rows, total] = await Promise.all([
     repository.listPage(projectId, filters, { limit: pageSize, offset: (page - 1) * pageSize }),
     repository.count(projectId, filters),
   ]);
-  return { rows, total };
+  return { rows, total, page };
 }
 
 /** Semua baris cocok filter untuk ekspor CSV/GeoJSON, dibatasi EXPORT_ROW_LIMIT. */

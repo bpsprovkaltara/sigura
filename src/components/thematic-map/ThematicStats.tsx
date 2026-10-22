@@ -1,12 +1,12 @@
 "use client";
 
 import type { CategoricalChoropleth } from "@/lib/gis-client";
-import { CATEGORY_COLORS, nf } from "./map-style";
+import { categoryColor, nf } from "./map-style";
 import type { NumericValues } from "./useThematicMapLibre";
 
 export type ThematicStatsData =
     | { kind: "numeric"; min: number; max: number; avg: number; total: number; top5: { code: string; name: string; value: number }[] }
-    | { kind: "categorical"; counts: [string, number][] };
+    | { kind: "categorical"; counts: { category: string; count: number; color: string }[] };
 
 /** Ringkasan indikator aktif; nama wilayah dari geometri yang sedang tampil. */
 export function computeStats(
@@ -33,7 +33,12 @@ export function computeStats(
         for (const cat of Object.values(activeCategorical.values)) {
             counts.set(cat, (counts.get(cat) ?? 0) + 1);
         }
-        return { kind: "categorical", counts: [...counts.entries()].sort((a, b) => b[1] - a[1]) };
+        return {
+            kind: "categorical",
+            counts: [...counts.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .map(([category, count]) => ({ category, count, color: categoryColor(activeCategorical.categories, category) })),
+        };
     }
     return null;
 }
@@ -77,13 +82,10 @@ export function ThematicStats({ stats, label, unit }: { stats: ThematicStatsData
                 </>
             ) : (
                 <div className="flex flex-col gap-1 text-xs">
-                    {stats.counts.map(([cat, count], i) => (
-                        <div key={cat} className="flex items-center gap-2">
-                            <span
-                                className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
-                                style={{ backgroundColor: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }}
-                            />
-                            <span className="flex-1 truncate">{cat}</span>
+                    {stats.counts.map(({ category, count, color }) => (
+                        <div key={category} className="flex items-center gap-2">
+                            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
+                            <span className="flex-1 truncate">{category}</span>
                             <span className="font-medium">{count}</span>
                         </div>
                     ))}

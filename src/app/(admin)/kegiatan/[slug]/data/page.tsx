@@ -57,13 +57,13 @@ export default async function DataPage({
   if (!project) notFound();
 
   const stats = await submissions().stats(actor, project.id);
-  const page = Math.max(1, Number(sp.page) || 1);
   const filters = {
     status: sp.status && sp.status !== ALL_STATUS ? sp.status : undefined,
     formId: sp.formId && sp.formId !== ALL_FORMS ? sp.formId : undefined,
     search: sp.q || undefined,
   };
-  const { rows, total } = await submissions().list(actor, project.id, { ...filters, page, pageSize: PAGE_SIZE });
+  // Use case meng-clamp page dari query string; Pagination memakai nilai efektif yang sama.
+  const { rows, total, page } = await submissions().list(actor, project.id, { ...filters, page: Number(sp.page), pageSize: PAGE_SIZE });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Ekspor memakai filter yang sama dengan tabel: sentinel "Semua ..." tidak ikut ke URL.
