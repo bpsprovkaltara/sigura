@@ -22,7 +22,7 @@ Belum ada route /health, /livez atau /metrics yang dipelihara. Workflow memeriks
 
 | Method | Path | Kontrak akses/hasil |
 |---|---|---|
-| GET, POST | /api/auth/[...nextauth] | NextAuth; POST credential login dapat 429 dengan Retry-After |
+| GET, POST | /api/auth/[...nextauth] | NextAuth; POST credential login dapat 429 dengan Retry-After; email tidak terdaftar dan password salah sama-sama "Email atau password salah" |
 | GET | /api/areas | Tanpa pemeriksaan session pada handler; versi ACTIVE dan daftar hierarchy wilayah operasional, atau `{versionCode:null,areas:[]}` |
 | GET | /api/gis/areas | Session internal; query version, level, parent opsional; daftar area |
 | GET | /api/gis/areas/list | Session internal; version wajib, level/parent/q opsional, page/pageSize; pagination |
@@ -33,9 +33,9 @@ Belum ada route /health, /livez atau /metrics yang dipelihara. Workflow memeriks
 | GET | /api/kegiatan/[slug]/export | ADMIN; format csv/default atau geojson, filter status/formId/q |
 | GET | /api/search | ADMIN; q minimal 2 karakter, `{results:[]}` bila kosong/pendek |
 | GET | /api/photos/[...path] | Stream foto dari public/uploads; handler saat ini tidak memeriksa session; path dinormalisasi/diperiksa |
-| GET, POST | /api/users | GET ADMIN/SUPERVISOR; POST ADMIN, nama/email/password dan atribut user |
-| GET, PATCH, DELETE | /api/users/[id] | GET/PATCH ADMIN; DELETE ditolak 405, nonaktifkan melalui PATCH |
-| POST | /api/users/register | ADMIN, bukan registrasi publik; menghasilkan user 201 |
+| GET, POST | /api/users | GET ADMIN/SUPERVISOR; POST ADMIN, nama/email/password dan atribut user; email format valid, password minimal 6, role ADMIN/SUPERVISOR/ENUMERATOR (selain itu 400); `nip`/`phone` kosong disimpan null |
+| GET, PATCH, DELETE | /api/users/[id] | GET/PATCH ADMIN; role di luar enum 400; DELETE ditolak 405, nonaktifkan melalui PATCH |
+| POST | /api/users/register | ADMIN, bukan registrasi publik; validasi sama dengan POST /api/users (pesan bahasa Indonesia); menghasilkan user 201 |
 
 ### Query area
 

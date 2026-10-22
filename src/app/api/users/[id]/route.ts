@@ -10,6 +10,7 @@ const forbidden = () => NextResponse.json({ error: "Forbidden" }, { status: 403 
 function errorResponse(error: unknown, logLabel: string) {
     if (error instanceof AppError) {
         if (error.code === "FORBIDDEN") return forbidden();
+        if (error.code === "VALIDATION") return NextResponse.json({ error: "Invalid role" }, { status: 400 });
         if (error.code === "NOT_FOUND") return NextResponse.json({ error: "User not found" }, { status: 404 });
         if (error.code === "CONFLICT") {
             const message = error.details?.field === "nip" ? "NIP already exists" : "Email already exists";
@@ -55,8 +56,8 @@ export async function PATCH(
             ...(name && { name }),
             ...(email && { email }),
             ...(role && { role }),
-            ...(phone !== undefined && { phone: phone || null }),
-            ...(nip !== undefined && { nip: nip || null }),
+            ...(phone !== undefined && { phone }),
+            ...(nip !== undefined && { nip }),
             ...(isActive !== undefined && { isActive }),
         });
         return NextResponse.json(updatedUser);

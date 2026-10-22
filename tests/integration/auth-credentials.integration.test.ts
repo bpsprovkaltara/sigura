@@ -59,9 +59,10 @@ describe("authorize kredensial", () => {
     expect(log.warn()).toEqual(Array(3).fill("Login failed: missing credentials"));
   });
 
-  it("email tidak terdaftar → 'Email tidak ditemukan'", async () => {
+  // #29: email tidak terdaftar dan password salah berpesan sama (anti-enumerasi); log tetap membedakan.
+  it("email tidak terdaftar → 'Email atau password salah'", async () => {
     const log = logs();
-    await expect(authorize({ email: email("hilang"), password })).rejects.toThrow(/^Email tidak ditemukan$/);
+    await expect(authorize({ email: email("hilang"), password })).rejects.toThrow(/^Email atau password salah$/);
     expect(log.warn()).toEqual([`Login failed: user not found in database {"email":"${email("hilang")}"}`]);
   });
 
@@ -73,9 +74,9 @@ describe("authorize kredensial", () => {
     expect(log.warn()).toEqual([`Login failed: account inactive {"email":"${email("nonaktif")}","userId":"${inactiveId}"}`]);
   });
 
-  it("password salah → 'Password salah'", async () => {
+  it("password salah → 'Email atau password salah'", async () => {
     const log = logs();
-    await expect(authorize({ email: email("aktif"), password: "salah" })).rejects.toThrow(/^Password salah$/);
+    await expect(authorize({ email: email("aktif"), password: "salah" })).rejects.toThrow(/^Email atau password salah$/);
     expect(log.warn()).toEqual([`Login failed: invalid password {"email":"${email("aktif")}","userId":"${activeId}"}`]);
   });
 

@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
     if (error instanceof AppError && error.code === "FORBIDDEN") return unauthorized();
-    if (error instanceof AppError && error.code === "CONFLICT") {
+    if (error instanceof AppError && (error.code === "CONFLICT" || error.code === "VALIDATION")) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     console.error("Error creating user:", error);

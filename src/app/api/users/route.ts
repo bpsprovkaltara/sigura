@@ -7,9 +7,14 @@ const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status
 const forbidden = () => NextResponse.json({ error: "Forbidden" }, { status: 403 });
 const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 });
 
-/** Pesan konflik API ini berbahasa Inggris; core memberi field yang bentrok. */
+/** Pesan API ini berbahasa Inggris; core memberi field yang bentrok atau tidak valid. */
 const conflictMessage = (error: AppError) =>
   error.details?.field === "nip" ? "NIP already exists" : "Email already exists";
+const VALIDATION_MESSAGES: Record<string, string> = {
+  email: "Invalid email format",
+  password: "Password must be at least 6 characters",
+  role: "Invalid role",
+};
 
 export async function GET() {
   try {
@@ -37,8 +42,6 @@ export async function POST(req: NextRequest) {
     const { name, email, password, role, phone, nip, isActive } = body;
 
     if (!name || !email || !password) return badRequest("Name, email, and password are required");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return badRequest("Invalid email format");
-    if (password.length < 6) return badRequest("Password must be at least 6 characters");
 
     const newUser = await users().register(actor, {
       name,
@@ -53,6 +56,9 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof AppError && error.code === "FORBIDDEN") return forbidden();
     if (error instanceof AppError && error.code === "CONFLICT") return badRequest(conflictMessage(error));
+    if (error instanceof AppError && error.code === "VALIDATION") {
+      return badRequest(VALIDATION_MESSAGES[String(error.details?.field)] ?? "Invalid input");
+    }
     console.error("Error creating user:", error);
     return NextResponse.json(
       { error: "Terjadi kesalahan server" },
