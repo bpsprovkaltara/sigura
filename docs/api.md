@@ -29,7 +29,7 @@ Belum ada route /health, /livez atau /metrics yang dipelihara. Workflow memeriks
 | GET | /api/gis/areas/geojson | Session internal; version, level, parent; GeoJSON FeatureCollection |
 | GET, POST, PATCH, DELETE | /api/gis-proxy/[...path] | Destinasi internal rewrite GIS; session; mempertahankan status upstream |
 | POST | /api/submissions | Anonim, rate limit IP; envelope publik; 201 submissionId/areaCode |
-| POST | /api/submissions/sync | Session; satu envelope enumerator/request; replay 200, baru 201 |
+| POST | /api/submissions/sync | Session; satu envelope enumerator/request; replay 200, baru 201, ID sama versi lain 409 |
 | GET | /api/kegiatan/[slug]/export | ADMIN; format csv/default atau geojson, filter status/formId/q |
 | GET | /api/search | ADMIN; q minimal 2 karakter, `{results:[]}` bila kosong/pendek |
 | GET | /api/photos/[...path] | Stream foto dari public/uploads; handler saat ini tidak memeriksa session; path dinormalisasi/diperiksa |
@@ -65,7 +65,7 @@ Response berbentuk `{"type":"FeatureCollection","features":[...]}`. Wilayah fina
 }
 ```
 
-Gunakan ID/slug/answers dari form yang benar-benar dipublish. Sync menambah `clientSubmissionId` UUID; server mengambil submittedBy dari session, tidak dari payload. Response baru `{"submissionId":"...","areaCode":"..."}` (201); sync menyertakan duplicate (false/true), replay identik 200. Error JSON tidak valid/envelope 400, session hilang 401, rate limit publik 429; validasi domain mengembalikan status/error/details. Sync menambahkan code/retryable bila tersedia. Replay ID pada versi form berbeda konflik non-retryable; network/5xx tetap pending di outbox.
+Gunakan ID/slug/answers dari form yang benar-benar dipublish. Sync menambah `clientSubmissionId` UUID; server mengambil submittedBy dari session, tidak dari payload. Response baru `{"submissionId":"...","areaCode":"..."}` (201); sync menyertakan duplicate (false/true), replay identik 200. Error JSON tidak valid/envelope 400, session hilang 401, rate limit publik 429; validasi domain mengembalikan status/error/details. Sync menambahkan code/retryable bila tersedia. Replay ID pada versi form berbeda konflik non-retryable (409 `IDEMPOTENCY_CONFLICT`), juga bila dua request paralel ber-ID sama untuk versi berbeda saling balapan; network/5xx tetap pending di outbox. Foto yang sudah ditulis dihapus lagi bila submission tidak tersimpan.
 
 ## Route web V1 yang dipensiunkan
 

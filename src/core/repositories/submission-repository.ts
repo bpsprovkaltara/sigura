@@ -22,7 +22,8 @@ export interface SubmissionRepository {
     id: string,
   ): Promise<{ id: string; projectId: string; projectSlug: string; status: SubmissionStatus } | null>;
   /** Atomik: ubah status dan catat StatusLog dalam satu transaksi. */
-  recordReview(input: ReviewRecord): Promise<void>;
+  /** Ubah status hanya bila masih `fromStatus`, lalu catat StatusLog, atomik. false = sudah diubah request lain. */
+  recordReview(input: ReviewRecord): Promise<boolean>;
 
   listPage(projectId: string, filters: SubmissionFilters, page: { limit: number; offset: number }): Promise<SubmissionRow[]>;
   count(projectId: string, filters: SubmissionFilters): Promise<number>;

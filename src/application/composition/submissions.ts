@@ -14,7 +14,7 @@ import { PrismaAreaRepository } from "@/infrastructure/database/repositories/spa
 import { PrismaSubmissionGeometryRepository } from "@/infrastructure/database/repositories/spatial/prisma-submission-geometry";
 import { PrismaSubmissionRepository } from "@/infrastructure/database/repositories/submissions/prisma-submission-repository";
 import { prisma } from "@/lib/prisma";
-import { saveDataUrlImage } from "@/modules/attachments/local-storage";
+import { deleteSavedImage, saveDataUrlImage } from "@/modules/attachments/local-storage";
 import { validateAnswers } from "@/modules/forms/validate";
 
 const geometry = new PrismaSubmissionGeometryRepository(prisma);
@@ -27,6 +27,7 @@ const submitDeps: SubmitDeps = {
   validateAnswers: (schema, answers, uiSchema) =>
     validateAnswers(schema as RJSFSchema, answers, uiSchema as UiSchema | undefined),
   savePhoto: saveDataUrlImage,
+  deletePhoto: deleteSavedImage,
 };
 
 export function submissions() {

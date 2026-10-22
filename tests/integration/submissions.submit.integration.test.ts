@@ -198,6 +198,24 @@ describe("POST /api/submissions/sync (enumerator)", () => {
     });
   });
 
+  it("sync paralel, ID sama, versi berbeda → satu 201 dan satu 409 non-retryable, tidak pernah 500", async () => {
+    asUser(enumeratorId);
+    for (let round = 0; round < 6; round++) {
+      const clientSubmissionId = randomUUID();
+      const results = await Promise.all([
+        sync(envelope("a1", "form-a", { nama: "Paralel" }, { clientSubmissionId })),
+        sync(envelope("a2", "form-a", { nama: "Paralel", umur: 1 }, { clientSubmissionId })),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(results.find((r) => r.status === 409)?.body).toEqual({
+        error: "ID submission sudah dipakai untuk versi form lain",
+        code: "IDEMPOTENCY_CONFLICT",
+        retryable: false,
+      });
+      await expect(prisma.submission.count({ where: { clientSubmissionId } })).resolves.toBe(1);
+    }
+  });
+
   it("idempotency key per user: ID yang sama milik user lain adalah submission terpisah", async () => {
     const clientSubmissionId = randomUUID();
     asUser(enumeratorId);

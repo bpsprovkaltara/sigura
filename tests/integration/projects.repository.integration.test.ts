@@ -40,6 +40,13 @@ describe("PrismaProjectRepository", () => {
     await expect(repository.slugExists(slug)).resolves.toBe(true);
   });
 
+  it("slug ganda yang lolos pre-check → CONFLICT, bukan error Prisma", async () => {
+    await expect(repository.create({ name: "Ganda", slug, status: "ACTIVE", createdById: userId })).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "Slug sudah dipakai",
+    });
+  });
+
   it("list dan findBySlug mengembalikan bentuk yang dipakai halaman kegiatan", async () => {
     const rows = await repository.list({ search: "it proj", status: "ACTIVE" });
     expect(rows.find((row) => row.slug === slug)).toMatchObject({

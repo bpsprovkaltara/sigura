@@ -138,6 +138,8 @@ Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config
 - GIS key ditolak: cocokkan hash ApiClient aktif, bukan memasukkan key ke klien.
 - Form lama ditolak setelah publish: periksa snapshot/ID versi pin; jangan retarget submission.
 - Sync conflict: periksa clientSubmissionId dan formVersionId; konflik non-retryable bukan network retry.
+- Publish/kegiatan/form CONFLICT ("Versi baru saja dipublish, muat ulang", "Slug sudah dipakai…"): request lain menulis lebih dulu; constraint unik DB dipetakan ke pesan domain, bukan 500.
+- Review CONFLICT "Submission ini sudah direview": update status bersyarat `fromStatus`; reviewer kedua yang bersamaan ditolak tanpa StatusLog ganda.
 - Registry belum ready: periksa slot master/polygon/hash versi yang sama; jangan bypass gate.
 - GIS start tetapi request ber-API-key → 500 `reading 'apiClient'`: GIS dijalankan dengan `tsx`. Pakai `bun` dari `services/gis/`. `tests/integration/gis-runtime.integration.test.ts` menjaga ini. GIS tidak menjalankan migrasi.
 

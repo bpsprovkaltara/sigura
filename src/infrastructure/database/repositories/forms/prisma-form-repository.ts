@@ -11,6 +11,7 @@ import type {
 } from "@/core/entities/form";
 import type { FormRepository, NewForm, NewFormVersion } from "@/core/repositories/form-repository";
 import { findMemberRole } from "@/infrastructure/database/repositories/projects/member-role";
+import { conflictOnUnique } from "@/infrastructure/database/unique-violation";
 
 function json(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
@@ -63,9 +64,10 @@ export class PrismaFormRepository implements FormRepository {
   }
 
   createForm(input: NewForm): Promise<Form> {
-    return this.prisma.form.create({
-      data: { ...input, geoConfig: json(input.geoConfig), modes: json(input.modes) },
-    });
+    return conflictOnUnique(
+      () => this.prisma.form.create({ data: { ...input, geoConfig: json(input.geoConfig), modes: json(input.modes) } }),
+      "Slug sudah dipakai di kegiatan ini",
+    );
   }
 
   async projectSlug(projectId: string): Promise<string | null> {
@@ -83,14 +85,19 @@ export class PrismaFormRepository implements FormRepository {
   }
 
   createVersion(input: NewFormVersion): Promise<FormVersion> {
-    return this.prisma.formVersion.create({
-      data: {
-        ...input,
-        schema: json(input.schema),
-        uiSchema: nullableJson(input.uiSchema),
-        builderConfig: nullableJson(input.builderConfig),
-      },
-    });
+    // Nomor versi = terakhir + 1 dibaca terpisah; publish bersamaan menabrak @@unique([formId, version]).
+    return conflictOnUnique(
+      () =>
+        this.prisma.formVersion.create({
+          data: {
+            ...input,
+            schema: json(input.schema),
+            uiSchema: nullableJson(input.uiSchema),
+            builderConfig: nullableJson(input.builderConfig),
+          },
+        }),
+      "Versi baru saja dipublish, muat ulang",
+    );
   }
 
   searchByName(query: string, take: number) {

@@ -15,15 +15,16 @@ export async function reviewSubmission(
   if (!submission) throw new AppError("NOT_FOUND", "Submission tidak ditemukan");
   const reviewer = await requireReviewer((u, p) => repository.memberRole(u, p), actor, submission.projectId);
 
-  // ponytail: cek status lalu update tidak atomik; dua reviewer bersamaan bisa sama-sama lolos (#18).
   if (submission.status !== "PENDING") throw new AppError("CONFLICT", "Submission ini sudah direview");
 
-  await repository.recordReview({
+  // Cek di atas memberi pesan cepat; recordReview menjamin atomik bila dua reviewer lolos bersamaan.
+  const applied = await repository.recordReview({
     submissionId: submission.id,
     fromStatus: submission.status,
     toStatus: input.decision,
     changedById: reviewer.id,
     note: input.note,
   });
+  if (!applied) throw new AppError("CONFLICT", "Submission ini sudah direview");
   return { projectSlug: submission.projectSlug };
 }
