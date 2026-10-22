@@ -42,7 +42,7 @@ export interface PendingSubmission {
   areaCode: string | null;
   status: SubmissionStatus;
   createdAt: Date;
-  formVersion: { version: number; schema: unknown; form: { name: string } };
+  formVersion: { version: number; form: { name: string } };
   attachments: { id: string; url: string; orderIndex: number }[];
 }
 

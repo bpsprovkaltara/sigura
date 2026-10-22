@@ -209,7 +209,7 @@ describe("GET /api/search", () => {
   });
 });
 
-describe("POST /api/users/register", () => {
+describe("POST /api/users/register (dipensiunkan, #32)", () => {
   const register = async (body: unknown) => {
     const res = await registerPost(
       new NextRequest("http://localhost/api/users/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
@@ -217,65 +217,18 @@ describe("POST /api/users/register", () => {
     return { status: res.status, body: await res.json() };
   };
   const valid = { name: "Baru", email: `${slug}-baru@example.test`, password: "rahasia-uji" };
+  const gone = { status: 410, body: { error: "Endpoint ini dipensiunkan; gunakan POST /api/users" } };
 
-  it("hanya ADMIN; selain itu 401 Unauthorized tanpa menyentuh data", async () => {
-    getServerSession.mockResolvedValue(null);
-    await expect(register(valid)).resolves.toEqual({ status: 401, body: { error: "Unauthorized" } });
-    asEnumerator();
-    await expect(register(valid)).resolves.toEqual({ status: 401, body: { error: "Unauthorized" } });
-    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
-  });
-
-  it("field wajib, email dan NIP ganda → 400 dengan pesan tetap", async () => {
-    asAdmin();
-    const missing = { status: 400, body: { error: "Nama, email, dan password wajib diisi" } };
-    await expect(register({ ...valid, name: "" })).resolves.toEqual(missing);
-    await expect(register({ email: valid.email })).resolves.toEqual(missing);
-    await expect(register({ ...valid, email: `${slug}-admin@example.test` })).resolves.toEqual({ status: 400, body: { error: "Email sudah terdaftar" } });
-    await expect(register({ ...valid, nip: `${slug}-nip` })).resolves.toEqual({ status: 400, body: { error: "NIP sudah terdaftar" } });
-  });
-
-  it("role di luar enum, format email, dan password pendek → 400, bukan 500", async () => {
-    asAdmin();
-    await expect(register({ ...valid, role: "SUPERADMIN" })).resolves.toEqual({ status: 400, body: { error: "Role tidak valid" } });
-    await expect(register({ ...valid, email: "bukan-email" })).resolves.toEqual({ status: 400, body: { error: "Format email tidak valid" } });
-    await expect(register({ ...valid, password: "12345" })).resolves.toEqual({ status: 400, body: { error: "Password minimal 6 karakter" } });
-    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
-  });
-
-  it("nip dan phone kosong disimpan null; dua user tanpa NIP tidak bentrok", async () => {
-    asAdmin();
-    for (const name of ["tanpa-nip-1", "tanpa-nip-2"]) {
-      const res = await register({ ...valid, email: `${slug}-${name}@example.test`, nip: "", phone: "" });
-      expect([res.status, res.body.nip, res.body.phone]).toEqual([201, null, null]);
+  it("selalu 410 untuk siapa pun, tanpa membaca body atau membuat user", async () => {
+    for (const session of [null, "enumerator", "admin"] as const) {
+      if (session === null) getServerSession.mockResolvedValue(null);
+      else if (session === "enumerator") asEnumerator();
+      else asAdmin();
+      await expect(register(valid)).resolves.toEqual(gone);
     }
-  });
-
-  it("201 tanpa password; default ENUMERATOR; password di-hash bcrypt cost 12", async () => {
-    asAdmin();
-    const res = await register({ ...valid, phone: "0812" });
-    expect(res).toEqual({
-      status: 201,
-      body: {
-        id: expect.any(String),
-        name: "Baru",
-        email: valid.email,
-        role: "ENUMERATOR",
-        phone: "0812",
-        nip: null,
-        isActive: true,
-        createdAt: expect.any(String),
-      },
-    });
-    const stored = await prisma.user.findUniqueOrThrow({ where: { email: valid.email } });
-    expect(stored.password).toMatch(/^\$2[aby]\$12\$/);
-    expect(stored.password).not.toContain(valid.password);
-  });
-
-  it("body bukan JSON → 500 dengan pesan aman", async () => {
-    asAdmin();
-    const res = await registerPost(new NextRequest("http://localhost/api/users/register", { method: "POST", body: "{" }));
-    expect([res.status, await res.json()]).toEqual([500, { error: "Terjadi kesalahan server" }]);
+    const malformed = await registerPost(new NextRequest("http://localhost/api/users/register", { method: "POST", body: "{" }));
+    expect([malformed.status, await malformed.json()]).toEqual([gone.status, gone.body]);
+    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
   });
 });
 

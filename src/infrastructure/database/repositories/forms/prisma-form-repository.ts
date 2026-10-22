@@ -10,6 +10,7 @@ import type {
   UserRef,
 } from "@/core/entities/form";
 import type { FormRepository, NewForm, NewFormVersion } from "@/core/repositories/form-repository";
+import { findMemberRole } from "@/infrastructure/database/repositories/projects/member-role";
 
 function json(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
@@ -22,12 +23,8 @@ function nullableJson(value: unknown): Prisma.InputJsonValue | typeof Prisma.Jso
 export class PrismaFormRepository implements FormRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async memberRole(userId: string, projectId: string): Promise<string | null> {
-    const member = await this.prisma.projectMember.findUnique({
-      where: { userId_projectId: { userId, projectId } },
-      select: { role: true },
-    });
-    return member?.role ?? null;
+  memberRole(userId: string, projectId: string): Promise<string | null> {
+    return findMemberRole(this.prisma, userId, projectId);
   }
 
   findPublished(projectSlug: string, formSlug: string): Promise<PublishedForm | null> {

@@ -35,7 +35,7 @@ Belum ada route /health, /livez atau /metrics yang dipelihara. Workflow memeriks
 | GET | /api/photos/[...path] | Stream foto dari public/uploads; handler saat ini tidak memeriksa session; path dinormalisasi/diperiksa |
 | GET, POST | /api/users | GET ADMIN/SUPERVISOR; POST ADMIN, nama/email/password dan atribut user; email format valid, password minimal 6, role ADMIN/SUPERVISOR/ENUMERATOR (selain itu 400); `nip`/`phone` kosong disimpan null |
 | GET, PATCH, DELETE | /api/users/[id] | GET/PATCH ADMIN; role di luar enum 400; DELETE ditolak 405, nonaktifkan melalui PATCH |
-| POST | /api/users/register | ADMIN, bukan registrasi publik; validasi sama dengan POST /api/users (pesan bahasa Indonesia); menghasilkan user 201 |
+| POST | /api/users/register | Dipensiunkan: selalu 410 tanpa membaca body; buat user lewat POST /api/users |
 
 ### Query area
 

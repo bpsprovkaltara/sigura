@@ -13,6 +13,7 @@ import type {
   SubmissionGeometryTransaction,
 } from "@/core/repositories/submission-geometry-repository";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
+import { findMemberRole } from "@/infrastructure/database/repositories/projects/member-role";
 
 function where(projectId: string, filters: SubmissionFilters): Prisma.Sql {
   const conditions = [Prisma.sql`s."projectId" = ${projectId}`];
@@ -78,12 +79,8 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
     }
   }
 
-  async memberRole(userId: string, projectId: string): Promise<string | null> {
-    const member = await this.prisma.projectMember.findUnique({
-      where: { userId_projectId: { userId, projectId } },
-      select: { role: true },
-    });
-    return member?.role ?? null;
+  memberRole(userId: string, projectId: string): Promise<string | null> {
+    return findMemberRole(this.prisma, userId, projectId);
   }
 
   async findReviewRef(id: string) {
@@ -141,7 +138,7 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
         areaCode: true,
         status: true,
         createdAt: true,
-        formVersion: { select: { version: true, schema: true, form: { select: { name: true } } } },
+        formVersion: { select: { version: true, form: { select: { name: true } } } },
         attachments: { select: { id: true, url: true, orderIndex: true }, orderBy: { orderIndex: "asc" } },
       },
     });
