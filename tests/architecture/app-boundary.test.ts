@@ -6,7 +6,7 @@ const eslint = new ESLint();
 async function boundaryErrors(code: string, filePath = "src/app/api/fence-check/route.ts"): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages
-    .filter((message) => ["@typescript-eslint/no-restricted-imports", "no-restricted-syntax"].includes(message.ruleId ?? ""))
+    .filter((message) => ["@typescript-eslint/no-restricted-imports", "no-restricted-imports", "no-restricted-syntax"].includes(message.ruleId ?? ""))
     .map((message) => message.message);
 }
 
@@ -39,5 +39,11 @@ describe("app boundary", () => {
     const code = 'export const load = () => import("@/lib/prisma");\n';
     await expect(boundaryErrors(code, "src/modules/fence-check/load.ts")).resolves.toHaveLength(1);
     await expect(boundaryErrors(code, "src/application/composition/fence-check.ts")).resolves.toHaveLength(0);
+  });
+
+  test("menolak prisma statis maupun import() dari src/lib", async () => {
+    const file = "src/lib/fence-check.ts";
+    await expect(boundaryErrors('import { prisma } from "@/lib/prisma";\nexport const x = prisma;\n', file)).resolves.toHaveLength(1);
+    await expect(boundaryErrors('export const load = () => import("@/lib/prisma");\n', file)).resolves.toHaveLength(1);
   });
 });

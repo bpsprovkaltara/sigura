@@ -1,7 +1,6 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { compare } from "bcrypt";
-import { prisma } from "@/lib/prisma";
+import { users } from "@/application/composition/users";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -48,57 +47,31 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email dan password harus diisi");
         }
 
-        // Production mode - use database
+        let result;
         try {
-          const user = await prisma.user.findUnique({
-            where: {
-              email: credentials.email,
-            },
-          });
-
-          if (!user) {
-            authLog("warn", "Login failed: user not found in database", { email: credentials.email });
-            throw new Error("Email tidak ditemukan");
-          }
-
-          if (!user.isActive) {
-            authLog("warn", "Login failed: account inactive", { email: credentials.email, userId: user.id });
-            throw new Error("Akun Anda tidak aktif. Hubungi administrator.");
-          }
-
-          const isPasswordValid = await compare(
-            credentials.password,
-            user.password
-          );
-
-          if (!isPasswordValid) {
-            authLog("warn", "Login failed: invalid password", { email: credentials.email, userId: user.id });
-            throw new Error("Password salah");
-          }
-
-          authLog("info", "Login success", { email: user.email, role: user.role, userId: user.id });
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-            role: user.role,
-          };
+          result = await users().authenticate(credentials.email, credentials.password);
         } catch (error) {
-          // Re-throw auth errors (from the checks above)
-          if (error instanceof Error && (
-            error.message.includes("tidak ditemukan") ||
-            error.message.includes("tidak aktif") ||
-            error.message.includes("Password salah")
-          )) {
-            throw error;
-          }
-
           // Log unexpected errors (database connection, etc.)
           authLog("error", "Login failed: unexpected error", {
             email: credentials.email,
             error: error instanceof Error ? error.message : String(error),
           });
           throw new Error("Gagal terhubung ke database. Periksa koneksi server.");
+        }
+
+        switch (result.status) {
+          case "not-found":
+            authLog("warn", "Login failed: user not found in database", { email: credentials.email });
+            throw new Error("Email tidak ditemukan");
+          case "inactive":
+            authLog("warn", "Login failed: account inactive", { email: credentials.email, userId: result.userId });
+            throw new Error("Akun Anda tidak aktif. Hubungi administrator.");
+          case "wrong-password":
+            authLog("warn", "Login failed: invalid password", { email: credentials.email, userId: result.userId });
+            throw new Error("Password salah");
+          case "ok":
+            authLog("info", "Login success", { email: result.user.email, role: result.user.role, userId: result.user.id });
+            return result.user;
         }
       },
     }),

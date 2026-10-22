@@ -1,5 +1,5 @@
 import type { InternalRole } from "@/core/entities/actor";
-import type { UserDetail, UserRecord } from "@/core/entities/user";
+import type { UserCredentials, UserDetail, UserRecord } from "@/core/entities/user";
 
 export interface NewUser {
   name: string;
@@ -23,4 +23,5 @@ export interface UserRepository {
   list(): Promise<UserRecord[]>;
   findById(id: string): Promise<UserDetail | null>;
   update(id: string, patch: UserPatch): Promise<UserRecord>;
+  findCredentials(email: string): Promise<UserCredentials | null>;
 }

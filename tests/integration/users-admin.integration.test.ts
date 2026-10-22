@@ -55,9 +55,11 @@ beforeAll(async () => {
   });
   const user = (name: string, role: "ADMIN" | "SUPERVISOR" | "ENUMERATOR", extra: object = {}) =>
     prisma.user.create({ data: { email: `${slug}-${name}@example.test`, name, role, password: "x", ...extra } });
-  adminId = (await user("admin", "ADMIN", { nip: `${slug}-nip-admin` })).id;
-  supervisorId = (await user("sup", "SUPERVISOR")).id;
-  targetId = (await user("target", "ENUMERATOR", { nip: `${slug}-nip-target`, phone: "0811" })).id;
+  // createdAt eksplisit: urutan "terbaru dulu" tidak boleh bergantung pada milidetik pembuatan.
+  const at = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second));
+  adminId = (await user("admin", "ADMIN", { nip: `${slug}-nip-admin`, createdAt: at(1) })).id;
+  supervisorId = (await user("sup", "SUPERVISOR", { createdAt: at(2) })).id;
+  targetId = (await user("target", "ENUMERATOR", { nip: `${slug}-nip-target`, phone: "0811", createdAt: at(3) })).id;
 });
 
 afterAll(async () => {
