@@ -142,7 +142,7 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
         status: true,
         createdAt: true,
         formVersion: { select: { version: true, schema: true, form: { select: { name: true } } } },
-        attachments: { select: { id: true, url: true, orderIndex: true } },
+        attachments: { select: { id: true, url: true, orderIndex: true }, orderBy: { orderIndex: "asc" } },
       },
     });
   }

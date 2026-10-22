@@ -99,8 +99,26 @@ describe("read submissions", () => {
 
   test("listSubmissions menghitung offset dari page dan pageSize", async () => {
     const { repository, pages } = fakeRepository();
-    await expect(listSubmissions(repository, readAdmin, "p1", { page: 3, pageSize: 25 })).resolves.toEqual({ rows: [], total: 42 });
+    await expect(listSubmissions(repository, readAdmin, "p1", { page: 3, pageSize: 25 })).resolves.toEqual({ rows: [], total: 42, page: 3 });
     expect(pages).toEqual([{ limit: 25, offset: 50 }]);
+  });
+
+  test("page/pageSize tidak valid di-clamp: offset tidak pernah Infinity atau di luar bigint", async () => {
+    const { repository, pages } = fakeRepository();
+    const effective: number[] = [];
+    for (const page of [Infinity, Number.NaN, -3, 0, 2.5, 1e300]) {
+      effective.push((await listSubmissions(repository, readAdmin, "p1", { page, pageSize: 25 })).page);
+    }
+    expect(effective).toEqual([1, 1, 1, 1, 2, 1]);
+    await listSubmissions(repository, readAdmin, "p1", { page: 2, pageSize: 1e9 });
+    await listSubmissions(repository, readAdmin, "p1", { page: 2, pageSize: 0 });
+    expect(pages).toEqual([
+      ...Array(4).fill({ limit: 25, offset: 0 }),
+      { limit: 25, offset: 25 },
+      { limit: 25, offset: 0 },
+      { limit: 200, offset: 200 },
+      { limit: 1, offset: 1 },
+    ]);
   });
 
   test("status di luar SubmissionStatus (mis. sentinel __all__) dibuang sebelum ke repository", async () => {

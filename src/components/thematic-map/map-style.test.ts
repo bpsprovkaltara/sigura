@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { AreaFeatureCollection } from "@/lib/gis-client";
-import { COLORS, NO_DATA_COLOR, boundsOf, buildCategoricalFillColor, buildNumericFillColor } from "./map-style";
+import { CATEGORY_COLORS, COLORS, NO_DATA_COLOR, boundsOf, buildCategoricalFillColor, buildNumericFillColor } from "./map-style";
 import { computeStats } from "./ThematicStats";
 
 describe("buildNumericFillColor", () => {
@@ -55,8 +55,20 @@ describe("computeStats", () => {
 
   test("kategorik: hitungan per kategori terurut menurun; tanpa nilai → null", () => {
     const categorical = { kind: "categorical" as const, column: "k", values: { a: "X", b: "Y", c: "Y" }, categories: ["X", "Y"] };
-    expect(computeStats(null, categorical, new Map())).toEqual({ kind: "categorical", counts: [["Y", 2], ["X", 1]] });
+    // Warna mengikuti indeks di `categories` (sama dengan legend/peta), bukan peringkat jumlah.
+    expect(computeStats(null, categorical, new Map())).toEqual({
+      kind: "categorical",
+      counts: [
+        { category: "Y", count: 2, color: CATEGORY_COLORS[1] },
+        { category: "X", count: 1, color: CATEGORY_COLORS[0] },
+      ],
+    });
     expect(computeStats({ values: {}, breaks: [] }, null, new Map())).toBeNull();
     expect(computeStats(null, null, new Map())).toBeNull();
+  });
+
+  test("kategorik: nilai di luar daftar categories berwarna tanpa data, seperti di peta", async () => {
+    const categorical = { kind: "categorical" as const, column: "k", values: { a: "Z" }, categories: ["X"] };
+    expect(computeStats(null, categorical, new Map())).toMatchObject({ counts: [{ category: "Z", color: NO_DATA_COLOR }] });
   });
 });
