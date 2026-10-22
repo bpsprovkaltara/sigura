@@ -5,7 +5,7 @@ import { z } from "zod";
 import { currentActorOrNull } from "@/application/composition/auth";
 import { submissions } from "@/application/composition/submissions";
 import { REVIEW_DECISIONS } from "@/core/entities/submission";
-import { AppError } from "@/core/errors/app-error";
+import { actionFailure } from "@/modules/action-failure";
 
 // Server Action adalah endpoint POST publik: argumen tidak dijamin tipe TS.
 const reviewInput = z.object({
@@ -26,7 +26,6 @@ export async function reviewSubmission(
     revalidatePath(`/kegiatan/${projectSlug}/review`);
     return { success: true as const };
   } catch (error) {
-    if (error instanceof AppError && error.code !== "INTERNAL") return { success: false as const, error: error.message };
-    throw error;
+    return actionFailure(error);
   }
 }

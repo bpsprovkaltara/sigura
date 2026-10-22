@@ -46,4 +46,11 @@ describe("app boundary", () => {
     await expect(boundaryErrors('import { prisma } from "@/lib/prisma";\nexport const x = prisma;\n', file)).resolves.toHaveLength(1);
     await expect(boundaryErrors('export const load = () => import("@/lib/prisma");\n', file)).resolves.toHaveLength(1);
   });
+
+  test("infrastructure tidak boleh mengimpor composition atau konfigurasi NextAuth", async () => {
+    const file = "src/infrastructure/fence-check/adapter.ts";
+    await expect(boundaryErrors('import { authOptions } from "@/lib/auth";\nexport const x = authOptions;\n', file)).resolves.toHaveLength(1);
+    await expect(boundaryErrors('import { users } from "@/application/composition/users";\nexport const x = users;\n', file)).resolves.toHaveLength(1);
+    await expect(boundaryErrors('import { AppError } from "@/core/errors/app-error";\nexport const x = AppError;\n', file)).resolves.toHaveLength(0);
+  });
 });

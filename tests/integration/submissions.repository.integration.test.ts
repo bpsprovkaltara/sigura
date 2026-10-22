@@ -85,8 +85,10 @@ describe("PrismaSubmissionRepository", () => {
   it("antrean review lalu recordReview: status berubah dan StatusLog tercatat atomik", async () => {
     const pending = await repository.listPending(projectId);
     expect(pending).toMatchObject([
-      { id: pendingId, formVersion: { version: 1, schema: { type: "object" }, form: { name: "Form IT" } }, attachments: [{ url: "/uploads/photos/a.jpg" }] },
+      { id: pendingId, formVersion: { version: 1, form: { name: "Form IT" } }, attachments: [{ url: "/uploads/photos/a.jpg" }] },
     ]);
+    // ReviewQueue tidak memakai schema versi; payload RSC tidak membawanya.
+    expect(pending[0].formVersion).toStrictEqual({ version: 1, form: { name: "Form IT" } });
     await expect(repository.memberRole(adminId, projectId)).resolves.toBe("REVIEWER");
     await expect(repository.findReviewRef(pendingId)).resolves.toEqual({ id: pendingId, projectId, projectSlug: slug, status: "PENDING" });
 

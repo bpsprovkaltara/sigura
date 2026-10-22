@@ -4,15 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { currentActorOrNull } from "@/application/composition/auth";
 import { forms } from "@/application/composition/forms";
-import { AppError } from "@/core/errors/app-error";
+import { actionFailure } from "@/modules/action-failure";
 import { createFormSchema, publishFormVersionSchema, type CreateFormInput, type PublishFormVersionInput } from "./schema";
 import { fieldConfigsToSchema } from "./palette";
 
-/** Pesan AppError domain dikembalikan apa adanya; error lain tetap dilempar. */
-function failure(error: unknown) {
-  if (error instanceof AppError && error.code !== "INTERNAL") return { success: false as const, error: error.message };
-  throw error;
-}
 
 function invalid(issues: { message: string }[]) {
   return { success: false as const, error: issues[0]?.message ?? "Input tidak valid" };
@@ -36,7 +31,7 @@ export async function createForm(input: CreateFormInput) {
     revalidatePath(`/kegiatan/${projectSlug ?? undefined}`);
     return { success: true as const, form };
   } catch (error) {
-    return failure(error);
+    return actionFailure(error);
   }
 }
 
@@ -57,7 +52,7 @@ export async function publishFormVersion(input: PublishFormVersionInput) {
     revalidatePath(`/kegiatan/${projectSlug}`);
     return { success: true as const, version };
   } catch (error) {
-    return failure(error);
+    return actionFailure(error);
   }
 }
 
@@ -76,7 +71,7 @@ export async function createAssignment(input: { formId: string; userId: string; 
     revalidatePath(`/kegiatan/${projectSlug}/${formSlug}/assignments`);
     return { success: true as const, assignment };
   } catch (error) {
-    return failure(error);
+    return actionFailure(error);
   }
 }
 
@@ -86,6 +81,6 @@ export async function deleteAssignment(id: string) {
     revalidatePath(`/kegiatan/${projectSlug}`);
     return { success: true as const };
   } catch (error) {
-    return failure(error);
+    return actionFailure(error);
   }
 }

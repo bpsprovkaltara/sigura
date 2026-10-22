@@ -82,6 +82,24 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // infrastructure → core: adapter tidak boleh menarik lapisan luar, termasuk lewat konfigurasi NextAuth.
+    name: "architecture/infrastructure-inward",
+    files: ["src/infrastructure/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/application/**", "@/app/**", "@/presentation/**", "@/modules/**", "@/components/**", "@/lib/auth"],
+              message: "infrastructure/ hanya bergantung ke core; suntikkan dependensi lewat composition.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     name: "architecture/app-through-composition",
     files: ["src/app/**/*.{ts,tsx}"],
     rules: {
