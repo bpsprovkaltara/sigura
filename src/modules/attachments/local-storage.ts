@@ -1,4 +1,4 @@
-import { writeFile, mkdir } from "fs/promises";
+import { mkdir, rm, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -27,4 +27,13 @@ export async function saveDataUrlImage(dataUrl: string): Promise<string> {
   await writeFile(path.join(UPLOAD_DIR, filename), buffer);
 
   return `/api/photos/${filename}`;
+}
+
+const PHOTO_URL = /^\/api\/photos\/([0-9a-f-]{36}\.jpg)$/;
+
+/** Hapus foto yang ditulis `saveDataUrlImage`; URL lain diabaikan agar tidak pernah keluar dari UPLOAD_DIR. */
+export async function deleteSavedImage(url: string): Promise<void> {
+  const match = PHOTO_URL.exec(url);
+  if (!match) return;
+  await rm(path.join(UPLOAD_DIR, match[1]), { force: true });
 }

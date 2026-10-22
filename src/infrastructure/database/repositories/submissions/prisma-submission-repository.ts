@@ -14,6 +14,7 @@ import type {
 } from "@/core/repositories/submission-geometry-repository";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";
 import { findMemberRole } from "@/infrastructure/database/repositories/projects/member-role";
+import { isUniqueViolation } from "@/infrastructure/database/unique-violation";
 
 function where(projectId: string, filters: SubmissionFilters): Prisma.Sql {
   const conditions = [Prisma.sql`s."projectId" = ${projectId}`];
@@ -74,7 +75,7 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
       });
       return { status: "created", id };
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return { status: "duplicate" };
+      if (isUniqueViolation(error)) return { status: "duplicate" };
       throw error;
     }
   }
@@ -93,11 +94,17 @@ export class PrismaSubmissionRepository implements SubmissionRepository {
       : null;
   }
 
-  async recordReview(input: ReviewRecord): Promise<void> {
-    await this.prisma.$transaction([
-      this.prisma.submission.update({ where: { id: input.submissionId }, data: { status: input.toStatus } }),
-      this.prisma.statusLog.create({ data: input }),
-    ]);
+  recordReview(input: ReviewRecord): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      // Update bersyarat: reviewer kedua yang membaca PENDING bersamaan mendapat count 0.
+      const { count } = await tx.submission.updateMany({
+        where: { id: input.submissionId, status: input.fromStatus },
+        data: { status: input.toStatus },
+      });
+      if (count === 0) return false;
+      await tx.statusLog.create({ data: input });
+      return true;
+    });
   }
 
   listPage(projectId: string, filters: SubmissionFilters, page: { limit: number; offset: number }): Promise<SubmissionRow[]> {

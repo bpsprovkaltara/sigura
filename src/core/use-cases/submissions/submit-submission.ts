@@ -39,6 +39,31 @@ export interface SubmitDeps {
   validateAnswers: AnswerValidator;
   /** Simpan foto data-url, kembalikan URL publiknya. */
   savePhoto: (dataUrl: string) => Promise<string>;
+  /** Hapus foto yang sudah ditulis bila submission tidak jadi tersimpan. */
+  deletePhoto: (url: string) => Promise<void>;
+}
+
+type CreateResult = Awaited<ReturnType<SubmitDeps["submissions"]["createWithStatusLog"]>>;
+
+/**
+ * Foto ditulis sebelum transaksi; bila transaksi gagal atau kalah balapan idempotensi,
+ * file dihapus agar tidak tertinggal tanpa baris Attachment. Error asli tetap dilempar.
+ */
+async function createRemovingOrphans(deps: SubmitDeps, input: NewSubmission): Promise<CreateResult> {
+  let result: CreateResult;
+  try {
+    result = await deps.submissions.createWithStatusLog(input);
+  } catch (error) {
+    await deletePhotos(deps, input.photoUrls);
+    throw error;
+  }
+  if (result.status !== "created") await deletePhotos(deps, input.photoUrls);
+  return result;
+}
+
+async function deletePhotos(deps: SubmitDeps, urls: string[]): Promise<void> {
+  // Pembersihan best-effort: kegagalan hapus tidak boleh menutupi hasil submit.
+  await Promise.allSettled(urls.map((url) => deps.deletePhoto(url)));
 }
 
 type Resolved = Omit<NewSubmission, "clientSubmissionId" | "formVersionId" | "projectId" | "mode" | "submittedById" | "photoUrls" | "statusNote">;
@@ -175,7 +200,7 @@ export async function submitPublic(deps: SubmitDeps, input: SubmitEnvelope): Pro
   const result = await resolveSubmission(deps, version, input);
   if (!result.success) return result;
   const photos = await storePhotos(deps, version.schema, result.resolved.data);
-  const created = await deps.submissions.createWithStatusLog({
+  const created = await createRemovingOrphans(deps, {
     ...result.resolved,
     ...photos,
     formVersionId: version.id,
@@ -218,7 +243,7 @@ export async function submitEnumerator(deps: SubmitDeps, input: SyncSubmitEnvelo
   }
 
   const photos = await storePhotos(deps, version.schema, result.resolved.data);
-  const created = await deps.submissions.createWithStatusLog({
+  const created = await createRemovingOrphans(deps, {
     ...result.resolved,
     ...photos,
     clientSubmissionId: input.clientSubmissionId,
@@ -230,8 +255,12 @@ export async function submitEnumerator(deps: SubmitDeps, input: SyncSubmitEnvelo
   });
   if (created.status === "created") return { success: true, submissionId: created.id, areaCode };
 
-  // Kalah balapan dengan request paralel ber-key sama: kembalikan pemenangnya bila versinya sama.
+  // Kalah balapan dengan request paralel ber-key sama: kembalikan pemenangnya bila versinya sama,
+  // conflict non-retryable bila pemenangnya versi lain (kontrak sama dengan cek awal di atas).
   const winner = await deps.submissions.findByClientId(userId, input.clientSubmissionId);
-  if (winner?.formVersionId !== input.formVersionId) throw new Error("Konflik idempotensi submission paralel");
+  if (!winner) throw new Error("Konflik idempotensi submission paralel tanpa pemenang");
+  if (winner.formVersionId !== input.formVersionId) {
+    return fail(409, "IDEMPOTENCY_CONFLICT", false, "ID submission sudah dipakai untuk versi form lain");
+  }
   return { success: true, submissionId: winner.id, areaCode: winner.areaCode, duplicate: true };
 }

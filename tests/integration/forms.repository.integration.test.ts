@@ -70,7 +70,18 @@ describe("PrismaFormRepository", () => {
     expect(published?.versions.map((v) => v.version)).toEqual([2]);
     expect(published?.project).toMatchObject({ slug, status: "ACTIVE" });
 
-    await expect(repository.createVersion({ ...base, version: 2 })).rejects.toMatchObject({ code: "P2002" });
+    const conflict = { code: "CONFLICT", message: "Versi baru saja dipublish, muat ulang" };
+    await expect(repository.createVersion({ ...base, version: 2 })).rejects.toMatchObject(conflict);
+
+    // Dua publish bersamaan membaca nomor terakhir yang sama: satu tersimpan, satu CONFLICT yang bisa ditampilkan.
+    const results = await Promise.allSettled([repository.createVersion({ ...base, version: 3 }), repository.createVersion({ ...base, version: 3 })]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(results.find((r) => r.status === "rejected")).toMatchObject({ reason: conflict });
+  });
+
+  it("slug form ganda yang lolos pre-check → CONFLICT, bukan error Prisma", async () => {
+    const input = { projectId, name: "Ganda", slug: "form-it", geoConfig: {}, modes: {} };
+    await expect(repository.createForm(input)).rejects.toMatchObject({ code: "CONFLICT", message: "Slug sudah dipakai di kegiatan ini" });
   });
 
   it("assignment: create, duplikat terdeteksi, terbaca untuk halaman admin dan lapangan, lalu dihapus", async () => {

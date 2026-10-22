@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { Project, ProjectDetail, ProjectSummary } from "@/core/entities/project";
 import type { NewProject, ProjectListFilters, ProjectRepository } from "@/core/repositories/project-repository";
+import { conflictOnUnique } from "@/infrastructure/database/unique-violation";
 
 const projectSelect = {
   id: true,
@@ -68,16 +69,20 @@ export class PrismaProjectRepository implements ProjectRepository {
   }
 
   create(input: NewProject): Promise<Project> {
-    return this.prisma.project.create({
-      data: {
-        name: input.name,
-        slug: input.slug,
-        description: input.description,
-        status: input.status,
-        createdById: input.createdById,
-        members: { create: { userId: input.createdById, role: "MANAGER" } },
-      },
-      select: projectSelect,
-    });
+    return conflictOnUnique(
+      () =>
+        this.prisma.project.create({
+          data: {
+            name: input.name,
+            slug: input.slug,
+            description: input.description,
+            status: input.status,
+            createdById: input.createdById,
+            members: { create: { userId: input.createdById, role: "MANAGER" } },
+          },
+          select: projectSelect,
+        }),
+      "Slug sudah dipakai",
+    );
   }
 }

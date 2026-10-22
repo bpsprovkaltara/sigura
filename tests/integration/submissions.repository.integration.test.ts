@@ -99,6 +99,21 @@ describe("PrismaSubmissionRepository", () => {
     await expect(repository.listPending(projectId)).resolves.toEqual([]);
   });
 
+  it("dua review bersamaan: hanya satu yang berlaku, satu StatusLog", async () => {
+    const versionId = (await prisma.formVersion.findFirstOrThrow({ where: { formId, version: 1 } })).id;
+    for (let round = 0; round < 4; round++) {
+      const { id } = await prisma.submission.create({ data: { formVersionId: versionId, projectId, data: {}, status: "PENDING", mode: "SELF" } });
+      const review = (toStatus: "APPROVED" | "REJECTED") =>
+        repository.recordReview({ submissionId: id, fromStatus: "PENDING", toStatus, changedById: adminId });
+      const applied = await Promise.all([review("APPROVED"), review("REJECTED")]);
+      expect([...applied].sort()).toEqual([false, true]);
+      const logs = await prisma.statusLog.findMany({ where: { submissionId: id } });
+      expect(logs).toHaveLength(1);
+      await expect(repository.findReviewRef(id)).resolves.toMatchObject({ status: logs[0].toStatus });
+      await prisma.submission.delete({ where: { id } });
+    }
+  });
+
   it("recordReview gagal di tengah → tidak ada perubahan setengah jadi", async () => {
     const [target] = await repository.listPage(projectId, { status: "APPROVED" }, { limit: 1, offset: 0 });
     await expect(

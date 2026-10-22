@@ -17,6 +17,7 @@ function fakeRepository(status: SubmissionStatus = "PENDING", overrides: Partial
     findReviewRef: async (id) => (id === "s1" ? { id, projectId: "p1", projectSlug: "survei", status } : null),
     recordReview: async (input) => {
       reviews.push(input);
+      return true;
     },
     listPage: async (_p, _f, page) => {
       pages.push(page);
@@ -66,6 +67,14 @@ describe("reviewSubmission", () => {
         expect(reviews).toEqual([{ submissionId: "s1", fromStatus: "PENDING", toStatus: decision, changedById: who.id, note: "ok" }]);
       }
     }
+  });
+
+  test("kalah balapan: recordReview tidak berlaku → CONFLICT 'Submission ini sudah direview'", async () => {
+    const { repository } = fakeRepository("PENDING", { recordReview: async () => false });
+    await expect(reviewSubmission(repository, actor("admin", "ADMIN"), decide)).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "Submission ini sudah direview",
+    });
   });
 
   test("submission yang bukan PENDING → 'Submission ini sudah direview'", async () => {

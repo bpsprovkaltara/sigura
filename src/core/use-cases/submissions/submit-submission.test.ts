@@ -30,9 +30,11 @@ function fakeDeps(
     assigned?: string[];
     areaHit?: string | null;
     levels?: { code: string; level: "SLS" }[];
+    createFails?: Error;
   } = {},
 ) {
   const created: NewSubmission[] = [];
+  const deleted: string[] = [];
   const validatedAgainst: unknown[] = [];
   const versions = options.versions ?? [version()];
   let lookups = 0;
@@ -41,6 +43,7 @@ function fakeDeps(
       findByClientId: async () => (lookups++ === 0 ? (options.existing ?? null) : (options.raceWinner ?? null)),
       createWithStatusLog: async (input) => {
         created.push(input);
+        if (options.createFails) throw options.createFails;
         return options.raceWinner ? { status: "duplicate" } : { status: "created", id: "s-new" };
       },
     },
@@ -63,8 +66,11 @@ function fakeDeps(
         : { valid: true, errors: [], data: { ...data } };
     },
     savePhoto: async () => "/api/photos/x.jpg",
+    deletePhoto: async (url) => {
+      deleted.push(url);
+    },
   };
-  return { deps, created, validatedAgainst };
+  return { deps, created, validatedAgainst, deleted };
 }
 
 const envelope = { formVersionId: "fv1", projectSlug: "survei", formSlug: "form-a", answers: { nama: "Ani" } };
@@ -138,9 +144,39 @@ describe("submitEnumerator", () => {
     await expect(submitEnumerator(deps, sync, "u1")).resolves.toEqual({ success: true, submissionId: "s-win", areaCode: null, duplicate: true });
   });
 
-  test("kalah balapan dari versi lain → error dilempar, bukan duplicate palsu", async () => {
+  test("kalah balapan dari versi lain → 409 IDEMPOTENCY_CONFLICT non-retryable, bukan 500", async () => {
     const { deps } = fakeDeps({ raceWinner: { id: "s-win", formVersionId: "fv-lain", areaCode: null } });
+    await expect(submitEnumerator(deps, sync, "u1")).resolves.toMatchObject({
+      success: false,
+      status: 409,
+      code: "IDEMPOTENCY_CONFLICT",
+      retryable: false,
+    });
+  });
+
+  test("duplicate tanpa pemenang yang terbaca → error dilempar (bukan conflict tebakan)", async () => {
+    const { deps } = fakeDeps({ raceWinner: null });
+    deps.submissions.createWithStatusLog = async () => ({ status: "duplicate" });
     await expect(submitEnumerator(deps, sync, "u1")).rejects.toThrow();
+  });
+
+  test("foto yang sudah ditulis dihapus bila kalah balapan atau transaksi gagal", async () => {
+    const withPhoto = { ...sync, answers: { nama: "Ani", foto: "data:image/jpeg;base64,AA" } };
+    const lost = fakeDeps({ raceWinner: { id: "s-win", formVersionId: "fv1", areaCode: null } });
+    await submitEnumerator(lost.deps, withPhoto, "u1");
+    expect(lost.deleted).toEqual(["/api/photos/x.jpg"]);
+
+    const failed = fakeDeps({ createFails: new Error("db down") });
+    await expect(submitEnumerator(failed.deps, withPhoto, "u1")).rejects.toThrow("db down");
+    expect(failed.deleted).toEqual(["/api/photos/x.jpg"]);
+
+    const publicFailed = fakeDeps({ createFails: new Error("db down") });
+    await expect(submitPublic(publicFailed.deps, { ...envelope, answers: withPhoto.answers })).rejects.toThrow("db down");
+    expect(publicFailed.deleted).toEqual(["/api/photos/x.jpg"]);
+
+    const ok = fakeDeps();
+    await submitEnumerator(ok.deps, withPhoto, "u1");
+    expect(ok.deleted).toEqual([]);
   });
 
   test("ENUMERATOR dengan submitter dan clientSubmissionId dari session", async () => {
