@@ -48,7 +48,33 @@ describe("registerUser", () => {
   test("port hanya menerima hash, tidak pernah password mentah", async () => {
     const { deps, created } = fakeDeps({ nips: [""] });
     await registerUser(deps, admin, { ...input, nip: "" });
-    expect(created).toEqual([{ name: "Baru", email: input.email, role: "ENUMERATOR", nip: "", passwordHash: "hashed:rahasia" }]);
+    expect(created).toEqual([{ name: "Baru", email: input.email, role: "ENUMERATOR", nip: null, phone: null, passwordHash: "hashed:rahasia" }]);
     expect(JSON.stringify(created)).not.toContain('"rahasia"');
+  });
+
+  test("email, password, dan role divalidasi berurutan sebelum cek konflik atau hash", async () => {
+    const cases: [Partial<typeof input> | Record<string, unknown>, string, string][] = [
+      [{ email: "bukan-email" }, "email", "Format email tidak valid"],
+      [{ email: 42 }, "email", "Format email tidak valid"],
+      [{ password: "12345" }, "password", "Password minimal 6 karakter"],
+      [{ password: 123456 }, "password", "Password minimal 6 karakter"],
+      [{ role: "SUPERADMIN" }, "role", "Role tidak valid"],
+      [{ email: "bukan-email", role: "SUPERADMIN" }, "email", "Format email tidak valid"],
+    ];
+    for (const [override, field, message] of cases) {
+      const { deps, created } = fakeDeps({ emails: [input.email] });
+      await expect(registerUser(deps, admin, { ...input, ...override } as typeof input)).rejects.toMatchObject({
+        code: "VALIDATION",
+        message,
+        details: { field },
+      });
+      expect(created).toHaveLength(0);
+    }
+  });
+
+  test("NIP kosong tidak dicek ke repository dan disimpan null", async () => {
+    const { deps, created } = fakeDeps({ nips: [""] });
+    await registerUser(deps, admin, { ...input, nip: "", phone: "" });
+    expect(created[0]).toMatchObject({ nip: null, phone: null });
   });
 });

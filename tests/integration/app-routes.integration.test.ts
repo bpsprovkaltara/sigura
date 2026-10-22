@@ -235,6 +235,22 @@ describe("POST /api/users/register", () => {
     await expect(register({ ...valid, nip: `${slug}-nip` })).resolves.toEqual({ status: 400, body: { error: "NIP sudah terdaftar" } });
   });
 
+  it("role di luar enum, format email, dan password pendek → 400, bukan 500", async () => {
+    asAdmin();
+    await expect(register({ ...valid, role: "SUPERADMIN" })).resolves.toEqual({ status: 400, body: { error: "Role tidak valid" } });
+    await expect(register({ ...valid, email: "bukan-email" })).resolves.toEqual({ status: 400, body: { error: "Format email tidak valid" } });
+    await expect(register({ ...valid, password: "12345" })).resolves.toEqual({ status: 400, body: { error: "Password minimal 6 karakter" } });
+    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
+  });
+
+  it("nip dan phone kosong disimpan null; dua user tanpa NIP tidak bentrok", async () => {
+    asAdmin();
+    for (const name of ["tanpa-nip-1", "tanpa-nip-2"]) {
+      const res = await register({ ...valid, email: `${slug}-${name}@example.test`, nip: "", phone: "" });
+      expect([res.status, res.body.nip, res.body.phone]).toEqual([201, null, null]);
+    }
+  });
+
   it("201 tanpa password; default ENUMERATOR; password di-hash bcrypt cost 12", async () => {
     asAdmin();
     const res = await register({ ...valid, phone: "0812" });

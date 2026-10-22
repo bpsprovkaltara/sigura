@@ -4,6 +4,9 @@ import { users } from "@/application/composition/users";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Satu pesan untuk email tidak terdaftar dan password salah: klien tidak bisa menebak email mana yang ada.
+const INVALID_CREDENTIALS = "Email atau password salah";
+
 // Auth logger - prefixed for easy filtering
 function authLog(level: "info" | "warn" | "error", message: string, meta?: Record<string, unknown>) {
   const timestamp = new Date().toISOString();
@@ -62,13 +65,13 @@ export const authOptions: NextAuthOptions = {
         switch (result.status) {
           case "not-found":
             authLog("warn", "Login failed: user not found in database", { email: credentials.email });
-            throw new Error("Email tidak ditemukan");
+            throw new Error(INVALID_CREDENTIALS);
           case "inactive":
             authLog("warn", "Login failed: account inactive", { email: credentials.email, userId: result.userId });
             throw new Error("Akun Anda tidak aktif. Hubungi administrator.");
           case "wrong-password":
             authLog("warn", "Login failed: invalid password", { email: credentials.email, userId: result.userId });
-            throw new Error("Password salah");
+            throw new Error(INVALID_CREDENTIALS);
           case "ok":
             authLog("info", "Login success", { email: result.user.email, role: result.user.role, userId: result.user.id });
             return result.user;

@@ -69,3 +69,24 @@ describe("updateUser", () => {
     expect(updates).toEqual([[target.id, patch], [target.id, { nip: null }]]);
   });
 });
+
+describe("updateUser: validasi dan normalisasi", () => {
+  test("role di luar enum → VALIDATION tanpa lookup atau update", async () => {
+    const { repository, updates } = fakeRepository();
+    await expect(updateUser(repository, admin, "tidak-ada", { role: "SUPERADMIN" as never })).rejects.toMatchObject({
+      code: "VALIDATION",
+      details: { field: "role" },
+    });
+    expect(updates).toEqual([]);
+  });
+
+  test("nip/phone kosong menjadi null; field yang tidak dikirim tidak ikut", async () => {
+    const { repository, updates } = fakeRepository();
+    await updateUser(repository, admin, target.id, { nip: "", phone: "" });
+    await updateUser(repository, admin, target.id, { name: "Nama" });
+    expect(updates).toEqual([
+      [target.id, { nip: null, phone: null }],
+      [target.id, { name: "Nama" }],
+    ]);
+  });
+});

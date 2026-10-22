@@ -109,6 +109,14 @@ describe("POST /api/users", () => {
     await expect(create({ ...valid, nip: `${slug}-nip-admin` })).resolves.toEqual({ status: 400, body: { error: "NIP already exists" } });
   });
 
+  it("role di luar enum → 400 'Invalid role' tanpa membuat user", async () => {
+    asAdmin();
+    for (const role of ["SUPERADMIN", 123]) {
+      await expect(create({ ...valid, role })).resolves.toEqual({ status: 400, body: { error: "Invalid role" } });
+    }
+    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
+  });
+
   it("201: default ENUMERATOR aktif, password di-hash bcrypt, isActive bisa diset", async () => {
     asAdmin();
     const { status, body } = await create({ ...valid, phone: "" });
@@ -177,6 +185,13 @@ describe("PATCH /api/users/[id]", () => {
     expect(Object.keys(renamed.body).sort()).toEqual(["createdAt", "email", "id", "isActive", "name", "nip", "phone", "role"]);
     const cleared = await patch(targetId, { phone: "", nip: "", role: "SUPERVISOR", name: "" });
     expect(cleared.body).toMatchObject({ name: "Target Baru", phone: null, nip: null, role: "SUPERVISOR" });
+  });
+
+  it("role di luar enum → 400 'Invalid role' tanpa mengubah user", async () => {
+    asAdmin();
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: targetId } });
+    await expect(patch(targetId, { role: "SUPERADMIN", name: "Tidak Jadi" })).resolves.toEqual({ status: 400, body: { error: "Invalid role" } });
+    await expect(prisma.user.findUniqueOrThrow({ where: { id: targetId } })).resolves.toMatchObject({ role: before.role, name: before.name });
   });
 
   it("JSON rusak → 500", async () => {
