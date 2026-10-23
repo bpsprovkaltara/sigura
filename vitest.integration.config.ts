@@ -10,6 +10,9 @@ export default defineConfig({
   esbuild: { tsconfigRaw: { compilerOptions: { experimentalDecorators: true } } },
   test: {
     environment: "node",
+    // Di runtime Bun, `import { z } from "zod"` yang di-externalize terbaca
+    // undefined; inline zod agar ditransform vite.
+    server: { deps: { inline: ["zod"] } },
     include: ["services/gis/src/**/*.integration.spec.ts", "services/gis/src/**/*.e2e.spec.ts", "tests/integration/**/*.test.ts"],
     sequence: { concurrent: false },
     testTimeout: 120_000,

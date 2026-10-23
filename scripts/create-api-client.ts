@@ -3,7 +3,7 @@
  * Plaintext key tidak disimpan — hanya SHA-256 keyHash.
  *
  * Tidak memuat .env sendiri. Contoh:
- *   env -u GIS_API_KEY node --env-file=.env ./node_modules/tsx/dist/cli.mjs scripts/create-api-client.ts
+ *   env -u GIS_API_KEY bun --env-file=.env scripts/create-api-client.ts
  */
 import { createHash } from "node:crypto";
 import { PrismaClient } from "@prisma/client";

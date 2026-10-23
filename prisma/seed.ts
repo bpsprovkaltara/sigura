@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { hash } from "bcrypt";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
 
@@ -12,7 +12,7 @@ async function main() {
   }
 
   // Create admin user
-  const hashedPassword = await hash(adminPassword, 12);
+  const hashedPassword = await hashPassword(adminPassword, 12);
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@bps.go.id" },
@@ -30,7 +30,7 @@ async function main() {
   console.log("Admin user created:", admin.email);
 
   // Create sample enumerator
-  const hashedEnumeratorPassword = await hash(enumeratorPassword, 12);
+  const hashedEnumeratorPassword = await hashPassword(enumeratorPassword, 12);
 
   const enumerator = await prisma.user.upsert({
     where: { email: "enumerator@bps.go.id" },

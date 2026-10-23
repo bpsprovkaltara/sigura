@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { hash } from "bcrypt";
+import { hashPassword } from "@/lib/password";
 import { useWebIntegrationDatabase } from "./web-database";
 
 // Characterization test: mengunci login kredensial NextAuth (`authorize`) sebelum
@@ -34,7 +34,7 @@ beforeAll(async () => {
   authorize = (credentials) => provider.options.authorize(credentials);
   ({ prisma: appPrisma } = (await import("@/lib/prisma")) as unknown as { prisma: typeof appPrisma });
 
-  const passwordHash = await hash(password, 4);
+  const passwordHash = await hashPassword(password, 4);
   const user = (name: string, isActive: boolean) =>
     prisma.user.create({ data: { email: email(name), name, role: "SUPERVISOR", password: passwordHash, isActive } });
   activeId = (await user("aktif", true)).id;
