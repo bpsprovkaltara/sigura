@@ -2,21 +2,22 @@
 FROM node:20.19-alpine
 
 WORKDIR /app
-# Corepack di node:20.19-alpine tidak mengekstrak bin pnpm 12.6.0 (pnpm.cjs hilang).
-RUN apk add --no-cache openssl libgcc libstdc++ && npm install -g pnpm@12.6.0
+RUN apk add --no-cache openssl libgcc libstdc++
 # Runtime GIS = bun (sama dengan script dev/start). tsx/esbuild tidak meng-emit
 # decorator metadata, sehingga DI Nest kosong dan guard melempar 500.
 COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
+# bunx (dipakai preinstall) adalah symlink ke bun.
+RUN ln -s bun /usr/local/bin/bunx
 
 # Install ter-pin pada lockfile root (workspace)
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json bun.lock ./
 COPY services/gis/package.json services/gis/package.json
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
 # Schema saja. Migrasi aditif dijalankan entrypoint web, bukan image ini.
 COPY prisma/schema.prisma ./prisma/schema.prisma
-RUN pnpm exec prisma generate --schema=./prisma/schema.prisma
+RUN ./node_modules/.bin/prisma generate --schema=./prisma/schema.prisma
 
 # Modul root yang diimpor lewat alias @/* pada tsconfig GIS.
 # tsconfig root menyelesaikan @/* untuk file src/; tsconfig GIS membawa decorator.

@@ -9,7 +9,7 @@ out
 build
 dist
 
-# Other package-manager lockfiles (pnpm-lock.yaml is required for Docker builds)
+# Other package-manager lockfiles (bun.lock is required for Docker builds)
 package-lock.json
 yarn.lock
 

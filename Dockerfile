@@ -1,25 +1,27 @@
 # syntax=docker/dockerfile:1.4
 
-# Stage 1: dependencies with the pinned Node.js + pnpm toolchain
+# Stage 1: dependencies with the pinned Node.js + bun toolchain
 FROM node:20.19-alpine AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
-RUN corepack enable
+COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
+# Hanya binary yang disalin; bunx (dipakai preinstall) adalah symlink ke bun.
+RUN ln -s bun /usr/local/bin/bunx
 
 # Copy package files (termasuk workspace member - wajib untuk frozen lockfile)
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json bun.lock ./
 COPY services/gis/package.json services/gis/package.json
 
-# Use cache mount for pnpm's content-addressable store
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
+# Use cache mount for bun's install cache
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
 # Stage 2: Builder
 FROM deps AS builder
 
 # Copy prisma schema first and generate (better caching)
 COPY prisma ./prisma
-RUN pnpm exec prisma generate
+RUN ./node_modules/.bin/prisma generate
 
 # Copy source files
 COPY src ./src
@@ -40,7 +42,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 # Use cache mount for Next.js cache
 RUN --mount=type=cache,target=/app/.next/cache \
-    pnpm build
+    bun run build
 
 # Stage 3: Node.js runtime
 FROM node:20.19-alpine AS runner

@@ -13,8 +13,7 @@ async function main(): Promise<void> {
     const commands: Array<{ args: string[]; databaseUrl: string }> = [
     {
         args: [
-        "pnpm",
-        "exec",
+        "bunx",
         "prisma",
         "db",
         "push",
@@ -26,8 +25,7 @@ async function main(): Promise<void> {
     },
     {
         args: [
-        "pnpm",
-        "exec",
+        "bunx",
         "prisma",
         "db",
         "execute",
@@ -38,8 +36,7 @@ async function main(): Promise<void> {
     },
     {
         args: [
-            "pnpm",
-            "exec",
+            "bunx",
             "prisma",
             "db",
             "execute",
@@ -50,8 +47,7 @@ async function main(): Promise<void> {
     },
     ...Array.from({ length: 2 }, () => ({
         args: [
-            "pnpm",
-            "exec",
+            "bunx",
             "prisma",
             "db",
             "execute",
