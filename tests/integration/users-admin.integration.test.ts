@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { compare } from "bcrypt";
+import { verifyPassword } from "@/lib/password";
 import { NextRequest } from "next/server";
 import { useWebIntegrationDatabase } from "./web-database";
 
@@ -125,7 +125,7 @@ describe("POST /api/users", () => {
     expect(Object.keys(body).sort()).toEqual(["createdAt", "email", "id", "isActive", "name", "nip", "phone", "role"]);
     const stored = await prisma.user.findUniqueOrThrow({ where: { email: valid.email } });
     expect(stored.password).toMatch(/^\$2[aby]\$\d{2}\$/);
-    await expect(compare("rahasia", stored.password)).resolves.toBe(true);
+    await expect(verifyPassword("rahasia", stored.password)).resolves.toBe(true);
 
     const inactive = await create({ ...valid, email: `${slug}-nonaktif@example.test`, role: "SUPERVISOR", isActive: false });
     expect(inactive.body).toMatchObject({ role: "SUPERVISOR", isActive: false });

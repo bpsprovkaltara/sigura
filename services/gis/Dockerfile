@@ -1,13 +1,10 @@
 # SIGURA GIS service - build context = repo root
-FROM node:20.19-alpine
+FROM oven/bun:1.3.14-alpine
 
 WORKDIR /app
 RUN apk add --no-cache openssl libgcc libstdc++
 # Runtime GIS = bun (sama dengan script dev/start). tsx/esbuild tidak meng-emit
 # decorator metadata, sehingga DI Nest kosong dan guard melempar 500.
-COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
-# bunx (dipakai preinstall) adalah symlink ke bun.
-RUN ln -s bun /usr/local/bin/bunx
 
 # Install ter-pin pada lockfile root (workspace)
 COPY package.json bun.lock ./
@@ -17,7 +14,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 
 # Schema saja. Migrasi aditif dijalankan entrypoint web, bukan image ini.
 COPY prisma/schema.prisma ./prisma/schema.prisma
-RUN ./node_modules/.bin/prisma generate --schema=./prisma/schema.prisma
+RUN bun --bun prisma generate --schema=./prisma/schema.prisma
 
 # Modul root yang diimpor lewat alias @/* pada tsconfig GIS.
 # tsconfig root menyelesaikan @/* untuk file src/; tsconfig GIS membawa decorator.

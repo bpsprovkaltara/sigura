@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { hash } from "bcrypt";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
 
@@ -13,7 +13,7 @@ async function createAdmin() {
     if (!email || !password || password.length < 12) {
       throw new Error("ADMIN_EMAIL dan ADMIN_PASSWORD (minimal 12 karakter) wajib di-set");
     }
-    const hashedPassword = await hash(password, 10);
+    const hashedPassword = await hashPassword(password, 10);
 
     // Check if admin already exists
     const existingAdmin = await prisma.user.findUnique({

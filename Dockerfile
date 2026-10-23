@@ -1,12 +1,9 @@
 # syntax=docker/dockerfile:1.4
 
-# Stage 1: dependencies with the pinned Node.js + bun toolchain
-FROM node:20.19-alpine AS deps
+# Stage 1: dependencies (seluruh image memakai Bun, tanpa Node)
+FROM oven/bun:1.3.14-alpine AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
-COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
-# Hanya binary yang disalin; bunx (dipakai preinstall) adalah symlink ke bun.
-RUN ln -s bun /usr/local/bin/bunx
 
 # Copy package files (termasuk workspace member - wajib untuk frozen lockfile)
 COPY package.json bun.lock ./
@@ -21,7 +18,7 @@ FROM deps AS builder
 
 # Copy prisma schema first and generate (better caching)
 COPY prisma ./prisma
-RUN ./node_modules/.bin/prisma generate
+RUN bun --bun prisma generate
 
 # Copy source files
 COPY src ./src
@@ -44,7 +41,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN --mount=type=cache,target=/app/.next/cache \
     bun run build
 
-# Stage 3: Bun runtime. Build tetap di Node (stage di atas).
+# Stage 3: Bun runtime
 FROM oven/bun:1.3.14-alpine AS runner
 WORKDIR /app
 
