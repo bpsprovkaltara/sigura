@@ -44,15 +44,15 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN --mount=type=cache,target=/app/.next/cache \
     bun run build
 
-# Stage 3: Node.js runtime
-FROM node:20.19-alpine AS runner
+# Stage 3: Bun runtime. Build tetap di Node (stage di atas).
+FROM oven/bun:1.3.14-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # Install only required runtime dependencies
-RUN apk add --no-cache libc6-compat openssl
+RUN apk add --no-cache libc6-compat openssl libgcc libstdc++
 
 # Create non-root user
 RUN addgroup --system --gid 1001 nodejs && \
@@ -93,4 +93,4 @@ ENV HOSTNAME="0.0.0.0"
 ENTRYPOINT ["./scripts/docker-entrypoint.sh"]
 
 # Default command passed to entrypoint
-CMD ["node", "server.js"]
+CMD ["bun", "server.js"]

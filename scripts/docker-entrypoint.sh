@@ -12,10 +12,10 @@ attempt=0
 MIGRATION_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}"
 
 while [ $attempt -lt $max_attempts ]; do
-  if DATABASE_URL="$MIGRATION_URL" ./node_modules/.bin/prisma db execute \
+  if DATABASE_URL="$MIGRATION_URL" bun ./node_modules/prisma/build/index.js db execute \
     --schema=prisma/schema.prisma \
     --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql &&
-    DATABASE_URL="$MIGRATION_URL" ./node_modules/.bin/prisma db execute \
+    DATABASE_URL="$MIGRATION_URL" bun ./node_modules/prisma/build/index.js db execute \
       --schema=prisma/schema.prisma \
       --file=prisma/migrations/20260725000000_wilkerstat_master_registry/migration.sql; then
     echo "✅ Database is ready and migration is applied"
@@ -34,7 +34,7 @@ fi
 # Seed BPS users using the standalone script
 echo "👥 Seeding BPS users..."
 if [ -f "./scripts/seed-bps-users.ts" ] && [ -f "./bps_username.txt" ]; then
-  ./node_modules/.bin/tsx ./scripts/seed-bps-users.ts || echo "⚠️  BPS users seeding had issues, check logs"
+  bun ./scripts/seed-bps-users.ts || echo "⚠️  BPS users seeding had issues, check logs"
 else
   echo "⚠️  seed-bps-users.ts or bps_username.txt not found, skipping"
 fi
