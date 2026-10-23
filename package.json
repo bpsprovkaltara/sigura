@@ -9,9 +9,10 @@
     "multer": "2.2.0"
   },
   "scripts": {
+    "preinstall": "bunx only-allow bun",
     "dev": "next dev",
-    "dev:gis": "pnpm --filter sigura-gis dev",
-    "dev:all": "concurrently -k -n web,gis -c blue,green \"next dev\" \"pnpm --filter sigura-gis dev\"",
+    "dev:gis": "bun --filter sigura-gis dev",
+    "dev:all": "concurrently -k -n web,gis -c blue,green \"next dev\" \"bun --filter sigura-gis dev\"",
     "dev:https": "concurrently -k -n web,https -c blue,green \"next dev\" \"local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0\"",
     "build": "prisma generate && next build --webpack",
     "start": "next start",
@@ -21,13 +22,13 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:integration:setup": "tsx services/gis/test/setup-integration-db.ts",
-    "test:integration": "pnpm test:integration:setup && vitest run --config vitest.integration.config.ts",
-    "test:e2e": "pnpm test:integration:setup && vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts",
+    "test:integration": "bun run test:integration:setup && vitest run --config vitest.integration.config.ts",
+    "test:e2e": "bun run test:integration:setup && vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "setup:postgis": "tsx scripts/setup-postgis.ts",
-    "test:gis:integration": "pnpm --filter sigura-gis test:integration",
+    "test:gis:integration": "bun --filter sigura-gis test:integration",
     "test:detect": "tsx scripts/test-detect-area.ts",
     "retire:v1": "tsx scripts/retire-v1.ts",
     "test:db": "tsx scripts/test-db.ts",
@@ -94,5 +95,17 @@
     "typescript": "^5",
     "vitest": "4.1.8"
   },
-  "packageManager": "pnpm@12.6.0+sha512.3ef68f951cb111ac204b4a5a16f0b2ddf0da56a96e0413e81d855d9f0b55ef926714709028e1cd00c405c2c5fb7b9e8ec4dc46777c805d0373c2f2ff00fd20ec"
+  "packageManager": "bun@1.3.14",
+  "workspaces": [
+    "services/gis"
+  ],
+  "trustedDependencies": [
+    "@nestjs/core",
+    "@prisma/client",
+    "@prisma/engines",
+    "bcrypt",
+    "esbuild",
+    "prisma",
+    "unrs-resolver"
+  ]
 }
