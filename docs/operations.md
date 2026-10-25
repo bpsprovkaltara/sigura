@@ -69,7 +69,7 @@ docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_mod
 docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_modules/.bin/prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260725000000_wilkerstat_master_registry/migration.sql'
 ```
 
-Schema historis bukan bootstrap lengkap produksi kosong. Rincian [database](database.md#migrations).
+Migrasi historis bukan bootstrap lengkap. Untuk database yang benar-benar kosong, entrypoint web menerapkan `prisma/bootstrap/baseline.sql` (snapshot `prisma/schema.prisma`) plus `scripts/setup-postgis.ts` sekali saja; database yang sudah punya tabel `Submission` dilewati. Saat schema berubah, regenerasi baseline dengan `bun --bun prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/bootstrap/baseline.sql`. Rincian [database](database.md#migrations).
 
 ## Health check dan monitoring
 
