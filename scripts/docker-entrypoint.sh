@@ -11,8 +11,23 @@ attempt=0
 # Use direct connection (bypass PgBouncer) for migrations
 MIGRATION_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}"
 
+# Database kosong (deploy pertama) belum punya tabel dasar: terapkan baseline V2
+# lebih dulu. Database yang sudah punya baseline dilewati tanpa perubahan.
+bootstrap_if_empty() {
+  DATABASE_URL="$MIGRATION_URL" bun ./scripts/db-bootstrap.ts
+  rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  [ "$rc" -eq 10 ] || return 1
+  echo "🧱 Database kosong, menerapkan baseline V2..."
+  DATABASE_URL="$MIGRATION_URL" bun ./node_modules/prisma/build/index.js db execute \
+    --schema=prisma/schema.prisma \
+    --file=prisma/bootstrap/baseline.sql &&
+    DATABASE_URL="$MIGRATION_URL" bun ./scripts/setup-postgis.ts
+}
+
 while [ $attempt -lt $max_attempts ]; do
-  if DATABASE_URL="$MIGRATION_URL" bun ./node_modules/prisma/build/index.js db execute \
+  if bootstrap_if_empty &&
+    DATABASE_URL="$MIGRATION_URL" bun ./node_modules/prisma/build/index.js db execute \
     --schema=prisma/schema.prisma \
     --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql &&
     DATABASE_URL="$MIGRATION_URL" bun ./node_modules/prisma/build/index.js db execute \
