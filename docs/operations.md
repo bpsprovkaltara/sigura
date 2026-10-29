@@ -49,9 +49,16 @@ Alur ini adalah kontrak workflow. Standardisasi docs tidak menjalankan deploymen
 
 1. Operator memeriksa source/release, secret, volume, kapasitas dan backup yang bisa dipulihkan. Workflow backup memakai continue-on-error; keberadaan step itu tidak membuktikan backup valid.
 2. Push main atau workflow_dispatch menjalankan checkout, Corepack, pembuatan environment secret, backup, down, build --no-cache, lalu up.
-3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal kemudian node server.js. Compose menjalankan GIS setelah healthcheck app pada `/api/auth/providers`, jadi GIS start sesudah proses web menggantikan entrypoint. Entrypoint GIS tidak memutar migrasi; ia menunggu database lalu start.
+3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal (hanya bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada) kemudian node server.js. Compose menjalankan GIS setelah healthcheck app pada `/api/auth/providers`, jadi GIS start sesudah proses web menggantikan entrypoint. Entrypoint GIS tidak memutar migrasi; ia menunggu database lalu start.
 4. Workflow memeriksa DB dan environment, mengulang SQL 20260719, lalu query minimal satu versi ACTIVE dan Area pada versi ACTIVE. Gate wajib fail-closed; import/release master dilakukan lewat workflow GIS yang disetujui, tidak otomatis deployment.
-5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image.
+5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image. Tanpa `BPS_USERNAMES_FILE`, seed BPS di production dilewati; daftar username asli tidak ada di image. Untuk menambah akun BPS, operator menyalin daftar dari luar repo lalu menjalankan seed sekali:
+
+   ```bash
+   docker compose cp bps_username.txt app:/tmp/bps_username.txt
+   docker compose exec -T -e BPS_USERNAMES_FILE=/tmp/bps_username.txt -e BPS_USER_PASSWORD app bun ./scripts/seed-bps-users.ts
+   ```
+
+   `BPS_USER_PASSWORD` (minimal 12 karakter) diambil dari shell operator, bukan dari repo.
 6. Operator melakukan smoke login/publish/pengisian/review/ekspor/peta. Keberhasilan probe HTTP bukan seluruh fitur lulus.
 
 Perintah observasi setelah deployment:

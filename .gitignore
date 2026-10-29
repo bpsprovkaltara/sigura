@@ -78,3 +78,6 @@ next-env.d.ts
 /public/sw.js
 /public/workbox-*.js
 /public/fallback-*.js
+
+# daftar username BPS asli: hanya di luar repo, lewat BPS_USERNAMES_FILE
+bps_username.txt

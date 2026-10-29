@@ -1,35 +1,64 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
 import { readFileSync } from "fs";
-import { join } from "path";
 
-const prisma = new PrismaClient();
+// Akun enumerator sintetis untuk dev/test (TESTING.md §4). Daftar username
+// asli tidak lagi ter-track; seed nyata membaca path dan password dari env.
+const SYNTHETIC_USERNAMES = Array.from({ length: 5 }, (_, i) => `uji.enumerator${String(i + 1).padStart(2, "0")}`);
+const TEST_PASSWORD = "Test1234!";
 
-const DEFAULT_PASSWORD = "se2026";
-const EMAIL_DOMAIN = "@bps.go.id";
+export type SeedSource =
+    | { kind: "real"; usernames: string[]; password: string; emailDomain: string }
+    | { kind: "synthetic"; usernames: string[]; password: string; emailDomain: string }
+    | { kind: "skip"; reason: string };
+
+export function parseUsernames(content: string): string[] {
+    return content
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+}
+
+export function resolveSeedSource(
+    env: Record<string, string | undefined>,
+    readFile: (path: string) => string = (path) => readFileSync(path, "utf-8"),
+): SeedSource {
+    const file = env.BPS_USERNAMES_FILE;
+    if (file) {
+        const password = env.BPS_USER_PASSWORD;
+        if (!password || password.length < 12) {
+            throw new Error("BPS_USER_PASSWORD (minimal 12 karakter) wajib di-set bersama BPS_USERNAMES_FILE");
+        }
+        return { kind: "real", usernames: parseUsernames(readFile(file)), password, emailDomain: "@bps.go.id" };
+    }
+    if (env.NODE_ENV === "production") {
+        return { kind: "skip", reason: "BPS_USERNAMES_FILE tidak di-set; akun sintetis tidak dibuat di production" };
+    }
+    return { kind: "synthetic", usernames: SYNTHETIC_USERNAMES, password: TEST_PASSWORD, emailDomain: "@test.local" };
+}
 
 async function seedBpsUsers() {
     console.log("🚀 Starting BPS users seeding...\n");
 
+    const prisma = new PrismaClient();
     try {
-        // Read usernames from file
-        const usernameFilePath = join(process.cwd(), "bps_username.txt");
-        const fileContent = readFileSync(usernameFilePath, "utf-8");
-        const usernames = fileContent
-            .split("\n")
-            .map((line) => line.trim())
-            .filter((line) => line.length > 0);
+        const source = resolveSeedSource(process.env);
+        if (source.kind === "skip") {
+            console.log(`⏭️  ${source.reason}`);
+            return;
+        }
+        const { usernames, emailDomain } = source;
 
-        console.log(`📋 Found ${usernames.length} usernames in bps_username.txt\n`);
+        console.log(`📋 Found ${usernames.length} usernames (${source.kind === "real" ? "BPS_USERNAMES_FILE" : "sintetis"})\n`);
 
         // Hash password once (same for all users).
-        const hashedPassword = await hashPassword(DEFAULT_PASSWORD, 10);
+        const hashedPassword = await hashPassword(source.password, 10);
 
         let created = 0;
         let skipped = 0;
 
         for (const username of usernames) {
-            const email = `${username}${EMAIL_DOMAIN}`;
+            const email = `${username}${emailDomain}`;
 
             // Check if user already exists
             const existingUser = await prisma.user.findUnique({
@@ -58,9 +87,10 @@ async function seedBpsUsers() {
         console.log("📊 Summary:");
         console.log(`   ✨ New users created: ${created}`);
         console.log(`   ⏭️  Users skipped (already exist): ${skipped}`);
-        console.log(`   📧 Email format: username${EMAIL_DOMAIN}`);
-        console.log(`   🔑 Default password: ${DEFAULT_PASSWORD}`);
-        console.log("\n⚠️  IMPORTANT: Users should change their passwords after first login!");
+        console.log(`   📧 Email format: username${emailDomain}`);
+        if (source.kind === "real") {
+            console.log("\n⚠️  IMPORTANT: Users should change their passwords after first login!");
+        }
 
     } catch (error) {
         console.error("❌ Failed to seed BPS users:", error);
@@ -70,4 +100,4 @@ async function seedBpsUsers() {
     }
 }
 
-seedBpsUsers();
+if (import.meta.main) seedBpsUsers();

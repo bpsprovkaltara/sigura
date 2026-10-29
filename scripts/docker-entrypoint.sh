@@ -48,10 +48,10 @@ fi
 
 # Seed BPS users using the standalone script
 echo "👥 Seeding BPS users..."
-if [ -f "./scripts/seed-bps-users.ts" ] && [ -f "./bps_username.txt" ]; then
+if [ -n "${BPS_USERNAMES_FILE:-}" ] && [ -f "$BPS_USERNAMES_FILE" ]; then
   bun ./scripts/seed-bps-users.ts || echo "⚠️  BPS users seeding had issues, check logs"
 else
-  echo "⚠️  seed-bps-users.ts or bps_username.txt not found, skipping"
+  echo "⚠️  BPS_USERNAMES_FILE not set or not found, skipping"
 fi
 
 echo "✅ Initialization complete"
