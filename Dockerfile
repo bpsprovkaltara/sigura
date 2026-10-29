@@ -28,7 +28,6 @@ COPY components.json ./
 
 # Copy operational scripts
 COPY scripts ./scripts
-COPY bps_username.txt ./bps_username.txt
 
 # Copy package.json for build script
 COPY package.json ./
@@ -74,9 +73,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 # create-admin.ts dan seed-bps-users.ts mengimpor ../src/lib/password
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/password.ts ./src/lib/password.ts
-
-# Copy bps_username.txt for user seeding
-COPY --from=builder --chown=nextjs:nodejs /app/bps_username.txt ./bps_username.txt
 
 # Make entrypoint executable
 RUN chmod +x ./scripts/docker-entrypoint.sh
