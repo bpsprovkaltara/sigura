@@ -307,10 +307,11 @@ web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh runner pnpm/Vitest
 Jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
 
 
-Test integrasi wajib `TEST_DATABASE_URL` lokal berakhiran `_test`, tanpa query
-parameter/fragment, dan `TEST_DATABASE_DISPOSABLE=1`; database harus sudah ada.
-Helper dapat membuat pasangan `_migration_test`; DATABASE_URL aplikasi tidak
-menjadi fallback. Untuk perubahan dokumentasi saja, periksa tautan relatif,
+Test integrasi wajib `TEST_DATABASE_URL` lokal tanpa query parameter/fragment
+dan `TEST_DATABASE_DISPOSABLE=1`. URL tanpa nama database: helper menurunkan
+dan membuat `sigura_<slug>_test` serta `_migration_test` dari slug worktree.
+DATABASE_URL aplikasi tidak menjadi fallback. Akun uji dan seed ada di
+[testing](docs/testing.md). Untuk perubahan dokumentasi saja, periksa tautan relatif,
 heading yang sudah ada di file, kecocokan perintah dengan manifest, dan
 `git diff --check`. Full test atau build aplikasi tidak wajib.
 

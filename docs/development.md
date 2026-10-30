@@ -112,13 +112,13 @@ pnpm build
 
 Pilih checks sesuai perubahan. Untuk perubahan dokumentasi saja, periksa tautan relatif, heading yang sudah ada di file, kecocokan perintah dengan `package.json`, dan `git diff --check`. Full test atau build aplikasi tidak wajib. Unit Vitest menggunakan config root; integrasi memakai config terpisah.
 
-Integration/E2E memerlukan TEST_DATABASE_URL eksplisit PostgreSQL lokal dengan nama aman berakhiran _test maksimal 53 karakter, tanpa query parameter/fragment, dan TEST_DATABASE_DISPOSABLE=1. Database tersebut harus sudah ada. DATABASE_URL aplikasi tidak pernah fallback. Helper dapat membuat database pasangan _migration_test pada server yang sama; account test membutuhkan izin yang sesuai.
+Integration/E2E memerlukan TEST_DATABASE_URL PostgreSQL lokal tanpa query parameter/fragment dan TEST_DATABASE_DISPOSABLE=1. URL cukup menunjuk server; helper menurunkan `sigura_<slug>_test` dan `sigura_<slug>_migration_test` dari slug worktree lalu membuatnya bila belum ada, jadi worktree paralel tidak berbagi DB. DATABASE_URL aplikasi tidak pernah fallback. Rincian dan akun uji ada di [testing](testing.md).
 
 ```bash
-export TEST_DATABASE_URL='postgresql://sigura_test:password_lokal@localhost:5432/sigura_test'
-export TEST_DATABASE_DISPOSABLE=1
-pnpm test:integration
-pnpm test:e2e
+cp .env.test.example .env.test   # isi USER
+set -a; . ./.env.test; set +a
+bun run test:integration
+bun run test:e2e
 ```
 
 Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Next asli. `useWebIntegrationDatabase()` di `tests/integration/web-database.ts` menimpa DATABASE_URL dengan TEST_DATABASE_URL yang lolos aturan di atas dan mematikan Redis, sebelum handler di-import dinamis. Session di-mock. Characterization test submit dan sync (`POST /api/submissions`, `/api/submissions/sync`) menjaga idempotensi, versi pin, mode, lokasi, wilayah, dan assignment pada use case submit di core:

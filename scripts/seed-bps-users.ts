@@ -1,11 +1,11 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
 import { readFileSync } from "fs";
+import { TEST_PASSWORD } from "../prisma/test-accounts";
 
 // Akun enumerator sintetis untuk dev/test (TESTING.md §4). Daftar username
 // asli tidak lagi ter-track; seed nyata membaca path dan password dari env.
 const SYNTHETIC_USERNAMES = Array.from({ length: 5 }, (_, i) => `uji.enumerator${String(i + 1).padStart(2, "0")}`);
-const TEST_PASSWORD = "Test1234!";
 
 export type SeedSource =
     | { kind: "real"; usernames: string[]; password: string; emailDomain: string }

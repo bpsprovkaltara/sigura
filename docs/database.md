@@ -104,7 +104,7 @@ Untuk perubahan baru: ubah schema serta SQL aditif yang direview, generate clien
 
 ## Seeding
 
-`pnpm db:seed` memanggil prisma/seed.ts; `pnpm create:admin` membuat admin dari environment; `pnpm seed:bps-users` tanpa env membuat lima enumerator sintetis `uji.enumeratorNN@test.local` (password `Test1234!`, ditolak di production); dengan `BPS_USERNAMES_FILE` (path daftar username di luar repo) dan `BPS_USER_PASSWORD` (minimal 12 karakter) ia membuat akun `<username>@bps.go.id`. Daftar asli tidak ter-track. Entrypoint web hanya menjalankan seed BPS bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada, failure dicatat tanpa menghentikan start. Workflow juga membuat admin bila belum ada. Seed akun tidak membuat master wilayah operasional: impor/release GIS tetap terpisah.
+`bun run db:seed` menanam akun uji seragam dari `prisma/test-accounts.ts` (lihat [testing](testing.md)) dan menolak production, host non-lokal, serta DB selain `sigura`, `*_dev`, `*_test`; `pnpm create:admin` membuat admin dari environment; `pnpm seed:bps-users` tanpa env membuat lima enumerator sintetis `uji.enumeratorNN@test.local` (password `Test1234!`, ditolak di production); dengan `BPS_USERNAMES_FILE` (path daftar username di luar repo) dan `BPS_USER_PASSWORD` (minimal 12 karakter) ia membuat akun `<username>@bps.go.id`. Daftar asli tidak ter-track. Entrypoint web hanya menjalankan seed BPS bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada, failure dicatat tanpa menghentikan start. Workflow juga membuat admin bila belum ada. Seed akun tidak membuat master wilayah operasional: impor/release GIS tetap terpisah.
 
 ## Aturan akses data
 
