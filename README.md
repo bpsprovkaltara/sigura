@@ -78,6 +78,7 @@ Kontak pelaporan keamanan: diisi operator — belum ditetapkan.
 | [database](docs/database.md) | Dua puluh model, enum, index, SQL runtime dan migrasi |
 | [operations](docs/operations.md) | Deployment, backup/restore, rollback dan insiden |
 | [development](docs/development.md) | Setup, commands, pengujian dan kontribusi |
+| [testing](docs/testing.md) | DB uji per worktree dan akun uji |
 | [HTTPS development](docs/setup/https-setup.md) | Sertifikat lokal, kamera/lokasi dan batas service worker |
 | [Ikon PWA](docs/setup/pwa-icons-guide.md) | Manifest dan aset ikon |
 | [GIS README](services/gis/README.md) | Paket NestJS dan pengujian yang diteruskan ke root |

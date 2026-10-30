@@ -49,7 +49,8 @@ jobs:
           - 5432:5432
     env:
       DATABASE_URL: postgresql://sigura:sigura_ci@localhost:5432/sigura_test
-      TEST_DATABASE_URL: postgresql://sigura:sigura_ci@localhost:5432/sigura_test
+      # Server saja; helper menurunkan sigura_main_test dari slug checkout.
+      TEST_DATABASE_URL: postgresql://sigura:sigura_ci@localhost:5432/
       TEST_DATABASE_DISPOSABLE: "1"
       NEXTAUTH_SECRET: ci-nextauth-secret
       NEXTAUTH_URL: http://localhost:3000

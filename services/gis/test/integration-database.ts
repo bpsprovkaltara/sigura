@@ -1,4 +1,16 @@
 import { PrismaClient } from "@prisma/client";
+import { basename } from "node:path";
+
+function snake(name: string): string {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
+/** Slug worktree untuk nama DB (TESTING.md §2): `main` di checkout utama, `snake(basename)` di `.claude/worktrees/<nama>`. */
+export function worktreeSlug(cwd = process.cwd(), env: Record<string, string | undefined> = process.env): string {
+    if (env.TEST_DB_SLUG) return snake(env.TEST_DB_SLUG);
+    const match = cwd.match(/\/\.claude\/worktrees\/([^/]+)/);
+    return match ? snake(basename(match[1])) : "main";
+}
 
 function configuredLocalUrl(): URL {
     const configured = process.env.TEST_DATABASE_URL;
@@ -21,7 +33,8 @@ function configuredLocalUrl(): URL {
     if (url.search || url.hash) {
         throw new Error("TEST_DATABASE_URL tidak boleh memakai query parameter atau fragment");
     }
-    const databaseName = decodeURIComponent(url.pathname.slice(1));
+    // Tanpa nama database: turunkan dari slug worktree supaya worktree paralel tidak berbagi DB.
+    const databaseName = decodeURIComponent(url.pathname.slice(1)) || `sigura_${worktreeSlug()}_test`;
     if (!/^[a-z0-9_]+_test$/.test(databaseName) || databaseName.length > 53) {
         throw new Error("TEST_DATABASE_URL harus memakai nama database aman yang berakhiran _test (maksimal 53 karakter)");
     }
@@ -40,7 +53,9 @@ export function migrationContractDatabaseUrl(): string {
 }
 
 export async function ensureIntegrationDatabase(): Promise<string> {
-    return integrationDatabaseUrl();
+    const targetUrl = integrationDatabaseUrl();
+    await ensureDatabaseExists(new URL(targetUrl).pathname.slice(1));
+    return targetUrl;
 }
 
 export async function ensureMigrationContractDatabase(): Promise<string> {
@@ -50,7 +65,10 @@ export async function ensureMigrationContractDatabase(): Promise<string> {
 }
 
 async function ensureDatabaseExists(databaseName: string): Promise<void> {
-    const adminUrl = configuredLocalUrl().toString();
+    // Database target bisa belum ada; buat lewat database `postgres` di server yang sama.
+    const adminTarget = configuredLocalUrl();
+    adminTarget.pathname = "/postgres";
+    const adminUrl = adminTarget.toString();
     const admin = new PrismaClient({ datasources: { db: { url: adminUrl } } });
     try {
         const existing = await admin.$queryRaw<Array<{ exists: boolean }>>`

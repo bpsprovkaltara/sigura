@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   integrationDatabaseUrl,
   migrationContractDatabaseUrl,
+  worktreeSlug,
 } from "../services/gis/test/integration-database";
 import { useWebIntegrationDatabase } from "./integration/web-database";
 
@@ -52,6 +53,22 @@ describe("disposable integration database boundary", () => {
       "postgresql://test:test@127.0.0.1:55432/sigura_migration_test",
     );
     expect(migrationContractDatabaseUrl()).not.toBe(integrationDatabaseUrl());
+  });
+
+  test("URL tanpa nama database memakai slug worktree", () => {
+    vi.stubEnv("TEST_DATABASE_DISPOSABLE", "1");
+    vi.stubEnv("TEST_DATABASE_URL", "postgresql://test:test@127.0.0.1:55432/");
+    vi.stubEnv("TEST_DB_SLUG", "Fitur-Baru");
+    expect(integrationDatabaseUrl()).toBe("postgresql://test:test@127.0.0.1:55432/sigura_fitur_baru_test");
+    expect(migrationContractDatabaseUrl()).toBe(
+      "postgresql://test:test@127.0.0.1:55432/sigura_fitur_baru_migration_test",
+    );
+  });
+
+  test("slug: main di checkout utama, basename snake di worktree", () => {
+    expect(worktreeSlug("/repo/sigura", {})).toBe("main");
+    expect(worktreeSlug("/repo/sigura/.claude/worktrees/test-db.accounts/services/gis", {})).toBe("test_db_accounts");
+    expect(worktreeSlug("/repo/sigura", { TEST_DB_SLUG: "lain" })).toBe("lain");
   });
 
   test("web harness menimpa DATABASE_URL aplikasi dan tidak pernah fallback ke sana", () => {
