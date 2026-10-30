@@ -56,6 +56,7 @@ Sumber [package.json](../package.json); semua script root:
 | test:integration:setup | `tsx services/gis/test/setup-integration-db.ts` |
 | test:integration | `pnpm test:integration:setup && vitest run --config vitest.integration.config.ts` |
 | test:e2e | `pnpm test:integration:setup && vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
+| test:e2e:web | `playwright test`, smoke matriks peran di Chromium headless |
 | db:seed | `tsx prisma/seed.ts` |
 | db:push | `prisma db push`, development saja |
 | db:studio | `prisma studio` |
@@ -130,7 +131,7 @@ pnpm exec vitest run --config vitest.integration.config.ts tests/integration/sub
 
 Ganti contoh credential sesuai DB disposable. Test memodifikasi schema/data; jangan menunjuk DB development bersama/produksi. Kontrak mencakup release/readiness, transaksi/lock, batch superseded, migrasi dan auth HTTP GIS. Root test:e2e adalah HTTP Nest, bukan browser web.
 
-Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai pnpm/Vitest. Belum ada harness Playwright/E2E web yang dipelihara. Smoke eksplisit untuk login, publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
+Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai pnpm/Vitest. E2E web Playwright (`bun run test:e2e:web`) baru mencakup smoke matriks peran; lihat [testing](testing.md#e2e-web). Smoke eksplisit untuk publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
 
 ## Debugging
 

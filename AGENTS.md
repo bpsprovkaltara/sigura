@@ -287,11 +287,14 @@ development bersama, bukan production.
 | Controller, parser, atau service di `services/gis/` | typecheck + unit test terfokus |
 | Registry/release Wilkerstat | `test:integration` termasuk readiness, transaksi, lock, batch superseded |
 | Boundary HTTP GIS | `test:e2e` termasuk 401/403, JWT admin, API key aktif/nonaktif, limit upload |
+| Role/akses halaman | `test:e2e:web` (smoke matriks peran Playwright) |
 | UI browser kritis | smoke login, publish, pengisian, offline→online, review, ekspor, peta terdampak |
 
-Belum ada script Playwright/E2E web yang dipelihara di `package.json`. Untuk
-alur browser kritis, lakukan smoke test eksplisit atau tambahkan harness dalam
-scope task — **jangan mengklaim E2E web lulus bila tidak dijalankan**.
+`test:e2e:web` (Playwright, `e2e/`) baru mencakup smoke matriks peran: login,
+halaman utama per peran, dan penolakan halaman peran lain. Alur browser kritis
+lain tetap butuh smoke eksplisit atau harness dalam scope task — **jangan
+mengklaim E2E web lulus bila tidak dijalankan**. Rincian di
+[testing](docs/testing.md#e2e-web).
 
 ### Pagar dependency refactor
 
