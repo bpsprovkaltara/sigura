@@ -82,3 +82,8 @@ next-env.d.ts
 
 # daftar username BPS asli: hanya di luar repo, lewat BPS_USERNAMES_FILE
 bps_username.txt
+
+# Playwright E2E web
+/e2e/.auth/
+/test-results/
+/playwright-report/

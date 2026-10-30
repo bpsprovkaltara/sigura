@@ -1,6 +1,6 @@
 # Testing
 
-Standar workspace ada di `TESTING.md` (§2–§4). Dokumen ini mencatat penerapannya di sigura.
+Standar workspace ada di `TESTING.md` (§2–§5). Dokumen ini mencatat penerapannya di sigura.
 
 ## Database uji
 
@@ -46,6 +46,30 @@ Sumber tunggal: `prisma/test-accounts.ts`. Sandi semua akun `TEST_PASSWORD=Test1
 | `tanpaunit@test.local` | ENUMERATOR | ya | Tanpa keanggotaan proyek |
 
 sigura membatasi data lewat `ProjectMember` dan `Assignment`, bukan unit. Seed belum membuat proyek, jadi `pegawai2` dan `tanpaunit` belum berbeda dari `enumerator` sampai ada fixture proyek.
+
+## E2E web
+
+```bash
+set -a; . ./.env.test; set +a
+bunx playwright install chromium   # sekali per mesin
+bun run test:e2e:web
+E2E_SKIP_BUILD=1 bun run test:e2e:web   # pakai .next yang sudah ada
+```
+
+`playwright.config.ts` menjalankan `next start` di port bebas (`reuseExistingServer: false`). Sebelum server start, setup integrasi dan `prisma/seed.ts` dijalankan ke `sigura_<slug>_e2e_test`, terpisah dari DB integrasi worktree yang sama. Lalu `bun run build`, kecuali `E2E_SKIP_BUILD=1`. `NEXTAUTH_SECRET` acak per run, Redis tidak dipakai, service worker PWA diblokir. Service GIS tidak dijalankan; log server `Unable to connect` dari halaman yang memanggil GIS itu wajar.
+
+- `e2e/auth.setup.ts` login lewat UI sekali per akun aktif dan menyimpan `storageState` di `e2e/.auth/` (gitignored).
+- `e2e/role-matrix.spec.ts` membuka halaman utama tiap akun (`homeForRole`), lalu satu halaman peran lain yang harus dikembalikan ke halaman utama oleh `proxy.ts`:
+
+| Akun | Halaman utama | Halaman peran lain |
+|---|---|---|
+| `admin` | `/kegiatan` | tidak ada (ADMIN boleh semua) |
+| `supervisor` | `/peta-tematik` | `/kegiatan` |
+| `enumerator`, `pegawai2`, `tanpaunit` | `/lapangan` (belum ada form) | `/wilkerstat` |
+
+- `nonaktif` ditolak dengan pesan "Akun Anda tidak aktif".
+
+Chromium headless. Trace, screenshot, dan video hanya disimpan saat gagal (`test-results/`). Job CI `e2e-web` memakai `postgis/postgis:16-3.5` dan mengunggah `test-results/` serta `playwright-report/` sebagai artefak `e2e-trace` bila gagal.
 
 ## Seed dev
 
