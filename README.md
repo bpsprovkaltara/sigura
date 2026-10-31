@@ -13,7 +13,7 @@ SIGURA adalah platform internal BPS Provinsi Kalimantan Utara untuk kegiatan pen
 
 ## Teknologi
 
-Versi resolved berasal dari kedua dokumen YAML di [pnpm-lock.yaml](pnpm-lock.yaml); Node dari [package.json](package.json), [.node-version](.node-version), dan Dockerfile.
+Versi resolved berasal dari [bun.lock](bun.lock); Bun dari [package.json](package.json) (`engines.bun`) dan Dockerfile (`oven/bun`).
 
 | Area | Versi/kontrak |
 |---|---|
