@@ -341,7 +341,9 @@ memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
 [API](docs/api.md), [database](docs/database.md), [operations](docs/operations.md),
 [development](docs/development.md), [HTTPS](docs/setup/https-setup.md),
 [ikon PWA](docs/setup/pwa-icons-guide.md), [GIS](services/gis/README.md) dan
-[Nginx opsional](nginx/README.md). Source otoritatif: package.json/lock,
+[Nginx opsional](nginx/README.md). [Testing](docs/testing.md) memuat DB uji per
+worktree, akun uji, dan E2E web; [`docs/agents/`](docs/agents/) berisi konfigurasi
+skill Matt (issue tracker, label triage, dokumen domain). Source otoritatif: package.json/lock,
 prisma/schema.prisma+migrations, next.config.ts, eslint config+allowlist,
 Dockerfile/Compose/entrypoint/workflows dan tests aktif.
 
