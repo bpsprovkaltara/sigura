@@ -2,13 +2,12 @@
 
 ## Prasyarat
 
-Node `>=20.19.0 <21` (file .node-version), Corepack/pnpm 12.6.0, PostgreSQL dengan PostGIS, Redis dan environment lokal. `node --version` dan `pnpm --version` harus cocok dengan manifest, bukan dokumentasi pnpm lama. Lockfile multi-document memuat package manager terpisah dari runtime.
+Bun 1.3.14 (`packageManager`; pnpm/npm ditolak `preinstall`), PostgreSQL dengan PostGIS, Redis dan environment lokal. `bun --version` harus cocok dengan manifest. Lockfile `bun.lock`.
 
 ## Setup lokal
 
 ```bash
-corepack enable
-pnpm install --frozen-lockfile
+bun install --frozen-lockfile
 cp .env.production.example .env
 ```
 
@@ -23,11 +22,11 @@ createdb sigura_dev
 Isi DATABASE_URL ke database development tersebut (mis. `postgresql://localhost:5432/sigura_dev`), REDIS_URL lokal, NEXTAUTH_URL=http://localhost:3000 dan NEXTAUTH_SECRET yang dibuat lewat `openssl rand -base64 32`. Isi ADMIN_EMAIL/PASSWORD/NAME untuk akun pertama; contoh file tidak berisi credential siap pakai.
 
 ```bash
-pnpm exec prisma generate
-pnpm db:push
-pnpm setup:postgis
-pnpm create:admin
-pnpm dev:all
+bunx prisma generate
+bun run db:push
+bun run setup:postgis
+bun run create:admin
+bun run dev:all
 ```
 
 Web :3000, GIS :4000. db:push hanya database development yang sengaja dipilih. Impor master nyata lewat UI/alur GIS, cek readiness lalu release versi; jangan membuat area sintetis. Docker tidak dipakai untuk development maupun test. Dockerfile dan Compose hanya untuk deployment.
@@ -40,35 +39,36 @@ Web :3000, GIS :4000. db:push hanya database development yang sengaja dipilih. I
 
 Sumber [package.json](../package.json); semua script root:
 
-| Script pnpm | Perintah manifest / makna |
+| Script | Perintah manifest / makna |
 |---|---|
-| dev | `next dev` |
-| dev:gis | `pnpm --filter sigura-gis dev` |
-| dev:all | `concurrently -k -n web,gis -c blue,green "next dev" "pnpm --filter sigura-gis dev"` |
-| dev:https | `concurrently -k -n web,https -c blue,green "next dev" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
-| build | `prisma generate && next build --webpack` |
-| start | `next start` |
+| dev | `bun --bun next dev` |
+| dev:gis | `bun --filter sigura-gis dev` |
+| dev:all | `concurrently -k -n web,gis -c blue,green "bun --bun next dev" "bun --filter sigura-gis dev"` |
+| dev:https | `concurrently -k -n web,https -c blue,green "bun --bun next dev" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
+| build | `prisma generate && bun --bun next build --webpack` |
+| start | `bun --bun next start` |
 | lint | `eslint` |
 | type-check | `tsc --noEmit` |
-| test | `vitest run` |
-| test:watch | `vitest` |
-| test:coverage | `vitest run --coverage` |
-| test:integration:setup | `tsx services/gis/test/setup-integration-db.ts` |
-| test:integration | `pnpm test:integration:setup && vitest run --config vitest.integration.config.ts` |
-| test:e2e | `pnpm test:integration:setup && vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
-| test:e2e:web | `playwright test`, smoke matriks peran di Chromium headless |
-| db:seed | `tsx prisma/seed.ts` |
+| test | `bun --bun vitest run` |
+| test:watch | `bun --bun vitest` |
+| test:coverage | `bun --bun vitest run --coverage` |
+| test:integration:setup | `bun services/gis/test/setup-integration-db.ts` |
+| test:integration | `bun run test:integration:setup && bun --bun vitest run --config vitest.integration.config.ts` |
+| test:e2e | `bun run test:integration:setup && bun --bun vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
+| db:seed | `bun prisma/seed.ts` |
 | db:push | `prisma db push`, development saja |
 | db:studio | `prisma studio` |
-| setup:postgis | `tsx scripts/setup-postgis.ts` |
-| test:gis:integration | `pnpm --filter sigura-gis test:integration` |
-| test:detect | `tsx scripts/test-detect-area.ts`, diagnostik DB |
-| retire:v1 | `tsx scripts/retire-v1.ts`, audit read-only tanpa flag |
-| test:db | `tsx scripts/test-db.ts`, diagnostik DB |
-| create:admin | `tsx scripts/create-admin.ts` |
-| seed:bps-users | `tsx scripts/seed-bps-users.ts` |
+| setup:postgis | `bun scripts/setup-postgis.ts` |
+| test:e2e:web | `playwright test`, smoke matriks peran di Chromium headless |
+| test:gis:integration | `bun --filter sigura-gis test:integration` |
+| test:detect | `bun scripts/test-detect-area.ts`, diagnostik DB |
+| retire:v1 | `bun scripts/retire-v1.ts`, audit read-only tanpa flag |
+| test:db | `bun scripts/test-db.ts`, diagnostik DB |
+| create:admin | `bun scripts/create-admin.ts` |
+| create:api-client | `bun scripts/create-api-client.ts` |
+| seed:bps-users | `bun scripts/seed-bps-users.ts` |
 
-Package GIS: dev `bun --watch --env-file=../../.env run src/main.ts`, start `bun --env-file=../../.env run src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `pnpm --workspace-root`; mereka bukan runner Bun atau suite unit khusus GIS yang terisolasi.
+Package GIS: dev `bun --watch --env-file=../../.env run src/main.ts`, start `bun --env-file=../../.env run src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `bun run --cwd ../..`; mereka bukan `bun test` atau suite unit khusus GIS yang terisolasi.
 
 ## Branching dan commit
 
@@ -103,12 +103,12 @@ TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma
 ## Testing
 
 ```bash
-pnpm test
-pnpm lint
-pnpm type-check
-pnpm --filter sigura-gis type-check
-pnpm test:coverage
-pnpm build
+bun run test
+bun run lint
+bun run type-check
+bun --filter sigura-gis type-check
+bun run test:coverage
+bun run build
 ```
 
 Pilih checks sesuai perubahan. Untuk perubahan dokumentasi saja, periksa tautan relatif, heading yang sudah ada di file, kecocokan perintah dengan `package.json`, dan `git diff --check`. Full test atau build aplikasi tidak wajib. Unit Vitest menggunakan config root; integrasi memakai config terpisah.
@@ -125,13 +125,13 @@ bun run test:e2e
 Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Next asli. `useWebIntegrationDatabase()` di `tests/integration/web-database.ts` menimpa DATABASE_URL dengan TEST_DATABASE_URL yang lolos aturan di atas dan mematikan Redis, sebelum handler di-import dinamis. Session di-mock. Characterization test submit dan sync (`POST /api/submissions`, `/api/submissions/sync`) menjaga idempotensi, versi pin, mode, lokasi, wilayah, dan assignment pada use case submit di core:
 
 ```bash
-pnpm test:integration:setup
-pnpm exec vitest run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
+bun run test:integration:setup
+bunx vitest run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
 ```
 
 Ganti contoh credential sesuai DB disposable. Test memodifikasi schema/data; jangan menunjuk DB development bersama/produksi. Kontrak mencakup release/readiness, transaksi/lock, batch superseded, migrasi dan auth HTTP GIS. Root test:e2e adalah HTTP Nest, bukan browser web.
 
-Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai pnpm/Vitest. E2E web Playwright (`bun run test:e2e:web`) baru mencakup smoke matriks peran; lihat [testing](testing.md#e2e-web). Smoke eksplisit untuk publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
+Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai Vitest. E2E web Playwright (`bun run test:e2e:web`) baru mencakup smoke matriks peran; lihat [testing](testing.md#e2e-web). Smoke eksplisit untuk publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
 
 ## Debugging
 

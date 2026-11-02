@@ -17,7 +17,7 @@ Versi resolved berasal dari [bun.lock](bun.lock); Bun dari [package.json](packag
 
 | Area | Versi/kontrak |
 |---|---|
-| Runtime dan paket | Node `>=20.19.0 <21`; pnpm 12.6.0 |
+| Runtime dan paket | Bun 1.3.14 (`packageManager`, `engines.bun >=1.3.14`) |
 | Web | Next.js 16.3.3; React/React DOM 19.2.8 |
 | GIS | NestJS 10, workspace `services/gis` |
 | Persistence | Prisma/client 5.22.0; PostgreSQL + PostGIS |
@@ -31,22 +31,21 @@ Versi resolved berasal dari [bun.lock](bun.lock); Bun dari [package.json](packag
 Siapkan PostgreSQL/PostGIS dan Redis lokal terlebih dahulu. Langkah ini hanya untuk database development baru yang sengaja dipilih.
 
 ```bash
-corepack enable
-pnpm install --frozen-lockfile
+bun install --frozen-lockfile
 cp .env.production.example .env
 ```
 
 Edit `.env`: tambah `DATABASE_URL` untuk DB lokal, atur `REDIS_URL`, `NEXTAUTH_URL=http://localhost:3000`, `NEXTAUTH_SECRET` hasil `openssl rand -base64 32`, serta `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` untuk akun pertama. GIS lokal memakai `GIS_URL=http://localhost:4000` secara default. Nilai example bukan credential siap pakai.
 
 ```bash
-pnpm exec prisma generate
-pnpm db:push
-pnpm setup:postgis
-pnpm create:admin
-pnpm dev:all
+bunx prisma generate
+bun run db:push
+bun run setup:postgis
+bun run create:admin
+bun run dev:all
 ```
 
-Web tersedia di `http://localhost:3000`, GIS di `http://localhost:4000`. `pnpm dev` menjalankan web saja; `pnpm dev:gis` menjalankan GIS saja. Master wilayah nyata harus dimuat dan dirilis melalui alur GIS sebelum pengumpulan berwilayah siap; setup tidak membuat data wilayah sintetis. Rincian, seluruh scripts, dan pengujian ada di [development](docs/development.md).
+Web tersedia di `http://localhost:3000`, GIS di `http://localhost:4000`. `bun run dev` menjalankan web saja; `bun run dev:gis` menjalankan GIS saja. Master wilayah nyata harus dimuat dan dirilis melalui alur GIS sebelum pengumpulan berwilayah siap; setup tidak membuat data wilayah sintetis. Rincian, seluruh scripts, dan pengujian ada di [development](docs/development.md).
 
 HTTPS development: [panduan HTTPS](docs/setup/https-setup.md). Service worker next-pwa dinonaktifkan pada `NODE_ENV=development`; pengujian outbox tidak menggantikan smoke PWA produksi.
 

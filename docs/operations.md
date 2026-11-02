@@ -29,7 +29,7 @@ Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, GIS_API_KEY, 
 
 ## Build dan image
 
-Dockerfile web: Node 20.19 Alpine, Corepack/pnpm frozen lock workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres_data; Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
+Dockerfile web: `oven/bun:1.3.14-alpine`, `bun install --frozen-lockfile` workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres_data; Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
 
 Image GIS menyalin `src/` root, `tsconfig.json` root, dan `services/gis/tsconfig.json`, lalu menjalankan `bun run src/main.ts` dari `services/gis/`. Entrypoint GIS hanya menunggu database dengan `SELECT 1`. Entrypoint web tetap satu-satunya yang menjalankan SQL 20260719 dan 20260725. Jangan menambah file migrasi fiktif.
 
@@ -48,8 +48,8 @@ flowchart TD
 Alur ini adalah kontrak workflow. Standardisasi docs tidak menjalankan deployment.
 
 1. Operator memeriksa source/release, secret, volume, kapasitas dan backup yang bisa dipulihkan. Workflow backup memakai continue-on-error; keberadaan step itu tidak membuktikan backup valid.
-2. Push main atau workflow_dispatch menjalankan checkout, Corepack, pembuatan environment secret, backup, down, build --no-cache, lalu up.
-3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal (hanya bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada) kemudian node server.js. Compose menjalankan GIS setelah healthcheck app pada `/api/auth/providers`, jadi GIS start sesudah proses web menggantikan entrypoint. Entrypoint GIS tidak memutar migrasi; ia menunggu database lalu start.
+2. Push main atau workflow_dispatch menjalankan checkout, pembuatan environment secret, backup, down, build --no-cache, lalu up.
+3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal (hanya bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada) kemudian `bun server.js`. Compose menjalankan GIS setelah healthcheck app pada `/api/auth/providers`, jadi GIS start sesudah proses web menggantikan entrypoint. Entrypoint GIS tidak memutar migrasi; ia menunggu database lalu start.
 4. Workflow memeriksa DB dan environment, mengulang SQL 20260719, lalu query minimal satu versi ACTIVE dan Area pada versi ACTIVE. Gate wajib fail-closed; import/release master dilakukan lewat workflow GIS yang disetujui, tidak otomatis deployment.
 5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image. Tanpa `BPS_USERNAMES_FILE`, seed BPS di production dilewati; daftar username asli tidak ada di image. Untuk menambah akun BPS, operator menyalin daftar dari luar repo lalu menjalankan seed sekali:
 
@@ -98,7 +98,7 @@ Catat commit/image sebelum deploy. Hentikan mutasi dan pilih image/source sebelu
 
 ### Retirement V1
 
-`pnpm retire:v1` tanpa flag melakukan audit read-only. Mode --apply berada di luar deployment/CI dan hanya operator berwenang setelah maintenance window, backup nonkosong valid serta restore test. Gate script memerlukan --confirm=RETIRE_SIGURA_V1, --backup-verified=RESTORE_TESTED dan --backup-file=/absolute/path/backup.sql; script memeriksa data migrasi, audit APPROVED dan kesetaraan wilayah sebelum drop dalam transaksi. Dokumentasi ini tidak menjalankan audit/retirement dan tidak memberikan izin --apply.
+`bun run retire:v1` tanpa flag melakukan audit read-only. Mode --apply berada di luar deployment/CI dan hanya operator berwenang setelah maintenance window, backup nonkosong valid serta restore test. Gate script memerlukan --confirm=RETIRE_SIGURA_V1, --backup-verified=RESTORE_TESTED dan --backup-file=/absolute/path/backup.sql; script memeriksa data migrasi, audit APPROVED dan kesetaraan wilayah sebelum drop dalam transaksi. Dokumentasi ini tidak menjalankan audit/retirement dan tidak memberikan izin --apply.
 
 Jangan menghidupkan Business/SLSBoundary, sync/IndexedDB lama, fallback geometri atau script migrasi satu kali yang dipensiunkan.
 

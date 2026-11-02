@@ -11,8 +11,8 @@ Ikuti [setup root](../../README.md#mulai-cepat) agar dependency, client Prisma,
 PostGIS dan environment sudah tersedia. Jalankan dari root:
 
 ```bash
-pnpm dev:gis
-pnpm --filter sigura-gis type-check
+bun run dev:gis
+bun --filter sigura-gis type-check
 ```
 
 NEXTAUTH_SECRET harus sama dengan web. DATABASE_URL menunjuk database yang
@@ -25,7 +25,7 @@ juga. Jangan memakai `tsx`: decorator metadata tidak di-emit sehingga DI Nest
 kosong. typecheck/type-check `tsc --noEmit`,
 prisma:generate terhadap schema root.
 test, test:coverage, test:integration:setup, test:integration dan test:e2e
-meneruskan ke scripts root memakai pnpm --workspace-root. Integrasi/HTTP E2E
+meneruskan ke scripts root memakai `bun run --cwd ../..`. Integrasi/HTTP E2E
 memerlukan PostGIS lokal disposable dengan TEST_DATABASE_URL dan
 TEST_DATABASE_DISPOSABLE=1; tidak memakai DATABASE_URL aplikasi sebagai fallback.
 
