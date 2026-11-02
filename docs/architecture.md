@@ -13,7 +13,7 @@ SIGURA memisahkan proses Next.js dan NestJS GIS, dengan database bersama. Refact
 
 ## Tech stack
 
-Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, pnpm 12.6.0 dan NestJS 10. Lockfile root terdiri dari dokumen package manager dan dokumen runtime; [README](../README.md#teknologi) merangkum stack. PostgreSQL/PostGIS menyimpan JSONB dan geometri; Redis dipakai cache/rate limit; Dexie menyimpan outbox di browser.
+Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, Bun 1.3.14 (package manager dan runtime) dan NestJS 10. Lockfile root `bun.lock`; [README](../README.md#teknologi) merangkum stack. PostgreSQL/PostGIS menyimpan JSONB dan geometri; Redis dipakai cache/rate limit; Dexie menyimpan outbox di browser.
 
 ## System context
 

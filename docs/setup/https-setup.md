@@ -30,7 +30,7 @@ atau private key server. Ini trust lokal untuk perangkat uji, bukan CA publik.
 ## Jalankan dan akses
 
 ```bash
-pnpm dev:https
+bun run dev:https
 ```
 
 Next berjalan HTTP :3000; local-ssl-proxy HTTPS :3001 dengan hostname 0.0.0.0.
