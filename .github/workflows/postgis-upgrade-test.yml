@@ -1,0 +1,65 @@
+name: PostGIS upgrade test
+
+# Menguji scripts/upgrade-postgis-16.sh pada volume PG14 sintetis: schema baseline
+# nyata + baris geometri, upgrade, verifikasi, lalu run kedua harus no-op.
+on:
+  pull_request:
+    paths:
+      - scripts/upgrade-postgis-16.sh
+      - docker-compose.yml
+      - .github/workflows/postgis-upgrade-test.yml
+  workflow_dispatch:
+
+env:
+  COMPOSE_PROJECT_NAME: sigura
+  POSTGRES_PASSWORD: ci-postgres-password
+  NEXTAUTH_SECRET: ci-nextauth-secret-ci-nextauth-secret
+  UPGRADE_DUMP_DIR: ${{ github.workspace }}/upgrade-dumps
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Missing PG14 volume fails closed
+        run: |
+          if ./scripts/upgrade-postgis-16.sh; then echo "harus gagal tanpa volume PG14"; exit 1; fi
+          ! docker volume inspect sigura_postgres16_data >/dev/null 2>&1
+
+      - name: Seed PG14 volume
+        run: |
+          docker volume create sigura_postgres_data
+          docker run -d --name seed14 -v sigura_postgres_data:/var/lib/postgresql/data \
+            -e POSTGRES_USER=sigura -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" -e POSTGRES_DB=sigura_production \
+            imresamu/postgis:14-3.5-alpine
+          for i in $(seq 1 60); do
+            if docker logs seed14 2>&1 | grep -q 'PostgreSQL init process complete' \
+              && docker exec seed14 pg_isready -U sigura -d sigura_production >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec -i seed14 psql -U sigura -d sigura_production -v ON_ERROR_STOP=1 < prisma/bootstrap/baseline.sql
+          docker exec -i seed14 psql -U sigura -d sigura_production -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE gis_reader LOGIN PASSWORD 'ci-reader';
+          CREATE TABLE upgrade_probe (id int PRIMARY KEY, g geometry(Point, 4326));
+          INSERT INTO upgrade_probe SELECT i, ST_SetSRID(ST_MakePoint(116 + i / 1000.0, 3 + i / 1000.0), 4326)
+          FROM generate_series(1, 5000) i;
+          CREATE INDEX upgrade_probe_g ON upgrade_probe USING gist (g);
+          GRANT SELECT ON upgrade_probe TO gis_reader;
+          SQL
+          docker rm -f seed14
+
+      - name: Upgrade (first run)
+        run: ./scripts/upgrade-postgis-16.sh
+
+      - name: Verify PG16 data
+        run: |
+          docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SHOW server_version' | grep -E '^16\.'
+          test "$(docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM upgrade_probe WHERE ST_IsValid(g)')" = 5000
+          docker compose exec -T db psql -U sigura -d sigura_production -Atc "SELECT to_regclass('\"Submission\"') IS NOT NULL" | grep -x t
+          docker compose exec -T db psql -U sigura -d sigura_production -Atc "SELECT count(*) FROM pg_indexes WHERE indexname = 'upgrade_probe_g'" | grep -x 1
+          docker compose exec -T db psql -U sigura -d sigura_production -Atc "SELECT has_table_privilege('gis_reader', 'upgrade_probe', 'SELECT')" | grep -x t
+          docker volume inspect sigura_postgres_data >/dev/null
+
+      - name: Upgrade (second run is a no-op)
+        run: ./scripts/upgrade-postgis-16.sh | tee second.log && grep -q 'sudah ada, lewati' second.log

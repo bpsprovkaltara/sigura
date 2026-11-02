@@ -2,7 +2,7 @@
 
 ## Overview
 
-PostgreSQL dengan PostGIS dan Prisma/client 5.22.0. Compose memakai `imresamu/postgis:14-3.5-alpine`; CI integrasi memakai `postgis/postgis:16-3.5`, jadi keduanya tidak identik. Sumber kontrak [schema.prisma](../prisma/schema.prisma), [migrations](../prisma/migrations/), [setup-postgis](../scripts/setup-postgis.ts) dan adapter spasial. Schema mempunyai 20 model; kolom Json menggunakan JSONB PostgreSQL.
+PostgreSQL dengan PostGIS dan Prisma/client 5.22.0. Compose memakai `imresamu/postgis:16-3.5-alpine` (volume `postgres16_data`); CI integrasi memakai `postgis/postgis:16-3.5`, major PostgreSQL dan PostGIS sama. Sumber kontrak [schema.prisma](../prisma/schema.prisma), [migrations](../prisma/migrations/), [setup-postgis](../scripts/setup-postgis.ts) dan adapter spasial. Schema mempunyai 20 model; kolom Json menggunakan JSONB PostgreSQL.
 
 Geometry dinyatakan `Unsupported`: Area/AreaStage/PolygonFeature MultiPolygon SRID 4326, Submission/Attachment Point SRID 4326. Prisma melacak kolom tetapi tidak memberi API baca/tulis typed; SQL PostGIS tetap diperlukan.
 

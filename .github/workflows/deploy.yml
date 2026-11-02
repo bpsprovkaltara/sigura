@@ -45,6 +45,11 @@ jobs:
         run: |
           docker compose down || true
 
+      # Sekali jalan: salin data PG14 ke volume PG16 sebelum app start. Dilewati bila
+      # volume PG16 sudah ada. Dump disimpan di ~/sigura-backups pada runner.
+      - name: Upgrade PostGIS 14 to 16 (one-off)
+        run: ./scripts/upgrade-postgis-16.sh
+
       - name: Build and start containers
         run: |
           export DOCKER_BUILDKIT=1
