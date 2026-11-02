@@ -30,7 +30,7 @@ bun run test:e2e
 
 CI memakai `postgis/postgis:16-3.5` dan `TEST_DATABASE_URL` tanpa nama database, sehingga run CI memakai `sigura_main_test`.
 
-`docker-compose.yml` masih PostGIS 14: volume `postgres_data` produksi berisi data PG14, jadi naik ke PG16 butuh dump/restore terkontrol, bukan ganti image.
+`docker-compose.yml` memakai PostGIS 16 (`imresamu/postgis:16-3.5-alpine`), sama major dengan CI. Data PG14 lama disalin sekali lewat dump/restore; lihat [upgrade PostGIS 16](operations.md#upgrade-postgis-14-ke-16).
 
 ## Akun uji
 

@@ -1,11 +1,13 @@
 services:
   # PostgreSQL Database
   db:
-    # PostGIS wajib untuk Area.geom (wilkerstat) — PG major sama, volume existing kompatibel.
+    # PostGIS wajib untuk Area.geom (wilkerstat). PG16 memakai volume baru
+    # postgres16_data; data PG14 (volume postgres_data) disalin sekali oleh
+    # scripts/upgrade-postgis-16.sh saat deploy dan volume lama dipertahankan.
     # imresamu/postgis (bukan postgis/postgis resmi): sama persis kontennya, tapi
-    # publish multi-arch (amd64+arm64) — postgis/postgis:14-3.5-alpine hanya amd64,
+    # publish multi-arch (amd64+arm64) — image resmi alpine hanya amd64,
     # jadi lewat emulasi QEMU di server/dev arm64 (mis. Apple Silicon, AWS Graviton).
-    image: imresamu/postgis:14-3.5-alpine
+    image: imresamu/postgis:16-3.5-alpine
     container_name: sigura-db
     restart: unless-stopped
     environment:
@@ -15,7 +17,7 @@ services:
       # Tune for concurrent connections
       POSTGRES_MAX_CONNECTIONS: 200
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres16_data:/var/lib/postgresql/data
     ports:
       - "5433:5432"
     networks:
@@ -201,7 +203,7 @@ services:
   #     - sigura-network
 
 volumes:
-  postgres_data:
+  postgres16_data:
     driver: local
   uploads_data:
     driver: local

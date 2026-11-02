@@ -29,7 +29,7 @@ Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, GIS_API_KEY, 
 
 ## Build dan image
 
-Dockerfile web: `oven/bun:1.3.14-alpine`, `bun install --frozen-lockfile` workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres_data; Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
+Dockerfile web: `oven/bun:1.3.14-alpine`, `bun install --frozen-lockfile` workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres16_data (PG14 lama: postgres_data, dipertahankan untuk rollback); Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
 
 Image GIS menyalin `src/` root, `tsconfig.json` root, dan `services/gis/tsconfig.json`, lalu menjalankan `bun run src/main.ts` dari `services/gis/`. Entrypoint GIS hanya menunggu database dengan `SELECT 1`. Entrypoint web tetap satu-satunya yang menjalankan SQL 20260719 dan 20260725. Jangan menambah file migrasi fiktif.
 
@@ -91,6 +91,27 @@ docker compose exec -T db pg_dump -U sigura sigura_production > backup.sql
 ```
 
 Uji restore pada instance disposable terpisah, cocokkan jumlah/constraint/version/attachments dan checksum backup. Restore produksi hanya oleh operator pada maintenance window setelah menghentikan mutasi, menggunakan koneksi target yang sudah diverifikasi. make backup-db/restore-db adalah wrapper legacy; jangan menjalankannya dari agent tanpa instruksi operator.
+
+### Upgrade PostGIS 14 ke 16
+
+Compose memakai `imresamu/postgis:16-3.5-alpine` dengan volume baru `postgres16_data`. Data PG14 di volume `postgres_data` tidak bisa dibaca PG16, jadi deploy menyalinnya sekali lewat `scripts/upgrade-postgis-16.sh` (step "Upgrade PostGIS 14 to 16" di `deploy.yml`, setelah `down` dan sebelum `up`):
+
+1. Bila volume `sigura_postgres16_data` sudah ada, script berhenti tanpa perubahan. Bila `sigura_postgres_data` tidak ditemukan, script **gagal** (fail-closed) agar nama project yang keliru tidak menghasilkan database kosong; instalasi baru diizinkan hanya dengan `ALLOW_EMPTY_PG16=1`.
+2. Script menyalakan container PG14 sementara dari `sigura_postgres_data` dan menjalankan `pg_dump -Fc` ke `~/sigura-backups/pre_postgis16_<waktu>.dump` di runner, ditambah role global (`pg_dumpall --globals-only`) ke `<dump>.globals.sql`. Jumlah baris setiap tabel dicatat ke `<dump>.counts.old`.
+3. Service `db` PG16 dinyalakan dan menunggu init selesai. `sigura_production` dibuat ulang kosong dari `template0`, role global diterapkan, lalu `pg_restore --exit-on-error` dijalankan. Ekstensi PostGIS ikut dipulihkan dari dump.
+4. Jumlah baris target (`<dump>.counts.new`) wajib sama persis dengan sumber. Script lalu mencetak `server_version` dan `postgis_full_version()`.
+5. Bila gagal, container dan volume PG16 setengah jadi dihapus. Volume PG14 tetap utuh, dan deploy berikutnya mengulang dari awal.
+
+Sesudah step itu deploy berjalan seperti biasa: app start, entrypoint melewati bootstrap karena tabel `Submission` sudah ada, lalu gate Wilkerstat ACTIVE + Area harus lulus.
+
+Operator, sebelum merge PR upgrade:
+
+- Pilih maintenance window; aplikasi mati sejak `docker compose down` sampai restore selesai.
+- Pastikan disk runner cukup untuk dump dan volume baru (sekitar 2× ukuran data).
+- Periksa role yang ada (read-only): `docker exec sigura-db psql -U sigura -Atc '\du'`. Role selain `sigura` disalin lewat `globals.sql`.
+- Sesudah deploy sehat, smoke login, peta, dan ekspor. Simpan dump di lokasi aman di luar runner.
+
+Rollback: revert commit upgrade (Compose kembali ke `imresamu/postgis:14-3.5-alpine` + `postgres_data`), lalu deploy. Data yang ditulis setelah upgrade hanya ada di PG16; ekspor dulu sebelum rollback. Sebelum upgrade diterapkan ulang setelah rollback, ekspor data yang perlu dari PG16 lalu hapus atau ganti nama `sigura_postgres16_data`. Jika tidak, script melihat volume itu sudah ada, melewati penyalinan, dan PG16 berjalan dengan snapshot lama sehingga tulisan selama rollback hilang. Hapus `sigura_postgres_data` hanya setelah PG16 terbukti stabil, dengan keputusan operator.
 
 ## Rollback
 
