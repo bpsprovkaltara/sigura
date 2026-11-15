@@ -69,7 +69,13 @@ E2E_SKIP_BUILD=1 bun run test:e2e:web   # pakai .next yang sudah ada
 
 - `nonaktif` ditolak dengan pesan "Akun Anda tidak aktif".
 
+`test:e2e:web` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu, lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run dibatasi `globalTimeout` 45 menit. Sub-agent tidak menjalankan lane ini; gate menjalankannya sekali. `test:e2e` (tanpa `:web`) adalah suite API di Vitest tanpa browser dan tidak memakai slot.
+
 Chromium headless. Trace, screenshot, dan video hanya disimpan saat gagal (`test-results/`). Job CI `e2e-web` memakai `postgis/postgis:16-3.5` dan mengunggah `test-results/` serta `playwright-report/` sebagai artefak `e2e-trace` bila gagal.
+
+## Profil lane
+
+Sigura adalah app Next.js full stack dengan service NestJS GIS (`TESTING.md` §9). Bobot utama test ada di tier unit dan integration, termasuk suite API GIS terhadap PostGIS uji. Lane browser hanya untuk smoke matriks peran dengan axe dan beberapa journey UI. Test baru untuk logika atau otorisasi masuk ke tier integration, bukan ke E2E web.
 
 ## Seed dev
 

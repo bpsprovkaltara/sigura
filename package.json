@@ -28,7 +28,7 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "setup:postgis": "bun scripts/setup-postgis.ts",
-    "test:e2e:web": "playwright test",
+    "test:e2e:web": "scripts/browser-slot.sh playwright test",
     "test:gis:integration": "bun --filter sigura-gis test:integration",
     "test:detect": "bun scripts/test-detect-area.ts",
     "retire:v1": "bun scripts/retire-v1.ts",
