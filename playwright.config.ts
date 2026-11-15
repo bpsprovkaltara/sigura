@@ -27,7 +27,10 @@ const build = process.env.E2E_SKIP_BUILD === "1" ? "" : "bun run build && ";
 export default defineConfig({
     testDir: "e2e",
     forbidOnly: !!process.env.CI,
-    workers: process.env.CI ? 1 : undefined,
+    // PW_WORKERS adalah anggaran mesin (TESTING.md §5e); jangan kembali ke default Playwright.
+    workers: process.env.CI ? 1 : Number(process.env.PW_WORKERS ?? 2),
+    // Run yang macet harus melepas browser slot. Mencakup build dan seed di webServer.
+    globalTimeout: 45 * 60_000,
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
     use: {
         baseURL,
