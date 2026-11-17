@@ -14,51 +14,38 @@ boundary masing-masing.
 
 ## Stack
 
-| Teknologi | Kontrak terverifikasi |
-|---|---|
-| Runtime dan paket | Bun 1.3.14 (`packageManager`, `engines.bun >=1.3.14`; pnpm/npm ditolak `preinstall`) |
-| Web | Next 16.3.3, React/React DOM 19.2.8 |
-| GIS | NestJS 10 |
-| Persistence | Prisma/client 5.22.0, PostgreSQL/PostGIS |
-| Bahasa/test | TypeScript 5.9.3, Vitest 4.1.8 |
-| UI/offline | Tailwind 4.3.3, shadcn/Radix, MapLibre, Figtree, Dexie 4 |
-| Auth/form/state | NextAuth 4, rjsf 6/AJV 8, Zod, TanStack Query 5 |
-
-Aplikasi di `src/` adalah Next.js. NestJS 10 hanya proses GIS. Jangan
-menerapkan module, controller, guard, pipe, atau `class-validator` Nest pada
-route handler, Server Action, atau komponen Next.
-
-Versi resolved dari `bun.lock`; rentang manifest bukan versi resolved.
+Versi dan tech stack: lihat `docs/architecture.md` (bagian Tech stack) dan `README.md`.
+NestJS hanya di `services/gis/` — jangan terapkan pola Nest pada aplikasi Next di `src/`.
 
 ## Perintah
 
 ```bash
-bun install --frozen-lockfile
-bun run dev             # web
-bun run dev:gis         # service GIS
-bun run dev:all
-bunx prisma generate
-bun run setup:postgis
+pnpm install --frozen-lockfile
+pnpm dev             # web
+pnpm dev:gis         # service GIS
+pnpm dev:all
+pnpm exec prisma generate
+pnpm setup:postgis
 ```
 
-`bun run db:push` hanya untuk database development yang sengaja dipilih.
+`pnpm db:push` hanya untuk database development yang sengaja dipilih.
 Produksi memakai migrasi aditif terkontrol — jangan menjalankan schema sync
 destruktif di entrypoint.
 
-Audit retirement V1 aman dibaca: `bun scripts/retire-v1.ts` (tanpa flag =
+Audit retirement V1 aman dibaca: `pnpm exec tsx scripts/retire-v1.ts` (tanpa flag =
 read-only). Mode `--apply` **destruktif** dan hanya untuk operator berwenang
 dalam maintenance window setelah backup tervalidasi dan restore test berhasil.
 Jangan dijalankan dari agent maupun CI.
 
 Scripts lengkap/verbatim ada di [development](docs/development.md#scripts).
-Script GIS test/coverage/integration/e2e meneruskan ke script root dengan
-`bun run --cwd ../..`, bukan `bun test` atau unit scope GIS terisolasi. Produksi SQL runtime memakai
+Script GIS test/coverage/integration/e2e memakai `pnpm --workspace-root`, bukan
+runner Bun atau unit scope GIS terisolasi. Produksi SQL runtime memakai
 `prisma db execute` melalui koneksi langsung.
 
 ## Sumber kebenaran
 
 Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
-`services/gis/package.json`, `bun.lock`, konfigurasi TypeScript; (2) kontrak data
+`services/gis/package.json`, `pnpm-lock.yaml`, konfigurasi TypeScript; (2) kontrak data
 `prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
 `src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
 `docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
@@ -70,44 +57,8 @@ menentukan perilaku nyata.
 
 ## Struktur / Lapisan
 
-Bun adalah runtime dan package manager (`bun.lock` dan field
-`packageManager`). Next.js 16.3.3 + React 19.2.8 di `src/` menangani UI, session, form,
-submission, review, ekspor, dan PWA. NestJS 10 hanya hidup di `services/gis/`
-untuk API Wilkerstat, polygon, data tematik, dan endpoint GIS yang tidak
-dilayani route Next. Persistence bersama PostgreSQL +
-PostGIS + Prisma 5. Form engine JSON Schema lewat rjsf; komponen shadcn/Radix.
-Peta MapLibre; operasi geometri persisten dikerjakan PostGIS. Offline enumerator
-memakai Dexie (outbox V2 + snapshot form/wilayah).
-
-Next dan GIS berbagi database tapi punya boundary proses dan autentikasi
-masing-masing.
-
-```text
-Browser
-  ├─ Next.js 16.3.3: UI, session, form, submission, review, export
-  │    └─ /api/gis → gis-proxy ── proxy server-side ──┐
-  └─ tidak pernah memegang GIS_API_KEY              │
-                                                    ▼
-                                          NestJS GIS service
-                                    JWT admin | API key eksternal
-                                                    │
-                                                    ▼
-                                      PostgreSQL + PostGIS + Prisma
-```
-
-Tiga route statis `/api/gis/areas`, `/api/gis/areas/list`, dan `/api/gis/areas/geojson` memakai composition langsung. URL GIS lain memakai rewrite afterFiles ke
-`src/app/api/gis-proxy/[...path]/route.ts`, jalan browser menuju service GIS.
-Proxy mengambil session token httpOnly, meneruskannya sebagai Bearer JWT/JWE,
-dan menambahkan `GIS_API_KEY` **hanya di server** bila dikonfigurasi. Jangan
-menghubungkan browser langsung ke service GIS dan jangan membocorkan API key ke
-bundle klien.
-
-
-Struktur aktual juga memuat `src/core/`, `src/application/composition/`,
-`src/infrastructure/`, `src/interface-adapters/` dan kontrak `src/shared/`.
-UI utama masih di `src/components/` dan `src/modules/`; `presentation/` adalah
-target refactor. Raw SQL spasial berada di adapter
-`src/infrastructure/database/repositories/spatial/`. Nest GIS tetap proses terpisah.
+Lapisan target, proxy GIS, raw SQL spasial, dan kontrak lint: lihat `docs/architecture.md`.
+Browser tidak pernah memegang `GIS_API_KEY`.
 
 ## Invariant dan alur
 
@@ -213,31 +164,25 @@ boleh terus naik.
 
 Alur minimum: pahami konteks, lakukan perubahan terarah, verifikasi sesuai
 dampak, reviu, lalu laporkan hasil dan batasnya. Tool atau skill yang kebetulan
-terpasang boleh membantu mencapai hasil itu. Kolega menyelesaikan pekerjaan
-yang sama lewat perintah dan proses di repo ini.
+terpasang boleh membantu; kolega menyelesaikan pekerjaan lewat perintah dan
+proses di repo ini.
 
-- Pahami konteks dari kode, test, package script, dan diff sebelum mengubah.
-  Cari dulu; jangan membaca file besar utuh bila pencarian sudah cukup. Jika
-  indeks `.codegraph/` ada di root, pakai untuk mencari simbol. Jika tidak ada,
-  pakai pencarian teks di repo.
-- **Untuk perilaku version-sensitive** Next.js 16.3.3, React 19.2.8, Prisma 5,
-  Dexie, atau library lain di aplikasi web: rujuk dokumentasi resmi versi aktif.
-  NestJS 10 hanya bila perubahan menyentuh `services/gis/`. Catat versi yang
-  diverifikasi dan jangan menerapkan contoh dari major version lain.
-- Untuk fitur atau bug: mulai dari test yang gagal, implementasi minimal, lalu
-  refactor. **Jangan mengubah test hanya untuk menyembunyikan defect.**
-- Jaga fungsi kecil, error eksplisit, data immutable. Jangan memutasi
-  object/array yang diterima dari caller.
-- Kerjakan hanya file yang termasuk tugas. Jangan menimpa working tree orang lain.
-- Ikuti struktur heading yang sudah ada di tiap dokumen. `PRODUCT.md` dan
-  `DESIGN.md` berada di root; dokumen durabel lain di `docs/`. Artefak sesi
-  tidak di-commit.
-- Networked tools read-only secara default; memodifikasi resource eksternal
-  butuh persetujuan eksplisit.
-- Perubahan kode web wajib menjalankan tes yang relevan serta `bun run lint` dan
-  `bun run type-check` bila menyentuh tipe atau lint. Matriks lengkap ada di
-  [Verifikasi](#verifikasi). Laporkan perintah yang tidak dijalankan dan
-  alasannya.
+- Pahami konteks dari kode, test, package script, dan diff. Cari dulu; baca
+  file besar utuh hanya bila perlu.
+- Perilaku version-sensitive Next.js 16.3.3, React 19.2.8, Prisma 5, Dexie:
+  rujuk dokumentasi resmi versi aktif. NestJS 10 hanya bila menyentuh
+  `services/gis/`. Jangan menerapkan contoh major version lain.
+- Fitur/bug: mulai dari test yang gagal, implementasi minimal, lalu refactor.
+  **Jangan mengubah test hanya untuk menyembunyikan defect.**
+- Fungsi kecil, error eksplisit, data immutable. Jangan mutasi object/array
+  dari caller. Kerjakan hanya file dalam tugas; jangan timpa working tree orang lain.
+- Ikuti heading dokumen. `PRODUCT.md` dan `DESIGN.md` di root; dokumen durabel
+  lain di `docs/`. Artefak sesi tidak di-commit.
+- Networked tools read-only secara default; mutasi resource eksternal butuh
+  persetujuan eksplisit.
+- Perubahan kode web: tes relevan plus `pnpm lint` dan `pnpm type-check` bila
+  menyentuh tipe/lint ([Verifikasi](#verifikasi)). Laporkan perintah yang tidak
+  dijalankan dan alasannya.
 
 ### Workflow lintas-agent
 
@@ -256,21 +201,21 @@ melanjutkan.
 Web, dari root repositori:
 
 ```bash
-bun run test
-bun run test:coverage
-bun run lint
-bun run type-check
-bun run build
+pnpm test
+pnpm test:coverage
+pnpm lint
+pnpm type-check
+pnpm build
 ```
 
 GIS typecheck terpisah; script test paket GIS meneruskan ke runner root:
 
 ```bash
-bun --filter sigura-gis type-check
-bun --filter sigura-gis test
-bun run test:integration
-bun run test:e2e
-bun --filter sigura-gis test:coverage
+pnpm --filter sigura-gis type-check
+pnpm --filter sigura-gis test
+pnpm test:integration
+pnpm test:e2e
+pnpm --filter sigura-gis test:coverage
 ```
 
 Test GIS menyiapkan database integrasi terpisah dan memerlukan
@@ -279,7 +224,7 @@ development bersama, bukan production.
 
 | Perubahan | Verifikasi minimum |
 |---|---|
-| Utility/component/server logic web | test terfokus → `bun run test`; lint dan typecheck |
+| Utility/component/server logic web | test terfokus → `pnpm test`; lint dan typecheck |
 | Form/schema/submission | unit schema + alur publish/version pin + auth/mode/area + replay idempoten |
 | Offline/Dexie | policy per-user, row blocked, retry 4xx/5xx/network, smoke cold relaunch |
 | Prisma/migrasi/PostGIS | review SQL, generate client, test pada DB disposable, cek index/constraint dan rollback operasional |
@@ -305,9 +250,8 @@ pengecualian kosong dan terkunci di 0 — jangan menambah pengecualian.
 
 Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
 yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif untuk
-web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh Vitest.
+web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh runner pnpm/Vitest.
 Jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
-
 
 Test integrasi wajib `TEST_DATABASE_URL` lokal tanpa query parameter/fragment
 dan `TEST_DATABASE_DISPOSABLE=1`. URL tanpa nama database: helper menurunkan
@@ -335,22 +279,19 @@ memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
 
 ## Rujukan
 
-[README](README.md#dokumentasi) memetakan seluruh dokumen durabel.
-[PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md), [arsitektur](docs/architecture.md),
-[API](docs/api.md), [database](docs/database.md), [operations](docs/operations.md),
-[development](docs/development.md), [HTTPS](docs/setup/https-setup.md),
-[ikon PWA](docs/setup/pwa-icons-guide.md), [GIS](services/gis/README.md) dan
-[Nginx opsional](nginx/README.md). [Testing](docs/testing.md) memuat DB uji per
-worktree, akun uji, dan E2E web; [`docs/agents/`](docs/agents/) berisi konfigurasi
-skill Matt (issue tracker, label triage, dokumen domain). Source otoritatif: package.json/lock,
-prisma/schema.prisma+migrations, next.config.ts, eslint config+allowlist,
-Dockerfile/Compose/entrypoint/workflows dan tests aktif.
-
-Image GIS tidak menjalankan migrasi. Entrypoint web tetap pemilik SQL 20260719
-dan 20260725. Entrypoint GIS hanya menunggu database, lalu image menjalankan
-`bun run src/main.ts` dari `services/gis/`, sama dengan dev. Jangan memakai
-`tsx` untuk GIS: decorator metadata hilang dan DI Nest kosong (guard → 500). Gate
-deployment Wilkerstat tetap fail-closed: minimal satu versi ACTIVE yang punya Area.
+- `README.md` — peta dokumentasi
+- `PRODUCT.md` — fakta produk
+- `DESIGN.md` — bahasa visual
+- `docs/architecture.md` — lapisan, proxy GIS, lint
+- `docs/api.md` — kontrak API
+- `docs/database.md` — skema dan PostGIS
+- `docs/development.md` — setup dan skrip
+- `docs/testing.md` — DB uji, akun uji, E2E web
+- `docs/operations.md` — deploy, entrypoint, Wilkerstat gate
+- `docs/setup/` — HTTPS lokal, ikon PWA
+- `docs/agents/` — issue tracker, triage, domain docs
+- `services/gis/README.md` — service Nest GIS
+- `nginx/README.md` — Nginx opsional
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
@@ -360,7 +301,7 @@ jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
 
 | Skill | Pekerjaan |
 |---|---|
-| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `package.json` serta `bunx prisma`. `db:push` hanya untuk database development yang sengaja dipilih. |
+| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `package.json` serta `pnpm exec prisma`. `db:push` hanya untuk database development yang sengaja dipilih. |
 | `prisma-client-api` | Query yang menyentuh relasi atau `$transaction` mengikuti `prisma/schema.prisma` dan tipe hasil Prisma 5. Jangan menyusunnya dari ingatan versi lain. |
 | `shadcn` | Komponen registry mengikuti `components.json` dan pola yang sudah ada di `src/components/ui`. |
 | `tanstack-query` | Query, mutasi, dan invalidasi cache memakai TanStack Query 5 pada pemanggilan yang sudah ada di `src/`. |
@@ -394,6 +335,3 @@ Lima label kanonik dipakai apa adanya: `needs-triage`, `needs-info`, `ready-for-
 ### Domain docs
 
 Single-context: `CONTEXT.md` dan `docs/adr/` di root repo, dibuat lazily oleh `/domain-modeling`. Lihat `docs/agents/domain.md`.
-
-
-<!-- NEXT-AGENTS-MD-START -->[Next.js Docs Index]|root: ./node_modules/next/dist/docs|STOP. What you remember about Next.js is WRONG for this project. Always search docs and read before any task.|If docs missing, run this command first: bunx @next/codemod agents-md --output AGENTS.md|01-app:{04-glossary.md}|01-app/01-getting-started:{01-installation.md,02-project-structure.md,03-layouts-and-pages.md,04-linking-and-navigating.md,05-server-and-client-components.md,06-fetching-data.md,07-mutating-data.md,08-caching.md,09-revalidating.md,10-error-handling.md,11-css.md,12-images.md,13-fonts.md,14-metadata-and-og-images.md,15-route-handlers.md,16-proxy.md,17-deploying.md,18-upgrading.md}|01-app/02-guides:{adopting-partial-prefetching.md,ai-agents.md,analytics.md,authentication-with-cache-components.md,authentication.md,backend-for-frontend.md,building.md,caching-without-cache-components.md,cdn-caching.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,data-security.md,debugging.md,deploying-to-platforms.md,draft-mode.md,environment-variables.md,forms.md,how-revalidation-works.md,incremental-static-regeneration-cache-components.md,incremental-static-regeneration.md,instant-navigation.md,instrumentation.md,interactive-apps.md,internationalization.md,json-ld.md,lazy-loading.md,local-development.md,mcp.md,mdx.md,memory-usage.md,migrating-to-cache-components.md,multi-tenant.md,multi-zones.md,offline-support.md,open-telemetry.md,optimizing-prefetching.md,package-bundling.md,ppr-platform-guide.md,prefetching.md,preserving-ui-state.md,preventing-flash-before-hydration.md,production-checklist.md,progressive-web-apps.md,public-static-pages.md,redirecting.md,rendering-philosophy.md,sass.md,scripts.md,self-hosting.md,server-actions.md,server-and-client-boundary.md,single-page-applications.md,static-exports.md,streaming.md,tailwind-v3-css.md,third-party-libraries.md,videos.md,view-transitions.md}|01-app/02-guides/client-side-data-fetching:{swr.md,tanstack-query.md}|01-app/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|01-app/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|01-app/02-guides/upgrading:{codemods.md,version-14.md,version-15.md,version-16.md}|01-app/03-api-reference:{07-edge.md,08-turbopack.md}|01-app/03-api-reference/01-directives:{use-cache-private.md,use-cache-remote.md,use-cache.md,use-client.md,use-server.md}|01-app/03-api-reference/02-components:{font.md,form.md,image.md,link.md,script.md}|01-app/03-api-reference/03-file-conventions/01-metadata:{app-icons.md,manifest.md,opengraph-image.md,robots.md,sitemap.md}|01-app/03-api-reference/03-file-conventions/02-route-segment-config:{dynamicParams.md,instant.md,maxDuration.md,preferredRegion.md,prefetch.md,runtime.md}|01-app/03-api-reference/03-file-conventions:{default.md,dynamic-routes.md,error.md,forbidden.md,instrumentation-client.md,instrumentation.md,intercepting-routes.md,layout.md,loading.md,mdx-components.md,middleware.md,not-found.md,page.md,parallel-routes.md,proxy.md,public-folder.md,route-groups.md,route.md,src-folder.md,template.md,unauthorized.md}|01-app/03-api-reference/04-functions:{after.md,cacheLife.md,cacheTag.md,catchError.md,connection.md,cookies.md,draft-mode.md,fetch.md,forbidden.md,generate-image-metadata.md,generate-metadata.md,generate-sitemaps.md,generate-static-params.md,generate-viewport.md,headers.md,image-response.md,io.md,next-request.md,next-response.md,next-root-params.md,not-found.md,permanentRedirect.md,redirect.md,refresh.md,revalidatePath.md,revalidateTag.md,unauthorized.md,unstable_cache.md,unstable_noStore.md,unstable_rethrow.md,updateTag.md,use-link-status.md,use-offline.md,use-params.md,use-pathname.md,use-report-web-vitals.md,use-router.md,use-search-params.md,use-selected-layout-segment.md,use-selected-layout-segments.md,userAgent.md}|01-app/03-api-reference/05-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,appDir.md,assetPrefix.md,authInterrupts.md,basePath.md,cacheComponents.md,cacheHandlers.md,cacheLife.md,cacheMaxMemorySize.md,compress.md,crossOrigin.md,cssChunking.md,deploymentId.md,devIndicators.md,distDir.md,env.md,expireTime.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,htmlLimitedBots.md,httpAgentOptions.md,images.md,incrementalCacheHandlerPath.md,inlineCss.md,instrumentationClientInject.md,logging.md,mdxRs.md,onDemandEntries.md,optimizePackageImports.md,output.md,outputHashSalt.md,pageExtensions.md,partialPrefetching.md,poweredByHeader.md,prefetchInlining.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactCompiler.md,reactMaxHeadersLength.md,reactStrictMode.md,redirects.md,rewrites.md,sassOptions.md,serverActions.md,serverComponentsHmrCache.md,serverExternalPackages.md,staleTimes.md,staticGeneration.md,supportsImmutableAssets.md,taint.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,turbopackFileSystemCache.md,turbopackIgnoreIssue.md,turbopackLocalPostcssConfig.md,turbopackMemoryEviction.md,turbopackRustReactCompiler.md,typedRoutes.md,typescript.md,urlImports.md,useLightningcss.md,useOffline.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|01-app/03-api-reference/05-config:{02-typescript.md,03-eslint.md}|01-app/03-api-reference/06-cli:{create-next-app.md,next.md}|01-app/03-api-reference/07-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-implementing-ppr-in-an-adapter.md,07-runtime-integration.md,08-invoking-entrypoints.md,09-output-types.md,10-routing-information.md,11-use-cases.md,12-immutable-static-assets.md}|02-pages/01-getting-started:{01-installation.md,02-project-structure.md,04-images.md,05-fonts.md,06-css.md,11-deploying.md}|02-pages/02-guides:{analytics.md,authentication.md,babel.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,debugging.md,draft-mode.md,environment-variables.md,forms.md,incremental-static-regeneration.md,instrumentation.md,internationalization.md,lazy-loading.md,mdx.md,multi-zones.md,open-telemetry.md,package-bundling.md,post-css.md,preview-mode.md,production-checklist.md,redirecting.md,sass.md,scripts.md,self-hosting.md,static-exports.md,tailwind-v3-css.md,third-party-libraries.md}|02-pages/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|02-pages/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|02-pages/02-guides/upgrading:{codemods.md,version-10.md,version-11.md,version-12.md,version-13.md,version-14.md,version-9.md}|02-pages/03-building-your-application/01-routing:{01-pages-and-layouts.md,02-dynamic-routes.md,03-linking-and-navigating.md,05-custom-app.md,06-custom-document.md,07-api-routes.md,08-custom-error.md}|02-pages/03-building-your-application/02-rendering:{01-server-side-rendering.md,02-static-site-generation.md,04-automatic-static-optimization.md,05-client-side-rendering.md}|02-pages/03-building-your-application/03-data-fetching:{01-get-static-props.md,02-get-static-paths.md,03-get-server-side-props.md,05-client-side.md}|02-pages/03-building-your-application/06-configuring:{12-error-handling.md}|02-pages/04-api-reference:{06-edge.md,08-turbopack.md}|02-pages/04-api-reference/01-components:{font.md,form.md,head.md,image-legacy.md,image.md,link.md,script.md}|02-pages/04-api-reference/02-file-conventions:{instrumentation.md,proxy.md,public-folder.md,src-folder.md}|02-pages/04-api-reference/03-functions:{catchError.md,get-initial-props.md,get-server-side-props.md,get-static-paths.md,get-static-props.md,next-request.md,next-response.md,use-params.md,use-report-web-vitals.md,use-router.md,use-search-params.md,userAgent.md}|02-pages/04-api-reference/04-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,assetPrefix.md,basePath.md,bundlePagesRouterDependencies.md,compress.md,crossOrigin.md,deploymentId.md,devIndicators.md,distDir.md,env.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,httpAgentOptions.md,images.md,logging.md,onDemandEntries.md,optimizePackageImports.md,output.md,pageExtensions.md,poweredByHeader.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactStrictMode.md,redirects.md,rewrites.md,serverExternalPackages.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,typescript.md,urlImports.md,useLightningcss.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|02-pages/04-api-reference/04-config:{01-typescript.md,02-eslint.md}|02-pages/04-api-reference/05-cli:{create-next-app.md,next.md}|02-pages/04-api-reference/06-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-runtime-integration.md,07-invoking-entrypoints.md,08-output-types.md,09-routing-information.md,10-use-cases.md}|03-architecture:{accessibility.md,fast-refresh.md,nextjs-compiler.md,supported-browsers.md}|04-community:{01-contribution-guide.md,02-rspack.md}<!-- NEXT-AGENTS-MD-END -->
