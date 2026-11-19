@@ -1,0 +1,43 @@
+name: Docker build check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - services/gis/Dockerfile
+      - .dockerignore
+      - package.json
+      - bun.lock
+      - services/gis/package.json
+      - prisma/**
+      - tsconfig*.json
+      - services/gis/tsconfig.json
+      - docker-entrypoint.sh
+      - services/gis/docker-entrypoint.sh
+      - .github/workflows/docker-build-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-web:
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --file Dockerfile .
+  build-gis:
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --file services/gis/Dockerfile .

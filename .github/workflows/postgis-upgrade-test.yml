@@ -4,42 +4,76 @@ name: PostGIS upgrade test
 # nyata + baris geometri, upgrade, verifikasi, lalu run kedua harus no-op.
 on:
   pull_request:
+    branches: [main]
     paths:
       - scripts/upgrade-postgis-16.sh
       - docker-compose.yml
       - .github/workflows/postgis-upgrade-test.yml
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
-  COMPOSE_PROJECT_NAME: sigura
+  COMPOSE_PROJECT_NAME: sigura_ci_${{ github.run_id }}_${{ github.run_attempt }}
   POSTGRES_PASSWORD: ci-postgres-password
   NEXTAUTH_SECRET: ci-nextauth-secret-ci-nextauth-secret
   UPGRADE_DUMP_DIR: ${{ github.workspace }}/upgrade-dumps
 
 jobs:
   upgrade:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Prepare isolated migration test resources
+        run: |
+          for vol in "${COMPOSE_PROJECT_NAME}_postgres_data" "${COMPOSE_PROJECT_NAME}_postgres16_data"; do
+            if docker volume inspect "$vol" >/dev/null 2>&1; then echo "volume already exists: $vol"; exit 1; fi
+          done
+          for ctr in "${COMPOSE_PROJECT_NAME}_seed14" "${COMPOSE_PROJECT_NAME}-db14-upgrade" "${COMPOSE_PROJECT_NAME}-db-1"; do
+            if docker container inspect "$ctr" >/dev/null 2>&1; then echo "container already exists: $ctr"; exit 1; fi
+          done
+          if docker network inspect "${COMPOSE_PROJECT_NAME}_default" >/dev/null 2>&1; then echo "CI network already exists"; exit 1; fi
+          file="$RUNNER_TEMP/sigura-compose-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.yml"
+          cat > "$file" <<'YAML'
+          services:
+            db:
+              image: imresamu/postgis:16-3.5-alpine
+              environment:
+                POSTGRES_USER: sigura
+                POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+                POSTGRES_DB: sigura_production
+              volumes:
+                - postgres16_data:/var/lib/postgresql/data
+          volumes:
+            postgres16_data:
+          YAML
+          echo "COMPOSE_FILE=$file" >> "$GITHUB_ENV"
+          echo "SIGURA_CI_OWNS_RESOURCES=1" >> "$GITHUB_ENV"
       - name: Missing PG14 volume fails closed
         run: |
           if ./scripts/upgrade-postgis-16.sh; then echo "harus gagal tanpa volume PG14"; exit 1; fi
-          ! docker volume inspect sigura_postgres16_data >/dev/null 2>&1
+          ! docker volume inspect "${COMPOSE_PROJECT_NAME}_postgres16_data" >/dev/null 2>&1
 
       - name: Seed PG14 volume
         run: |
-          docker volume create sigura_postgres_data
-          docker run -d --name seed14 -v sigura_postgres_data:/var/lib/postgresql/data \
+          docker volume create "${COMPOSE_PROJECT_NAME}_postgres_data"
+          docker run -d --name "${COMPOSE_PROJECT_NAME}_seed14" -v "${COMPOSE_PROJECT_NAME}_postgres_data:/var/lib/postgresql/data" \
             -e POSTGRES_USER=sigura -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" -e POSTGRES_DB=sigura_production \
             imresamu/postgis:14-3.5-alpine
           for i in $(seq 1 60); do
-            if docker logs seed14 2>&1 | grep -q 'PostgreSQL init process complete' \
-              && docker exec seed14 pg_isready -U sigura -d sigura_production >/dev/null 2>&1; then break; fi
+            if docker logs "${COMPOSE_PROJECT_NAME}_seed14" 2>&1 | grep -q 'PostgreSQL init process complete' \
+              && docker exec "${COMPOSE_PROJECT_NAME}_seed14" pg_isready -U sigura -d sigura_production >/dev/null 2>&1; then break; fi
             sleep 2
           done
-          docker exec -i seed14 psql -U sigura -d sigura_production -v ON_ERROR_STOP=1 < prisma/bootstrap/baseline.sql
-          docker exec -i seed14 psql -U sigura -d sigura_production -v ON_ERROR_STOP=1 <<'SQL'
+          docker exec -i "${COMPOSE_PROJECT_NAME}_seed14" psql -U sigura -d sigura_production -v ON_ERROR_STOP=1 < prisma/bootstrap/baseline.sql
+          docker exec -i "${COMPOSE_PROJECT_NAME}_seed14" psql -U sigura -d sigura_production -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE gis_reader LOGIN PASSWORD 'ci-reader';
           CREATE TABLE upgrade_probe (id int PRIMARY KEY, g geometry(Point, 4326));
           INSERT INTO upgrade_probe SELECT i, ST_SetSRID(ST_MakePoint(116 + i / 1000.0, 3 + i / 1000.0), 4326)
@@ -47,7 +81,7 @@ jobs:
           CREATE INDEX upgrade_probe_g ON upgrade_probe USING gist (g);
           GRANT SELECT ON upgrade_probe TO gis_reader;
           SQL
-          docker rm -f seed14
+          docker rm -f "${COMPOSE_PROJECT_NAME}_seed14"
 
       - name: Upgrade (first run)
         run: ./scripts/upgrade-postgis-16.sh
@@ -59,7 +93,16 @@ jobs:
           docker compose exec -T db psql -U sigura -d sigura_production -Atc "SELECT to_regclass('\"Submission\"') IS NOT NULL" | grep -x t
           docker compose exec -T db psql -U sigura -d sigura_production -Atc "SELECT count(*) FROM pg_indexes WHERE indexname = 'upgrade_probe_g'" | grep -x 1
           docker compose exec -T db psql -U sigura -d sigura_production -Atc "SELECT has_table_privilege('gis_reader', 'upgrade_probe', 'SELECT')" | grep -x t
-          docker volume inspect sigura_postgres_data >/dev/null
+          docker volume inspect "${COMPOSE_PROJECT_NAME}_postgres_data" >/dev/null
 
       - name: Upgrade (second run is a no-op)
         run: ./scripts/upgrade-postgis-16.sh | tee second.log && grep -q 'sudah ada, lewati' second.log
+      - name: Clean up isolated migration test resources
+        if: always()
+        run: |
+          if [ "${SIGURA_CI_OWNS_RESOURCES:-}" = 1 ]; then
+            docker compose down --volumes --remove-orphans
+            docker rm -f "${COMPOSE_PROJECT_NAME}_seed14" 2>/dev/null || true
+            docker rm -f "${COMPOSE_PROJECT_NAME}-db14-upgrade" 2>/dev/null || true
+            docker volume rm "${COMPOSE_PROJECT_NAME}_postgres_data" 2>/dev/null || true
+          fi
