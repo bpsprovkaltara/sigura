@@ -6,7 +6,8 @@ import { logIn, storageStatePath } from "./steps";
 for (const account of TEST_ACCOUNTS.filter((a) => a.isActive)) {
     setup(`login ${account.email}`, async ({ page }) => {
         await logIn(page, account.email, TEST_PASSWORD);
-        await expect(page).not.toHaveURL(/\/login/);
+        // Login pertama setelah server start bisa >5 dtk di runner bps6500 (cold start).
+        await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
         await page.context().storageState({ path: storageStatePath(account.email) });
     });
 }
