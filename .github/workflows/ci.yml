@@ -81,10 +81,10 @@ jobs:
           POSTGRES_USER: sigura
           POSTGRES_PASSWORD: sigura_ci
         options: >-
-          --health-cmd "pg_isready -U sigura -d sigura_test"
+          --health-cmd "pg_isready -h 127.0.0.1 -U sigura -d sigura_test"
           --health-interval 10s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 18
         ports:
           - 5432/tcp
     env:
@@ -153,10 +153,10 @@ jobs:
           POSTGRES_USER: sigura
           POSTGRES_PASSWORD: sigura_ci
         options: >-
-          --health-cmd "pg_isready -U sigura -d sigura_test"
+          --health-cmd "pg_isready -h 127.0.0.1 -U sigura -d sigura_test"
           --health-interval 10s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 18
         ports:
           - 5432/tcp
     env:
