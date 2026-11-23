@@ -87,7 +87,7 @@ Semua mengembalikan HTTP 410 melalui `legacyApiGone`: `{"error":"API_RETIRED","m
 
 ## GIS wilayah
 
-Browser menggunakan prefix /api/gis untuk endpoint Nest yang belum dipindah. Tiga endpoint area statis Next menang sebelum rewrite afterFiles ke proxy. Route langsung Nest:
+Browser menggunakan prefix `/api/gis`. Route statis Next untuk area dan daftar dataset tematik dipilih sebelum rewrite `afterFiles` mengirim route lain ke proxy. Route langsung Nest:
 
 | Method | Path | Auth/validasi |
 |---|---|---|
@@ -107,6 +107,10 @@ Browser menggunakan prefix /api/gis untuk endpoint Nest yang belum dipindah. Tig
 Import master/polygon memakai parser ukuran dan kompleksitas terbatas dari `wilkerstat-input-limits.ts`, transaksi dan validasi silang slot registry. Batas tepat serta field polygon berasal dari kode, bukan asumsi unggahan tak terbatas. Contoh payload create `{"code":"2025.2"}`; release tidak boleh dilakukan sebelum readiness lolos. Root package tests mencakup HTTP boundary Nest dengan JWT admin/API key; lihat development.
 
 ## GIS tematik
+
+`GET /api/gis/thematic/datasets` dilayani Next.js dan memerlukan session internal NextAuth yang valid (401 jika tidak valid), bukan API key. Filter opsional `version` dan `level` menerima maksimal 100 karakter per nilai. Seperti di Nest, `level` yang tidak dikenal atau berulang diabaikan. `version` berulang atau nilai yang melebihi batas mengembalikan 400. Endpoint Nest langsung tetap tersedia dengan kontrak API key yang sama.
+
+Route langsung Nest:
 
 | Method | Path | Auth/input |
 |---|---|---|

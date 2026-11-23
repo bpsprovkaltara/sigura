@@ -5,6 +5,7 @@ export const GIS_ENDPOINTS = {
   areas: "/api/gis/areas",
   areasList: "/api/gis/areas/list",
   areasGeojson: "/api/gis/areas/geojson",
+  thematicDatasets: "/api/gis/thematic/datasets",
 } as const;
 
 /** Nest `@Query()` values → `URLSearchParams`. Skips `undefined`; keeps `""` so `required()` still fails. */
@@ -63,5 +64,28 @@ export function parseAreaPageQuery(params: URLSearchParams) {
     q,
     page: positiveInteger(params, "page", 1),
     pageSize: Math.min(positiveInteger(params, "pageSize", 50), 200),
+  };
+}
+
+/**
+ * `GET /api/gis/thematic/datasets?version=&level=`. Keduanya opsional.
+ *
+ * Use case mengabaikan level yang tidak dikenal; level berulang juga diabaikan
+ * untuk menjaga perilaku Nest. Panjang tiap nilai tetap dibatasi.
+ */
+export function parseThematicDatasetsQuery(params: URLSearchParams) {
+  const versions = params.getAll("version");
+  const levels = params.getAll("level");
+  if (versions.length > 1) {
+    throw new AppError("VALIDATION", "Query param 'version' hanya boleh dikirim sekali");
+  }
+  if (versions.some((value) => value.length > 100) || levels.some((value) => value.length > 100)) {
+    throw new AppError("VALIDATION", "Query param 'version' dan 'level' maksimal 100 karakter per nilai");
+  }
+
+  return {
+    versionCode: versions[0] || undefined,
+    // Nest treats a repeated level as an unrecognized filter, not as its first value.
+    level: levels.length === 1 ? levels[0] || undefined : undefined,
   };
 }

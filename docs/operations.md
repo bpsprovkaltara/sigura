@@ -14,7 +14,7 @@ Jangan membaca/menampilkan .env lokal atau mencatat credential pada log. [Exampl
 |---|---|
 | POSTGRES_PASSWORD | Wajib Compose, tanpa fallback credential |
 | DATABASE_URL | Prisma runtime; app ke PgBouncer, GIS ke DB langsung |
-| DIRECT_DATABASE_URL | Entrypoint web untuk SQL migration bypass pooler, DATABASE_URL fallback |
+| DIRECT_DATABASE_URL | Dipakai SQL migrasi web dan client Prisma khusus GIS di Next; melewati pooler bila terkonfigurasi, dengan `DATABASE_URL` sebagai fallback |
 | REDIS_URL | ioredis/rate limit; Compose redis:6379 |
 | NEXTAUTH_URL | Origin web publik/session; set ke URL deployment nyata |
 | NEXTAUTH_SECRET | Wajib app/GIS; buat `openssl rand -base64 32` |
