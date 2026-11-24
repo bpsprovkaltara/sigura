@@ -49,12 +49,12 @@ Sumber [package.json](../package.json); semua script root:
 | start | `bun --bun next start` |
 | lint | `eslint` |
 | type-check | `tsc --noEmit` |
-| test | `bun --bun vitest run` |
-| test:watch | `bun --bun vitest` |
-| test:coverage | `bun --bun vitest run --coverage` |
+| test | `bun node_modules/vitest/vitest.mjs run`, vitest dipanggil sebagai file agar selalu berjalan di Bun |
+| test:watch | `bun node_modules/vitest/vitest.mjs` |
+| test:coverage | `bun node_modules/vitest/vitest.mjs run --coverage` |
 | test:integration:setup | `bun services/gis/test/setup-integration-db.ts` |
-| test:integration | `bun run test:integration:setup && bun --bun vitest run --config vitest.integration.config.ts` |
-| test:e2e | `bun run test:integration:setup && bun --bun vitest run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
+| test:integration | `bun run test:integration:setup && bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts` |
+| test:e2e | `bun run test:integration:setup && bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
 | db:seed | `bun prisma/seed.ts` |
 | db:push | `prisma db push`, development saja |
 | db:studio | `prisma studio` |
@@ -126,7 +126,7 @@ Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Ne
 
 ```bash
 bun run test:integration:setup
-bunx vitest run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
+bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
 ```
 
 Ganti contoh credential sesuai DB disposable. Test memodifikasi schema/data; jangan menunjuk DB development bersama/produksi. Kontrak mencakup release/readiness, transaksi/lock, batch superseded, migrasi dan auth HTTP GIS. Root test:e2e adalah HTTP Nest, bukan browser web.
