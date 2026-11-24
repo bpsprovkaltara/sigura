@@ -58,7 +58,7 @@ bun run test:e2e:web
 E2E_SKIP_BUILD=1 bun run test:e2e:web   # pakai .next yang sudah ada
 ```
 
-`playwright.config.ts` menjalankan `next start` di port bebas (`reuseExistingServer: false`). Sebelum server start, setup integrasi dan `prisma/seed.ts` dijalankan ke `sigura_<slug>_e2e_test`, terpisah dari DB integrasi worktree yang sama. Lalu `bun run build`, kecuali `E2E_SKIP_BUILD=1`. `NEXTAUTH_SECRET` acak per run, Redis tidak dipakai, service worker PWA diblokir. Service GIS tidak dijalankan; log server `Unable to connect` dari halaman yang memanggil GIS itu wajar.
+`playwright.config.ts` menjalankan `next start` di port bebas (`reuseExistingServer: false`). Sebelum server start, setup integrasi dan `prisma/seed.ts` dijalankan ke `sigura_<slug>_e2e_test`, terpisah dari DB integrasi worktree yang sama. Lalu `bun run build`, kecuali `E2E_SKIP_BUILD=1`. Job CI `e2e-web` membangun Next di langkah terpisah, lalu `E2E_SKIP_BUILD=1 bun run test:e2e:web`, supaya `Collecting build traces` tidak memakan timeout `webServer` Playwright. `NEXTAUTH_SECRET` acak per run, Redis tidak dipakai, service worker PWA diblokir. Service GIS tidak dijalankan; log server `Unable to connect` dari halaman yang memanggil GIS itu wajar.
 
 - `e2e/auth.setup.ts` login lewat UI sekali per akun aktif dan menyimpan `storageState` di `e2e/.auth/` (gitignored).
 - `e2e/role-matrix.spec.ts` membuka halaman utama tiap akun (`homeForRole`), lalu satu halaman peran lain yang harus dikembalikan ke halaman utama oleh `proxy.ts`:
@@ -73,7 +73,7 @@ E2E_SKIP_BUILD=1 bun run test:e2e:web   # pakai .next yang sudah ada
 
 `test:e2e:web` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu, lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run dibatasi `globalTimeout` 45 menit. Sub-agent tidak menjalankan lane ini; gate menjalankannya sekali. `test:e2e` (tanpa `:web`) adalah suite API di Vitest tanpa browser dan tidak memakai slot.
 
-Chromium headless. Trace, screenshot, dan video hanya disimpan saat gagal (`test-results/`). Job CI `e2e-web` memakai `postgis/postgis:16-3.5` dan mengunggah `test-results/` serta `playwright-report/` sebagai artefak `e2e-trace` bila gagal.
+Chromium headless. Trace, screenshot, dan video hanya disimpan saat gagal (`test-results/`). Job CI `e2e-web` memakai `postgis/postgis:16-3.5` dan mengunggah `test-results/` serta `playwright-report/` sebagai artefak `e2e-trace` bila gagal. Timeout `webServer` sebelum tes (mis. `Timed out waiting`) ada di log job penuh, bukan di `gh run view --log-failed`.
 
 ## Profil lane
 
