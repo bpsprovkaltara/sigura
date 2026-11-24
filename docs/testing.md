@@ -17,7 +17,9 @@ Helper `services/gis/test/integration-database.ts` menurunkan nama dari slug wor
 | Integrasi | `sigura_<slug>_test` |
 | Kontrak migrasi Wilkerstat | `sigura_<slug>_migration_test` |
 
-Keduanya dibuat bila belum ada, lewat database `postgres` di server yang sama. Nama harus cocok `^[a-z0-9_]+_test$` dan maksimal 53 karakter. URL yang masih menyebut nama database tetap dipakai apa adanya. DATABASE_URL aplikasi tidak pernah menjadi fallback.
+Keduanya dibuat bila belum ada, lewat database `postgres` di server yang sama. Nama harus cocok `^[a-z0-9_]+_test$` dan maksimal 53 karakter. URL yang masih menyebut nama database tetap dipakai apa adanya. `DATABASE_URL` dan `DIRECT_DATABASE_URL` aplikasi tidak pernah menjadi fallback.
+
+Tes paritas daftar dataset tematik memanggil handler Next dengan `Request` asli, memalsukan session NextAuth, dan membandingkan respons dengan service Nest pada database PostGIS disposable yang sama.
 
 Setup (`bun run test:integration:setup`) menjalankan `prisma db push` dan SQL registry pada setiap run. Belum ada templat `_tmpl_test`.
 

@@ -71,8 +71,11 @@ describe("disposable integration database boundary", () => {
     expect(worktreeSlug("/repo/sigura", { TEST_DB_SLUG: "lain" })).toBe("lain");
   });
 
-  test("web harness menimpa DATABASE_URL aplikasi dan tidak pernah fallback ke sana", () => {
+  test("web harness menimpa kedua URL database aplikasi tanpa fallback", () => {
+    const appDirectUrl = "postgresql://localhost:5433/sigura_development";
+    vi.stubEnv("DIRECT_DATABASE_URL", appDirectUrl);
     expect(() => useWebIntegrationDatabase()).toThrow("TEST_DATABASE_URL");
+    expect(process.env.DIRECT_DATABASE_URL).toBe(appDirectUrl);
     expect(process.env.DATABASE_URL).toBe("postgresql://test:test@localhost:5433/sigura_development");
 
     vi.stubEnv("TEST_DATABASE_URL", "postgresql://test:test@127.0.0.1:55432/sigura_test");
@@ -82,6 +85,7 @@ describe("disposable integration database boundary", () => {
     vi.stubEnv("REDIS_URL", "redis://shared:6379");
     expect(useWebIntegrationDatabase()).toBe("postgresql://test:test@127.0.0.1:55432/sigura_test");
     expect(process.env.DATABASE_URL).toBe("postgresql://test:test@127.0.0.1:55432/sigura_test");
+    expect(process.env.DIRECT_DATABASE_URL).toBe(process.env.TEST_DATABASE_URL);
     expect(process.env.REDIS_URL).toBeUndefined();
   });
 });
