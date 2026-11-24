@@ -4,8 +4,9 @@ import { getToken } from "next-auth/jwt";
 /**
  * Internal destination for the browser GIS proxy rewrite.
  *
- * The public URL stays under /api/gis/:path+. Static Next route handlers at
- * /api/gis/areas are resolved first; unmatched GIS URLs are rewritten here.
+ * The public URL stays under /api/gis/:path+. Next route handlers under /api/gis
+ * (static such as /api/gis/areas and dynamic such as /api/gis/thematic/datasets/[id])
+ * are resolved first; unmatched GIS URLs are rewritten here by the fallback rewrite.
  */
 const GIS_URL = process.env.GIS_URL ?? "http://localhost:4000";
 

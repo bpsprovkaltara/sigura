@@ -92,9 +92,9 @@ Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fi
 - Wilkerstat dan Areas: Nest + use case `src/core`. HTTP Wilkerstat hanya di Nest. Jangan menambah composition Next untuk Wilkerstat.
 - Projects, forms, review: Server Action `src/modules` (Zod) → composition → use case core → adapter Prisma, mengikuti [acuan migrasi](architecture.md#pola-per-domain). Jangan membuat module Nest.
 - Submission yang menulis geometri: use case submit di core; titik PostGIS ditulis adapter spasial di dalam transaksi `createWithStatusLog`.
-- Thematic dan dataset GIS lain: entry HTTP tetap service Nest + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
+- Bacaan tematik (dataset, template, rows, choropleth): route Next di `src/app/api/gis/thematic/**`; mutasi (import, commit, update, hapus) tetap service Nest lewat proxy + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
 
-Composition Next yang hidup: `areas()`, `projects()`, `forms()`, `submissions()`, `users()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` (import statis maupun `import()`) di `src/app`, `src/modules`, dan Server Action; allowlist di `eslint.legacy-allowlist.mjs` kosong dan terkunci di 0.
+Composition Next yang hidup: `areas()`, `thematic()`, `projects()`, `forms()`, `submissions()`, `users()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` (import statis maupun `import()`) di `src/app`, `src/modules`, dan Server Action; allowlist di `eslint.legacy-allowlist.mjs` kosong dan terkunci di 0.
 
 ## Konvensi kode
 

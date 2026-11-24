@@ -87,7 +87,7 @@ Semua mengembalikan HTTP 410 melalui `legacyApiGone`: `{"error":"API_RETIRED","m
 
 ## GIS wilayah
 
-Browser menggunakan prefix `/api/gis`. Route statis Next untuk area dan daftar dataset tematik dipilih sebelum rewrite `afterFiles` mengirim route lain ke proxy. Route langsung Nest:
+Browser menggunakan prefix `/api/gis`. Route Next untuk area dan seluruh bacaan tematik (statis maupun dinamis `datasets/[id]/...`) dicocokkan lebih dulu; URL GIS lain diteruskan oleh rewrite `fallback` ke proxy. Route langsung Nest:
 
 | Method | Path | Auth/validasi |
 |---|---|---|
@@ -108,7 +108,18 @@ Import master/polygon memakai parser ukuran dan kompleksitas terbatas dari `wilk
 
 ## GIS tematik
 
-`GET /api/gis/thematic/datasets` dilayani Next.js dan memerlukan session internal NextAuth yang valid (401 jika tidak valid), bukan API key. Filter opsional `version` dan `level` menerima maksimal 100 karakter per nilai. Seperti di Nest, `level` yang tidak dikenal atau berulang diabaikan. `version` berulang atau nilai yang melebihi batas mengembalikan 400. Endpoint Nest langsung tetap tersedia dengan kontrak API key yang sama.
+Seluruh endpoint baca tematik dilayani Next.js dan memerlukan session internal NextAuth yang valid (401 jika tidak valid), bukan API key. Nilai query dibaca apa adanya seperti `@Query()` Nest (tanpa trim), dibatasi 100 karakter per nilai, dan nilai berulang mengembalikan 400 (Nest membacanya sebagai array). Urutan pemeriksaan, pesan 400/404, payload, dan byte XLSX template sama dengan Nest; uji paritas integrasi menjaga keduanya tetap sama.
+
+| Method | Path | Query |
+|---|---|---|
+| GET | /api/gis/thematic/datasets | `version`, `level` opsional; `level` yang tidak dikenal atau berulang diabaikan seperti di Nest |
+| GET | /api/gis/thematic/template | `version`, `level` wajib; `parent` opsional; XLSX `template-tematik-<level>[-<parent>].xlsx` dari master, maks 20.000 baris (400 lebih besar) |
+| GET | /api/gis/thematic/datasets/:id/rows | `parent` opsional; baris dataset + nama wilayah dari Area versi dataset; dataset tak dikenal 404 |
+| GET | /api/gis/thematic/datasets/:id/choropleth | `column` wajib (400 sebelum dataset dicari); nilai numerik per kode + breaks kuantil 5 kelas `[min, p20, p40, p60, p80, max]`; tanpa nilai numerik 400 |
+| GET | /api/gis/thematic/master/columns | `level` wajib; kolom `Area.attrs` yang tersedia untuk level, level tanpa definisi `[]` |
+| GET | /api/gis/thematic/master/choropleth | `version`, `level`, `column` wajib; `parent` opsional; diperiksa berurut versi (404) lalu kolom (400); numerik → quantile, kategorik → `categories` terurut |
+
+Endpoint Nest langsung untuk baris GET di tabel berikut tetap tersedia dengan kontrak API key yang sama; browser memakainya hanya untuk penulisan (import, commit, PATCH/DELETE) lewat proxy.
 
 Route langsung Nest:
 
