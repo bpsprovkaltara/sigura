@@ -15,6 +15,43 @@ export interface ThematicDatasetRecord {
   _count: { rows: number };
 }
 
+/** Data dataset yang dipakai bacaan rows/choropleth untuk join ke Area versi terpilih. */
+export interface ThematicDatasetRef {
+  id: string;
+  versionId: string;
+  level: AreaLevel;
+}
+
+export interface ThematicRowRecord {
+  areaCode: string;
+  data: JsonValue;
+}
+
+export interface ThematicAreaName {
+  code: string;
+  name: string;
+}
+
+export interface ThematicAreaAttrs {
+  code: string;
+  attrs: JsonValue | null;
+}
+
+interface AreaScope {
+  versionId: string;
+  level: AreaLevel;
+  parentCode?: string;
+}
+
 export interface ThematicRepository {
   listDatasets(filters: { versionCode?: string; level?: AreaLevel }): Promise<ThematicDatasetRecord[]>;
+  findDataset(id: string): Promise<ThematicDatasetRef | null>;
+  listRows(datasetId: string): Promise<ThematicRowRecord[]>;
+  findVersion(code: string): Promise<{ id: string } | null>;
+  /** Nama Area untuk join nama baris dataset; hanya kode terdaftar, urutan DB (tanpa orderBy). */
+  listAreaNames(input: AreaScope & { codes: string[] }): Promise<ThematicAreaName[]>;
+  /** Area (code, attrs) untuk choropleth master; urutan DB (tanpa orderBy). */
+  listAreaAttrs(input: AreaScope): Promise<ThematicAreaAttrs[]>;
+  /** Area (code, name) untuk template unduhan; urut kode naik. */
+  listTemplateAreas(input: AreaScope): Promise<ThematicAreaName[]>;
 }

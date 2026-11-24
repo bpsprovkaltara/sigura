@@ -6,6 +6,9 @@ export const GIS_ENDPOINTS = {
   areasList: "/api/gis/areas/list",
   areasGeojson: "/api/gis/areas/geojson",
   thematicDatasets: "/api/gis/thematic/datasets",
+  thematicTemplate: "/api/gis/thematic/template",
+  thematicMasterColumns: "/api/gis/thematic/master/columns",
+  thematicMasterChoropleth: "/api/gis/thematic/master/choropleth",
 } as const;
 
 /** Nest `@Query()` values → `URLSearchParams`. Skips `undefined`; keeps `""` so `required()` still fails. */
@@ -88,4 +91,100 @@ export function parseThematicDatasetsQuery(params: URLSearchParams) {
     // Nest treats a repeated level as an unrecognized filter, not as its first value.
     level: levels.length === 1 ? levels[0] || undefined : undefined,
   };
+}
+
+/** Batas panjang nilai query/path tematik pada parser di bawah (input dibatasi sebelum ke query). */
+const THEMATIC_VALUE_MAX = 100;
+
+/**
+ * Nilai `@Query()` Nest apa adanya — TANPA trim: `" DESA "` adalah level tidak valid dan
+ * `" "` adalah kode versi yang tidak ditemukan, bukan input kosong. Nilai berulang ditolak
+ * 400 (Nest membacanya sebagai array) dan panjang tiap nilai dibatasi.
+ */
+function rawQueryValues(params: URLSearchParams, name: string): string[] {
+  const values = params.getAll(name);
+  if (values.length > 1) {
+    throw new AppError("VALIDATION", `Query param '${name}' hanya boleh dikirim sekali`);
+  }
+  if (values.some((value) => value.length > THEMATIC_VALUE_MAX)) {
+    throw new AppError("VALIDATION", `Query param '${name}' maksimal ${THEMATIC_VALUE_MAX} karakter`);
+  }
+  return values;
+}
+
+function rawRequired(params: URLSearchParams, name: string): string {
+  const value = rawQueryValues(params, name)[0];
+  if (!value) throw new AppError("VALIDATION", `Query param '${name}' wajib diisi`);
+  return value;
+}
+
+function rawOptional(params: URLSearchParams, name: string): string | undefined {
+  return rawQueryValues(params, name)[0] || undefined;
+}
+
+/**
+ * `parent` masuk ke `Content-Disposition` pada template dan ke filter Area.
+ * Hanya kode wilayah (huruf/angka/titik/underscore/strip) supaya `"` / CR/LF
+ * tidak memecah header unduhan.
+ */
+function rawOptionalParent(params: URLSearchParams): string | undefined {
+  const value = rawOptional(params, "parent");
+  if (value && !/^[0-9A-Za-z._-]+$/.test(value)) {
+    throw new AppError("VALIDATION", "Query param 'parent' tidak valid");
+  }
+  return value;
+}
+
+/** Level tematik wajib dan harus AreaLevel; pesan menyebut nilai mentah seperti Nest. */
+function thematicLevel(params: URLSearchParams): AreaLevel {
+  const value = rawQueryValues(params, "level")[0];
+  if (value === undefined || !AREA_LEVELS.includes(value as AreaLevel)) {
+    throw new AppError("VALIDATION", `Level tidak valid: ${value}`);
+  }
+  return value as AreaLevel;
+}
+
+/** `GET /api/gis/thematic/template?version=&level=&parent=` — versi & level wajib, parent opsional. */
+export function parseThematicTemplateQuery(params: URLSearchParams) {
+  return {
+    versionCode: rawRequired(params, "version"),
+    level: thematicLevel(params),
+    parentCode: rawOptionalParent(params),
+  };
+}
+
+/** `GET /api/gis/thematic/master/columns?level=` */
+export function parseThematicMasterColumnsQuery(params: URLSearchParams) {
+  return { level: thematicLevel(params) };
+}
+
+/** `GET /api/gis/thematic/master/choropleth?version=&level=&column=&parent=` — urutan cek sama dengan Nest. */
+export function parseThematicMasterChoroplethQuery(params: URLSearchParams) {
+  return {
+    versionCode: rawRequired(params, "version"),
+    level: thematicLevel(params),
+    column: rawRequired(params, "column"),
+    parentCode: rawOptionalParent(params),
+  };
+}
+
+/** `GET /api/gis/thematic/datasets/:id/choropleth?column=` — column wajib (400 sebelum 404 dataset). */
+export function parseThematicDatasetChoroplethQuery(params: URLSearchParams) {
+  return { column: rawRequired(params, "column") };
+}
+
+/** `GET /api/gis/thematic/datasets/:id/rows?parent=` */
+export function parseThematicDatasetRowsQuery(params: URLSearchParams) {
+  return { parentCode: rawOptionalParent(params) };
+}
+
+/**
+ * `:id` dataset pada path. Id kosong atau lebih dari 100 karakter tidak dikirim ke
+ * query — Nest tetap 404 "Dataset tidak ditemukan" (bukan 400).
+ */
+export function parseThematicDatasetId(id: string | undefined): string {
+  if (!id || id.length > THEMATIC_VALUE_MAX) {
+    throw new AppError("NOT_FOUND", "Dataset tidak ditemukan");
+  }
+  return id;
 }

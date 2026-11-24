@@ -1,7 +1,13 @@
 import { type AreaLevel as PrismaAreaLevel, type PrismaClient } from "@prisma/client";
 import type { AreaLevel } from "@/core/entities/area";
 import type { JsonValue } from "@/core/entities/wilkerstat/types";
-import type { ThematicDatasetRecord, ThematicRepository } from "@/core/repositories/thematic-repository";
+import type {
+  ThematicAreaAttrs,
+  ThematicAreaName,
+  ThematicDatasetRecord,
+  ThematicRepository,
+  ThematicRowRecord,
+} from "@/core/repositories/thematic-repository";
 
 function toPrismaLevel(level: AreaLevel): PrismaAreaLevel {
   return level as PrismaAreaLevel;
@@ -36,5 +42,61 @@ export class PrismaThematicRepository implements ThematicRepository {
       version: { code: row.version.code, status: row.version.status },
       _count: { rows: row._count.rows },
     }));
+  }
+
+  async findDataset(id: string) {
+    const dataset = await this.prisma.thematicDataset.findUnique({
+      where: { id },
+      select: { id: true, versionId: true, level: true },
+    });
+    return dataset ? { ...dataset, level: dataset.level as AreaLevel } : null;
+  }
+
+  async listRows(datasetId: string): Promise<ThematicRowRecord[]> {
+    const rows = await this.prisma.thematicRow.findMany({
+      where: { datasetId },
+      select: { areaCode: true, data: true },
+    });
+    return rows.map((row) => ({ areaCode: row.areaCode, data: row.data as JsonValue }));
+  }
+
+  findVersion(code: string) {
+    return this.prisma.wilkerstatVersion.findUnique({ where: { code }, select: { id: true } });
+  }
+
+  listAreaNames(input: { versionId: string; level: AreaLevel; codes: string[]; parentCode?: string }) {
+    return this.prisma.area.findMany({
+      where: {
+        versionId: input.versionId,
+        level: toPrismaLevel(input.level),
+        code: { in: input.codes },
+        ...(input.parentCode ? { parentCode: input.parentCode } : {}),
+      },
+      select: { code: true, name: true },
+    });
+  }
+
+  async listAreaAttrs(input: { versionId: string; level: AreaLevel; parentCode?: string }): Promise<ThematicAreaAttrs[]> {
+    const areas = await this.prisma.area.findMany({
+      where: {
+        versionId: input.versionId,
+        level: toPrismaLevel(input.level),
+        ...(input.parentCode ? { parentCode: input.parentCode } : {}),
+      },
+      select: { code: true, attrs: true },
+    });
+    return areas.map((area) => ({ code: area.code, attrs: area.attrs as JsonValue | null }));
+  }
+
+  listTemplateAreas(input: { versionId: string; level: AreaLevel; parentCode?: string }): Promise<ThematicAreaName[]> {
+    return this.prisma.area.findMany({
+      where: {
+        versionId: input.versionId,
+        level: toPrismaLevel(input.level),
+        ...(input.parentCode ? { parentCode: input.parentCode } : {}),
+      },
+      select: { code: true, name: true },
+      orderBy: { code: "asc" },
+    });
   }
 }

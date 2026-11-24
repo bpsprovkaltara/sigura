@@ -5,7 +5,7 @@ import { listDatasets } from "./list-datasets";
 
 function fakeRepository() {
   const calls: Array<{ versionCode?: string; level?: AreaLevel }> = [];
-  const repository: ThematicRepository = {
+  const repository: Pick<ThematicRepository, "listDatasets"> = {
     async listDatasets(filters) {
       calls.push(filters);
       return [] as ThematicDatasetRecord[];

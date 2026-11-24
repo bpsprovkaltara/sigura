@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -50,5 +52,17 @@ describe("GIS browser proxy routing", () => {
 
     expect(response.status).toBe(401);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("GIS rewrite position", () => {
+  it("keeps the /api/gis rewrite in fallback so dynamic Next routes under /api/gis are reachable", () => {
+    // afterFiles dievaluasi sebelum rute dinamis Next, sehingga /api/gis/thematic/datasets/[id]/...
+    // tidak pernah tercapai bila rewrite ada di sana (Next 16 resolve-routes.js).
+    const source = readFileSync(path.resolve(process.cwd(), "next.config.ts"), "utf8");
+
+    expect(source).toMatch(/fallback:\s*\[[\s\S]*?source: "\/api\/gis\/:path\+"/);
+    expect(source).not.toMatch(/\bafterFiles\s*:/);
+    expect(source).toMatch(/destination: "\/api\/gis-proxy\/:path\*"/);
   });
 });
