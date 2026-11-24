@@ -1,5 +1,13 @@
 import type { AreaLevel } from "@/core/entities/area";
+import type { ThematicCommitColumn, ThematicDryRunState } from "@/core/entities/thematic";
 import type { JsonValue } from "@/core/entities/wilkerstat/types";
+
+/** State dry-run in-memory (bukan tabel); diisi parser, dibaca commit. */
+export interface ThematicImportStore {
+  save(id: string, state: ThematicDryRunState): void;
+  get(id: string): ThematicDryRunState | undefined;
+  delete(id: string): void;
+}
 
 export interface ThematicDatasetRecord {
   id: string;
@@ -37,6 +45,23 @@ export interface ThematicAreaAttrs {
   attrs: JsonValue | null;
 }
 
+export interface ThematicDatasetMutationRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  source: string | null;
+  versionId: string;
+  level: AreaLevel;
+  columns: JsonValue;
+  createdById: string;
+  createdAt: Date;
+}
+
+export interface ThematicRowWrite {
+  areaCode: string;
+  data: Record<string, unknown>;
+}
+
 interface AreaScope {
   versionId: string;
   level: AreaLevel;
@@ -54,4 +79,28 @@ export interface ThematicRepository {
   listAreaAttrs(input: AreaScope): Promise<ThematicAreaAttrs[]>;
   /** Area (code, name) untuk template unduhan; urut kode naik. */
   listTemplateAreas(input: AreaScope): Promise<ThematicAreaName[]>;
+  listAreaCodes(input: { versionId: string; level?: AreaLevel }): Promise<string[]>;
+  findDatasetMutation(id: string): Promise<ThematicDatasetMutationRecord | null>;
+  listRowData(datasetId: string, areaCodes: string[]): Promise<ThematicRowRecord[]>;
+  createDatasetWithRows(input: {
+    name: string;
+    description: string | null;
+    source: string | null;
+    versionId: string;
+    level: AreaLevel;
+    columns: ThematicCommitColumn[];
+    createdById: string;
+    rows: ThematicRowWrite[];
+  }): Promise<{ id: string }>;
+  replaceRows(input: { datasetId: string; rows: ThematicRowWrite[] }): Promise<void>;
+  updateDataset(
+    id: string,
+    data: {
+      name: string;
+      description: string | null;
+      source: string | null;
+      columns: ThematicCommitColumn[];
+    },
+  ): Promise<ThematicDatasetMutationRecord>;
+  deleteDataset(id: string): Promise<void>;
 }
