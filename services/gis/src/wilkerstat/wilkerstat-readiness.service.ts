@@ -1,12 +1,14 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { PrismaWilkerstatRepository } from "@/infrastructure/database/repositories/spatial/prisma-wilkerstat-repository";
-import type { WilkerstatVersion } from "@/core/repositories/wilkerstat-repository";
 import {
     evaluateReadiness as evaluateCoreReadiness,
     type BatchFacts,
     type ReadinessSummary,
 } from "@/core/services/wilkerstat/evaluate-readiness";
-import { parseVersionCode } from "@/core/services/wilkerstat/version-code";
+import {
+    reportReadiness,
+    type ReadinessReport,
+} from "@/core/use-cases/wilkerstat/readiness";
 import { PrismaService } from "../prisma/prisma.service";
 
 export type {
@@ -17,9 +19,7 @@ export type {
     SlotView,
 } from "@/core/services/wilkerstat/evaluate-readiness";
 
-export interface ReadinessReport extends ReadinessSummary {
-    version: WilkerstatVersion;
-}
+export type { ReadinessReport };
 
 /** Adaptor Nest sementara; aturan readiness hanya hidup di core. */
 @Injectable()
@@ -30,13 +30,8 @@ export class WilkerstatReadinessService {
         return new PrismaWilkerstatRepository(this.prisma);
     }
 
-    async report(rawVersionCode: string): Promise<ReadinessReport> {
-        const code = parseVersionCode(rawVersionCode).code;
-        const version = await this.repository().findVersionByCode(code);
-        if (!version) throw new NotFoundException(`Versi ${code} tidak ditemukan`);
-
-        const batches = await this.repository().listReadinessBatches(version.id);
-        return { version, ...evaluateCoreReadiness(batches, version.status === "DRAFT") };
+    report(rawVersionCode: string): Promise<ReadinessReport> {
+        return reportReadiness(this.repository(), rawVersionCode);
     }
 }
 

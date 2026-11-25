@@ -19,7 +19,7 @@ Helper `services/gis/test/integration-database.ts` menurunkan nama dari slug wor
 
 Keduanya dibuat bila belum ada, lewat database `postgres` di server yang sama. Nama harus cocok `^[a-z0-9_]+_test$` dan maksimal 53 karakter. URL yang masih menyebut nama database tetap dipakai apa adanya. `DATABASE_URL` dan `DIRECT_DATABASE_URL` aplikasi tidak pernah menjadi fallback.
 
-Tes paritas tematik (`thematic-datasets`, `thematic-reads`, `thematic-mutations`) memanggil handler Next dengan `Request` asli, memalsukan session NextAuth, dan membandingkan respons — termasuk byte XLSX template, import→commit, PATCH/DELETE, status, dan pesan error — dengan service Nest pada database PostGIS disposable yang sama. Handler mutasi menolak 401/403 sebelum membaca badan, dan 413/400 unggahan sebelum `formData()`.
+Tes paritas tematik (`thematic-datasets`, `thematic-reads`, `thematic-mutations`) dan lifecycle Wilkerstat (`wilkerstat-lifecycle`) memanggil handler Next dengan `Request` asli, memalsukan session NextAuth, dan membandingkan respons dengan service Nest pada database PostGIS disposable yang sama. Handler mutasi menolak 401/403 sebelum membaca badan. `wilkerstat-lifecycle` menguji advisory lock lewat rollback saat kunci dipegang koneksi lain. Registry Nest (`wilkerstat-registry.integration.spec.ts`) tetap menguji readiness dan transaksi rilis (termasuk Area hasil materialisasi).
 
 Setup (`bun run test:integration:setup`) menjalankan `prisma db push` dan SQL registry pada setiap run. Belum ada templat `_tmpl_test`.
 
