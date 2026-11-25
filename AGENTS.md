@@ -48,6 +48,7 @@ menentukan perilaku nyata.
 ## Struktur / Lapisan
 
 Lapisan target, proxy GIS, raw SQL spasial, dan kontrak lint: lihat `docs/architecture.md`.
+Pindah HTTP GIS: URL dari `src/lib/gis-client.ts`; resep di [Pola per domain](docs/architecture.md#pola-per-domain).
 Browser tidak pernah memegang `GIS_API_KEY`.
 
 ## Invariant dan alur
