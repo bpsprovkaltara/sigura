@@ -19,33 +19,23 @@ NestJS hanya di `services/gis/` — jangan terapkan pola Nest pada aplikasi Next
 
 ## Perintah
 
-```bash
-pnpm install --frozen-lockfile
-pnpm dev             # web
-pnpm dev:gis         # service GIS
-pnpm dev:all
-pnpm exec prisma generate
-pnpm setup:postgis
-```
+Script ada di `package.json`; tabel dan makna di [development](docs/development.md#scripts). Jalankan dengan `bun run <script>`. `bun test` (tanpa `run`) adalah runner Bun — suite unit adalah `bun run test`.
 
-`pnpm db:push` hanya untuk database development yang sengaja dipilih.
+`db:push` hanya untuk database development yang sengaja dipilih.
 Produksi memakai migrasi aditif terkontrol — jangan menjalankan schema sync
 destruktif di entrypoint.
 
-Audit retirement V1 aman dibaca: `pnpm exec tsx scripts/retire-v1.ts` (tanpa flag =
-read-only). Mode `--apply` **destruktif** dan hanya untuk operator berwenang
+Audit retirement V1 aman dibaca: script `retire:v1` tanpa flag = read-only. Mode `--apply` **destruktif** dan hanya untuk operator berwenang
 dalam maintenance window setelah backup tervalidasi dan restore test berhasil.
 Jangan dijalankan dari agent maupun CI.
 
-Scripts lengkap/verbatim ada di [development](docs/development.md#scripts).
-Script GIS test/coverage/integration/e2e memakai `pnpm --workspace-root`, bukan
-runner Bun atau unit scope GIS terisolasi. Produksi SQL runtime memakai
+Script GIS test/coverage/integration/e2e meneruskan ke root lewat `bun run --cwd ../..`; mereka bukan runner Bun `bun test` atau suite unit GIS terisolasi. Produksi SQL runtime memakai
 `prisma db execute` melalui koneksi langsung.
 
 ## Sumber kebenaran
 
 Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
-`services/gis/package.json`, `pnpm-lock.yaml`, konfigurasi TypeScript; (2) kontrak data
+`services/gis/package.json`, `bun.lock`, konfigurasi TypeScript; (2) kontrak data
 `prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
 `src/`, `services/gis/src/`, `scripts/`; (4) kontrak operasional
 `docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
@@ -167,6 +157,7 @@ dampak, reviu, lalu laporkan hasil dan batasnya. Tool atau skill yang kebetulan
 terpasang boleh membantu; kolega menyelesaikan pekerjaan lewat perintah dan
 proses di repo ini.
 
+- Jika tugas menamai worktree di `.claude/worktrees/<slug>`, `cd` ke sana sebelum git, install, dan test. Path workspace sesi adalah checkout utama.
 - Pahami konteks dari kode, test, package script, dan diff. Cari dulu; baca
   file besar utuh hanya bila perlu.
 - Perilaku version-sensitive Next.js 16.3.3, React 19.2.8, Prisma 5, Dexie:
@@ -180,7 +171,7 @@ proses di repo ini.
   lain di `docs/`. Artefak sesi tidak di-commit.
 - Networked tools read-only secara default; mutasi resource eksternal butuh
   persetujuan eksplisit.
-- Perubahan kode web: tes relevan plus `pnpm lint` dan `pnpm type-check` bila
+- Perubahan kode web: tes relevan plus lint dan type-check bila
   menyentuh tipe/lint ([Verifikasi](#verifikasi)). Laporkan perintah yang tidak
   dijalankan dan alasannya.
 
@@ -198,25 +189,7 @@ melanjutkan.
 
 ## Verifikasi
 
-Web, dari root repositori:
-
-```bash
-pnpm test
-pnpm test:coverage
-pnpm lint
-pnpm type-check
-pnpm build
-```
-
-GIS typecheck terpisah; script test paket GIS meneruskan ke runner root:
-
-```bash
-pnpm --filter sigura-gis type-check
-pnpm --filter sigura-gis test
-pnpm test:integration
-pnpm test:e2e
-pnpm --filter sigura-gis test:coverage
-```
+Perintah verbatim ada di [development](docs/development.md#testing). Jalankan dari root checkout tugas.
 
 Test GIS menyiapkan database integrasi terpisah dan memerlukan
 PostgreSQL/PostGIS. Pastikan URL menunjuk **database disposable** — bukan
@@ -224,7 +197,7 @@ development bersama, bukan production.
 
 | Perubahan | Verifikasi minimum |
 |---|---|
-| Utility/component/server logic web | test terfokus → `pnpm test`; lint dan typecheck |
+| Utility/component/server logic web | test terfokus → `bun run test`; lint dan typecheck |
 | Form/schema/submission | unit schema + alur publish/version pin + auth/mode/area + replay idempoten |
 | Offline/Dexie | policy per-user, row blocked, retry 4xx/5xx/network, smoke cold relaunch |
 | Prisma/migrasi/PostGIS | review SQL, generate client, test pada DB disposable, cek index/constraint dan rollback operasional |
@@ -250,7 +223,7 @@ pengecualian kosong dan terkunci di 0 — jangan menambah pengecualian.
 
 Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
 yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif untuk
-web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh runner pnpm/Vitest.
+web maupun GIS; `services/gis/bunfig.toml` tidak dipakai oleh runner Vitest.
 Jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
 
 Test integrasi wajib `TEST_DATABASE_URL` lokal tanpa query parameter/fragment
@@ -301,7 +274,7 @@ jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
 
 | Skill | Pekerjaan |
 |---|---|
-| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `package.json` serta `pnpm exec prisma`. `db:push` hanya untuk database development yang sengaja dipilih. |
+| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `package.json` serta `bunx prisma`. `db:push` hanya untuk database development yang sengaja dipilih. |
 | `prisma-client-api` | Query yang menyentuh relasi atau `$transaction` mengikuti `prisma/schema.prisma` dan tipe hasil Prisma 5. Jangan menyusunnya dari ingatan versi lain. |
 | `shadcn` | Komponen registry mengikuti `components.json` dan pola yang sudah ada di `src/components/ui`. |
 | `tanstack-query` | Query, mutasi, dan invalidasi cache memakai TanStack Query 5 pada pemanggilan yang sudah ada di `src/`. |
