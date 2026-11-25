@@ -9,6 +9,7 @@ export const GIS_ENDPOINTS = {
   thematicTemplate: "/api/gis/thematic/template",
   thematicMasterColumns: "/api/gis/thematic/master/columns",
   thematicMasterChoropleth: "/api/gis/thematic/master/choropleth",
+  thematicImport: "/api/gis/thematic/import",
 } as const;
 
 /** Nest `@Query()` values → `URLSearchParams`. Skips `undefined`; keeps `""` so `required()` still fails. */

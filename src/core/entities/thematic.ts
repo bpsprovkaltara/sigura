@@ -2,6 +2,62 @@ import type { AreaLevel } from "@/core/entities/area";
 
 export type MasterColumnKind = "numeric" | "categorical";
 
+export interface ThematicInferredColumn {
+  key: string;
+  label: string;
+  type: "number" | "string";
+  joinMatchRatio: number;
+}
+
+export interface ThematicCommitColumn {
+  key: string;
+  label: string;
+  type: "number" | "string";
+  unit?: string;
+}
+
+export interface ThematicDryRunState {
+  versionId: string;
+  versionCode: string;
+  rows: Record<string, unknown>[];
+  columns: ThematicInferredColumn[];
+}
+
+export interface ThematicDryRunResult {
+  importId: string;
+  rowCount: number;
+  columns: ThematicInferredColumn[];
+  suggestedJoinColumn: string | null;
+  preview: Record<string, unknown>[];
+  unmatchedCodes: string[];
+}
+
+export interface ThematicCommitMapping {
+  name: string;
+  joinColumn: string;
+  level: string;
+  columns: ThematicCommitColumn[];
+  description?: string;
+  source?: string;
+  mode?: "new" | "append";
+  targetDatasetId?: string;
+}
+
+export interface ThematicCommitResult {
+  datasetId: string;
+  rowCount: number;
+  unmatchedCodes: string[];
+  duplicateCodes: string[];
+  mode: "new" | "append";
+}
+
+export interface ThematicDatasetUpdate {
+  name?: string;
+  description?: string | null;
+  source?: string | null;
+  columns?: { key: string; label?: string; unit?: string }[];
+}
+
 export interface MasterColumnDef {
   key: string;
   label: string;

@@ -108,7 +108,7 @@ Import master/polygon memakai parser ukuran dan kompleksitas terbatas dari `wilk
 
 ## GIS tematik
 
-Seluruh endpoint baca tematik dilayani Next.js dan memerlukan session internal NextAuth yang valid (401 jika tidak valid), bukan API key. Nilai query dibaca apa adanya seperti `@Query()` Nest (tanpa trim), dibatasi 100 karakter per nilai, dan nilai berulang mengembalikan 400 (Nest membacanya sebagai array). Urutan pemeriksaan, pesan 400/404, payload, dan byte XLSX template sama dengan Nest; uji paritas integrasi menjaga keduanya tetap sama.
+Seluruh endpoint tematik browser dilayani Next.js. Bacaan memerlukan session internal NextAuth yang valid (401 jika tidak valid), bukan API key. Mutasi (import, commit, PATCH, DELETE) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin — sebelum unggahan atau JSON dibaca. Nilai query dibaca apa adanya seperti `@Query()` Nest (tanpa trim), dibatasi 100 karakter per nilai, dan nilai berulang mengembalikan 400 (Nest membacanya sebagai array). Urutan pemeriksaan, pesan 400/404, payload, dan byte XLSX template sama dengan Nest; uji paritas integrasi menjaga keduanya tetap sama.
 
 | Method | Path | Query |
 |---|---|---|
@@ -118,8 +118,12 @@ Seluruh endpoint baca tematik dilayani Next.js dan memerlukan session internal N
 | GET | /api/gis/thematic/datasets/:id/choropleth | `column` wajib (400 sebelum dataset dicari); nilai numerik per kode + breaks kuantil 5 kelas `[min, p20, p40, p60, p80, max]`; tanpa nilai numerik 400 |
 | GET | /api/gis/thematic/master/columns | `level` wajib; kolom `Area.attrs` yang tersedia untuk level, level tanpa definisi `[]` |
 | GET | /api/gis/thematic/master/choropleth | `version`, `level`, `column` wajib; `parent` opsional; diperiksa berurut versi (404) lalu kolom (400); numerik → quantile, kategorik → `categories` terurut |
+| POST | /api/gis/thematic/import | multipart `file` + `version`; dry-run; Content-Length > 20MB → 413 dan Content-Type selain multipart → 400, keduanya sebelum `formData()` |
+| POST | /api/gis/thematic/import/:id/commit | JSON mapping (`name`, `joinColumn`, `level`, `columns`; `mode` new/append opsional); `createdById` dari session; import kedaluwarsa 404 |
+| PATCH | /api/gis/thematic/datasets/:id | JSON metadata/label kolom; dataset tak dikenal 404 |
+| DELETE | /api/gis/thematic/datasets/:id | hapus dataset beserta baris (cascade); dataset tak dikenal 404 |
 
-Endpoint Nest langsung untuk baris GET di tabel berikut tetap tersedia dengan kontrak API key yang sama; browser memakainya hanya untuk penulisan (import, commit, PATCH/DELETE) lewat proxy.
+Endpoint Nest langsung untuk baris di tabel berikut tetap tersedia (JWT ADMIN untuk mutasi, API key untuk GET). Browser menulis lewat URL `/api/gis/...` yang sekarang dicocokkan route Next, bukan proxy.
 
 Route langsung Nest:
 
