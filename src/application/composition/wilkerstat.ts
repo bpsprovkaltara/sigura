@@ -9,6 +9,7 @@ import {
   listMasterBatches,
   listMasterRows,
 } from "@/core/use-cases/wilkerstat/master-registry";
+import { getPolygonPreview, getPolygonStatus, importPolygonPackage } from "@/core/use-cases/wilkerstat/polygon-package";
 import { reportReadiness } from "@/core/use-cases/wilkerstat/readiness";
 import { releaseVersion, rollbackVersion } from "@/core/use-cases/wilkerstat/release";
 import { cancelVersion, createVersion, listVersions } from "@/core/use-cases/wilkerstat/version-lifecycle";
@@ -16,6 +17,7 @@ import { gisPrisma } from "@/infrastructure/database/gis-prisma";
 import { PrismaWilkerstatRepository } from "@/infrastructure/database/repositories/spatial/prisma-wilkerstat-repository";
 import { conflictOnWilkerstatSlot } from "@/infrastructure/database/unique-violation";
 import { WilkerstatMasterParser } from "@/infrastructure/import/wilkerstat/master-parser";
+import { parsePolygonUpload, type PolygonUpload } from "@/infrastructure/import/wilkerstat/polygon-upload";
 
 interface MasterUpload {
   buffer: Buffer;
@@ -25,11 +27,21 @@ interface MasterUpload {
 
 type MasterRegistry = PrismaWilkerstatRepository;
 
-/** Lifecycle dan impor master Wilkerstat; client GIS (pool kecil, URL direct). */
+/** Lifecycle dan impor Wilkerstat; client GIS (pool kecil, URL direct). */
 export function wilkerstat() {
   const repository = new PrismaWilkerstatRepository(gisPrisma());
   const parser = new WilkerstatMasterParser();
   return {
+    importPolygon: async (code: string, kabCode: string, files: PolygonUpload, userId: string) => {
+      const input = parsePolygonUpload(code, kabCode, files, userId);
+      const result = await conflictOnWilkerstatSlot(
+        () => importPolygonPackage(repository, input),
+        "Import polygon lain sedang berjalan untuk kabupaten ini",
+      );
+      return { ...result, kabCode: result.scopeCode };
+    },
+    polygonStatus: (code: string, kabCode: string) => getPolygonStatus(repository, code, kabCode),
+    polygonPreview: (code: string, kabCode: string, layer: string) => getPolygonPreview(repository, code, kabCode, layer),
     listVersions: () => listVersions(repository),
     createVersion: (code: string) => createVersion(repository, code),
     report: (code: string) => reportReadiness(repository, code),
