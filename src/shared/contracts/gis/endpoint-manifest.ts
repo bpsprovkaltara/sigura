@@ -5,6 +5,8 @@ export const GIS_ENDPOINTS = {
   areas: "/api/gis/areas",
   areasList: "/api/gis/areas/list",
   areasGeojson: "/api/gis/areas/geojson",
+  versions: "/api/gis/versions",
+  wilkerstatVersions: "/api/gis/wilkerstat/versions",
   thematicDatasets: "/api/gis/thematic/datasets",
   thematicTemplate: "/api/gis/thematic/template",
   thematicMasterColumns: "/api/gis/thematic/master/columns",

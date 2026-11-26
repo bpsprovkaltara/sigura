@@ -93,6 +93,8 @@ describe("parseThematicDatasetsQuery", () => {
     expect(GIS_ENDPOINTS.thematicMasterColumns).toBe("/api/gis/thematic/master/columns");
     expect(GIS_ENDPOINTS.thematicMasterChoropleth).toBe("/api/gis/thematic/master/choropleth");
     expect(GIS_ENDPOINTS.thematicImport).toBe("/api/gis/thematic/import");
+    expect(GIS_ENDPOINTS.versions).toBe("/api/gis/versions");
+    expect(GIS_ENDPOINTS.wilkerstatVersions).toBe("/api/gis/wilkerstat/versions");
   });
 });
 

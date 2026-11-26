@@ -87,16 +87,23 @@ Semua mengembalikan HTTP 410 melalui `legacyApiGone`: `{"error":"API_RETIRED","m
 
 ## GIS wilayah
 
-Browser menggunakan prefix `/api/gis`. Route Next untuk area dan seluruh bacaan tematik (statis maupun dinamis `datasets/[id]/...`) dicocokkan lebih dulu; URL GIS lain diteruskan oleh rewrite `fallback` ke proxy. Route langsung Nest:
+Browser menggunakan prefix `/api/gis`. Route Next untuk area, bacaan/mutasi tematik, dan lifecycle versi Wilkerstat dicocokkan lebih dulu; URL GIS lain (import master/polygon, unduhan batch) diteruskan oleh rewrite `fallback` ke proxy.
+
+Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlukan session internal. Mutasi admin (`POST` buat/batal/rilis/rollback dan `GET` laporan readiness) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin. Kode create mengikuti DTO Nest (`YYYY.S` atau `YYYY_S`). Rilis fail-closed: `releasable` hanya untuk DRAFT tanpa blocker. Transaksi rilis/rollback memakai client GIS (pool kecil) dan advisory lock satu-impor. Versi yang sudah dipublish tidak diubah; perubahan berarti versi baru.
 
 | Method | Path | Auth/validasi |
 |---|---|---|
-| GET | /versions | API key; daftar versi |
-| POST | /wilkerstat/versions | JWT ADMIN; code berformat tahun.semester, menerima titik/underscore |
-| GET | /wilkerstat/versions/:code | JWT ADMIN; laporan readiness |
-| POST | /wilkerstat/versions/:code/cancel | JWT ADMIN; lifecycle versi |
-| POST | /wilkerstat/versions/:code/release | JWT ADMIN; readiness dan release |
-| POST | /wilkerstat/versions/:code/rollback | JWT ADMIN; rollback wilayah |
+| GET | /api/gis/versions | Session internal; daftar versi |
+| POST | /api/gis/wilkerstat/versions | ADMIN; body `{ code }` tahun.semester |
+| GET | /api/gis/wilkerstat/versions/:code | ADMIN; laporan readiness |
+| POST | /api/gis/wilkerstat/versions/:code/cancel | ADMIN; hanya DRAFT |
+| POST | /api/gis/wilkerstat/versions/:code/release | ADMIN; 409 bila belum siap atau lock tertahan |
+| POST | /api/gis/wilkerstat/versions/:code/rollback | ADMIN; hanya ARCHIVED |
+
+Route langsung Nest yang masih di-proxy:
+
+| Method | Path | Auth/validasi |
+|---|---|---|
 | POST, GET | /wilkerstat/versions/:code/masters/:dataset | JWT ADMIN; unggah multipart field file atau query registry |
 | GET | /wilkerstat/versions/:code/masters/:dataset/batches | JWT ADMIN; audit batch |
 | POST, GET | /wilkerstat/versions/:code/polygon/:kabCode | JWT ADMIN; paket multipart per layer/status |
