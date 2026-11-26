@@ -87,7 +87,7 @@ Semua mengembalikan HTTP 410 melalui `legacyApiGone`: `{"error":"API_RETIRED","m
 
 ## GIS wilayah
 
-Browser menggunakan prefix `/api/gis`. Route Next untuk area, bacaan/mutasi tematik, dan lifecycle versi Wilkerstat dicocokkan lebih dulu; URL GIS lain (import master/polygon, unduhan batch) diteruskan oleh rewrite `fallback` ke proxy.
+Browser menggunakan prefix `/api/gis`. Route Next untuk area, bacaan/mutasi tematik, lifecycle versi Wilkerstat, dan impor/baca master dicocokkan lebih dulu; URL GIS lain (import polygon) diteruskan oleh rewrite `fallback` ke proxy.
 
 Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlukan session internal. Mutasi admin (`POST` buat/batal/rilis/rollback dan `GET` laporan readiness) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin. Kode create mengikuti DTO Nest (`YYYY.S` atau `YYYY_S`). Rilis fail-closed: `releasable` hanya untuk DRAFT tanpa blocker. Transaksi rilis/rollback memakai client GIS (pool kecil) dan advisory lock satu-impor. Versi yang sudah dipublish tidak diubah; perubahan berarti versi baru.
 
@@ -99,19 +99,20 @@ Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlu
 | POST | /api/gis/wilkerstat/versions/:code/cancel | ADMIN; hanya DRAFT |
 | POST | /api/gis/wilkerstat/versions/:code/release | ADMIN; 409 bila belum siap atau lock tertahan |
 | POST | /api/gis/wilkerstat/versions/:code/rollback | ADMIN; hanya ARCHIVED |
+| POST | /api/gis/wilkerstat/versions/:code/masters/:dataset | ADMIN; multipart field `file`; Content-Length > 20MB → 413 dan Content-Type selain multipart → 400, keduanya sebelum `formData()`; file hash yang sama → 200 `alreadyApplied`; impor ulang file berbeda men-supersede batch lama; slot concurrent → 409 |
+| GET | /api/gis/wilkerstat/versions/:code/masters/:dataset | ADMIN; baris batch current; query `page`, `pageSize`, `q`, `kdkab`, `kdkec`, `kddesa` |
+| GET | /api/gis/wilkerstat/versions/:code/masters/:dataset/batches | ADMIN; riwayat batch (`current`, `files.available`) |
+| GET | /api/gis/wilkerstat/batches/:batchId/files/:fileId | ADMIN; unduhan sumber; nama file dibangun sistem; batch disupersede → 410 |
 
 Route langsung Nest yang masih di-proxy:
 
 | Method | Path | Auth/validasi |
 |---|---|---|
-| POST, GET | /wilkerstat/versions/:code/masters/:dataset | JWT ADMIN; unggah multipart field file atau query registry |
-| GET | /wilkerstat/versions/:code/masters/:dataset/batches | JWT ADMIN; audit batch |
 | POST, GET | /wilkerstat/versions/:code/polygon/:kabCode | JWT ADMIN; paket multipart per layer/status |
 | GET | /wilkerstat/versions/:code/polygon/:kabCode/preview | JWT ADMIN; layer default SUB_SLS |
-| GET | /wilkerstat/batches/:batchId/files/:fileId | JWT ADMIN; download sumber |
 | GET | /areas, /areas/list, /areas/geojson | API key langsung Nest; query version/level/parent dan pagination |
 
-Import master/polygon memakai parser ukuran dan kompleksitas terbatas dari `wilkerstat-input-limits.ts`, transaksi dan validasi silang slot registry. Batas tepat serta field polygon berasal dari kode, bukan asumsi unggahan tak terbatas. Contoh payload create `{"code":"2025.2"}`; release tidak boleh dilakukan sebelum readiness lolos. Root package tests mencakup HTTP boundary Nest dengan JWT admin/API key; lihat development.
+Import master Next memakai batas `wilkerstat-limits.ts` (20MB ditolak sebelum parse). Polygon Nest masih `wilkerstat-input-limits.ts`, transaksi dan validasi silang slot registry. Batas tepat serta field polygon berasal dari kode, bukan asumsi unggahan tak terbatas. Contoh payload create `{"code":"2025.2"}`; release tidak boleh dilakukan sebelum readiness lolos. Root package tests mencakup HTTP boundary Nest dengan JWT admin/API key; lihat development.
 
 ## GIS tematik
 

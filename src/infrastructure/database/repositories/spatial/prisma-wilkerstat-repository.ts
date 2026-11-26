@@ -116,8 +116,11 @@ export class PrismaWilkerstatRepository implements VersionLifecycleRepository {
     }
 
     async findCurrentBatch(input: BatchSlot, tx?: WilkerstatTransaction): Promise<ImportBatch | null> {
-        const batch = await this.client(tx).wilkerstatImportBatch.findFirst({ where: { ...input, supersededAt: null } });
-        return batch ? toImportBatch(batch) : null;
+        const batch = await this.client(tx).wilkerstatImportBatch.findFirst({
+            where: { ...input, supersededAt: null },
+            include: { files: { select: { id: true, originalName: true, byteSize: true, sha256: true } } },
+        });
+        return batch ? toImportBatch(batch, batch.files) : null;
     }
 
     async createMasterBatch(input: NewMasterBatch, tx: WilkerstatTransaction): Promise<ImportBatch> {
