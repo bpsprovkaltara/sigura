@@ -52,7 +52,7 @@ export function assertSpreadsheetArchiveLimits(buffer: Buffer, label: string): v
 export function countGeometryPositions(geometry: GeoJsonGeometry, label: string, code: string): number {
     const polygons: unknown[] =
         geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-    if (polygons.length === 0) throw invalidCoordinates(label, code);
+    if (!Array.isArray(polygons) || polygons.length === 0) throw invalidCoordinates(label, code);
 
     let positions = 0;
     for (const polygonValue of polygons) {

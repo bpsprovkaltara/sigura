@@ -89,7 +89,7 @@ Langkah 1–6 di bawah berlaku untuk pola hexagonal: Wilkerstat, Areas, SQL spas
 
 Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fitur ke composition Next atau ke module Nest. Matriks lengkap ada di [Pola per domain](architecture.md#pola-per-domain).
 
-- Areas: Nest + use case `src/core` (baca session di Next lewat `areas()`). Lifecycle versi Wilkerstat dan impor/baca master (unggah, baris, batch, unduhan sumber) di route Next `src/app/api/gis/versions` dan `src/app/api/gis/wilkerstat/**` lewat `wilkerstat()`. Import polygon masih HTTP Nest. Pindah HTTP GIS: URL dari `src/lib/gis-client.ts`, resep di [Pola per domain](architecture.md#pola-per-domain).
+- Areas: Nest + use case `src/core` (baca session di Next lewat `areas()`). Lifecycle versi Wilkerstat dan impor/baca master (unggah, baris, batch, unduhan sumber) serta polygon (unggah, status, preview) di route Next `src/app/api/gis/versions` dan `src/app/api/gis/wilkerstat/**` lewat `wilkerstat()`. Pindah HTTP GIS: URL dari `src/lib/gis-client.ts`, resep di [Pola per domain](architecture.md#pola-per-domain).
 - Projects, forms, review: Server Action `src/modules` (Zod) → composition → use case core → adapter Prisma, mengikuti [acuan migrasi](architecture.md#pola-per-domain). Jangan membuat module Nest.
 - Submission yang menulis geometri: use case submit di core; titik PostGIS ditulis adapter spasial di dalam transaksi `createWithStatusLog`.
 - Tematik (baca dan mutasi): route Next di `src/app/api/gis/thematic/**`; klien tetap `src/lib/gis-client.ts` (`GIS_URL = "/api/gis"`). Nest `ThematicService` mendelegasikan mutasi ke use case yang sama. Status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
