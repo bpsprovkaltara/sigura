@@ -42,6 +42,7 @@ class FakeRegistryRepository
             | "listMasterRows"
             | "listBatches"
             | "findSourceFile"
+            | "findCurrentBatch"
         >
 {
     readonly versions: WilkerstatVersion[] = [
@@ -59,6 +60,7 @@ class FakeRegistryRepository
     readonly savedRows: MasterRow[] = [];
     sourceFile: SourceFile | null = null;
     lastRowQuery: MasterRowQuery | null = null;
+    currentBatch: ImportBatch | null = null;
 
     transaction<T>(work: (tx: WilkerstatTransaction) => Promise<T>): Promise<T> {
         return work({} as WilkerstatTransaction);
@@ -102,6 +104,10 @@ class FakeRegistryRepository
     async findSourceFile(): Promise<SourceFile | null> {
         return this.sourceFile;
     }
+
+    async findCurrentBatch(): Promise<ImportBatch | null> {
+        return this.currentBatch;
+    }
 }
 
 describe("master registry use cases", () => {
@@ -128,6 +134,89 @@ describe("master registry use cases", () => {
         expect(result).toMatchObject({ batchId: "batch-2", versionCode: "2025.2", dataset: "MFD", rowCount: 1 });
         expect(repository.slots).toEqual([{ versionId: "version-1", dataset: "MFD", scopeCode: "65" }]);
         expect(repository.savedRows).toEqual(rows);
+    });
+
+    test("repeat of the applied file hash reports already applied without a new batch", async () => {
+        const repository = new FakeRegistryRepository();
+        repository.currentBatch = {
+            id: "batch-1",
+            versionId: "version-1",
+            dataset: "MFD",
+            scopeCode: "65",
+            rowCount: 1,
+            codeSetHash: "hash-1",
+            stats: { rowCount: 1 },
+            importedAt: new Date("2026-09-01T00:00:00.000Z"),
+            supersededAt: null,
+            files: [{ id: "file-1", originalName: "mfd.xlsx", byteSize: 4, sha256: "sha-1" }],
+        };
+
+        const result = await importMaster(repository, {
+            versionCode: "2025.2",
+            dataset: "mfd",
+            importedById: "admin-1",
+            rows,
+            rowCount: rows.length,
+            codeSetHash: "hash-1",
+            stats: { rowCount: 1 },
+            sourceFile: {
+                originalName: "mfd.xlsx",
+                mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                byteSize: 4,
+                sha256: "sha-1",
+                bytes: new Uint8Array([1, 2, 3, 4]),
+            },
+        });
+
+        expect(result).toEqual({
+            alreadyApplied: true,
+            batchId: "batch-1",
+            versionCode: "2025.2",
+            dataset: "MFD",
+            rowCount: 1,
+            stats: { rowCount: 1 },
+        });
+        expect(repository.slots).toEqual([]);
+        expect(repository.savedRows).toEqual([]);
+    });
+
+    test("current batch without source hashes fails closed without superseding", async () => {
+        const repository = new FakeRegistryRepository();
+        repository.currentBatch = {
+            id: "batch-1",
+            versionId: "version-1",
+            dataset: "MFD",
+            scopeCode: "65",
+            rowCount: 1,
+            codeSetHash: "hash-1",
+            stats: { rowCount: 1 },
+            importedAt: new Date("2026-09-01T00:00:00.000Z"),
+            supersededAt: null,
+        };
+
+        await expect(
+            importMaster(repository, {
+                versionCode: "2025.2",
+                dataset: "mfd",
+                importedById: "admin-1",
+                rows,
+                rowCount: rows.length,
+                codeSetHash: "hash-1",
+                stats: { rowCount: 1 },
+                sourceFile: {
+                    originalName: "mfd.xlsx",
+                    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    byteSize: 4,
+                    sha256: "sha-1",
+                    bytes: new Uint8Array([1, 2, 3, 4]),
+                },
+            }),
+        ).rejects.toMatchObject<AppError>({
+            code: "CONFLICT",
+            message: "Batch master aktif tidak memiliki hash file sumber — impor dihentikan",
+        });
+        expect(repository.slots).toEqual([]);
+        expect(repository.savedRows).toEqual([]);
     });
 
     test("rejects an import into a version that is not a draft", async () => {
