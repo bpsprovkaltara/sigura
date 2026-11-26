@@ -49,6 +49,8 @@ Raw SQL spasial berada di adapter `src/infrastructure/database/repositories/spat
 
 Proses Next.js dan NestJS tetap berjalan selama migrasi GIS bertahap. Route yang sudah dipindah memakai session NextAuth; endpoint Nest yang tersisa tetap memakai JWT atau API key. Core hexagonal wajib untuk jalur Wilkerstat, Areas, dan SQL spasial. Tiga pola hidup hari ini. Salin pola domain yang sama; jangan membuat module Nest untuk fitur kegiatan Next.
 
+**Pindah HTTP GIS.** URL browser ada di `src/lib/gis-client.ts` (`GIS_URL = "/api/gis"`), bukan path Nest. Salin sibling terakhir di `src/app/api/gis/` dan composition yang sudah hidup. Controller Nest hanya untuk status HTTP dan bentuk DTO. Rewrite `fallback` `/api/gis/:path+` ke proxy: rute Next yang baru menang.
+
 | Domain | Pola hari ini | Entry | Persistence |
 |---|---|---|---|
 | Areas, baca session | composition | Route statis Next `src/app/api/gis/areas*` | `PrismaAreaRepository` lewat `areas()` |
