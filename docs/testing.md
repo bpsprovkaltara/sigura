@@ -10,7 +10,7 @@ Standar workspace ada di `TESTING.md` (§2–§5). Dokumen ini mencatat penerapa
 | `TEST_DATABASE_DISPOSABLE` | Wajib `1` sebelum helper mengubah schema |
 | `TEST_DB_SLUG` | Opsional, menimpa slug worktree |
 
-Helper `services/gis/test/integration-database.ts` menurunkan nama dari slug worktree: `main` di checkout utama, `snake(basename)` di `.claude/worktrees/<nama>`.
+Helper `tests/support/integration-database.ts` menurunkan nama dari slug worktree: `main` di checkout utama, `snake(basename)` di `.claude/worktrees/<nama>`.
 
 | Database | Nama |
 |---|---|
@@ -19,7 +19,7 @@ Helper `services/gis/test/integration-database.ts` menurunkan nama dari slug wor
 
 Keduanya dibuat bila belum ada, lewat database `postgres` di server yang sama. Nama harus cocok `^[a-z0-9_]+_test$` dan maksimal 53 karakter. URL yang masih menyebut nama database tetap dipakai apa adanya. `DATABASE_URL` dan `DIRECT_DATABASE_URL` aplikasi tidak pernah menjadi fallback.
 
-Tes paritas tematik (`thematic-datasets`, `thematic-reads`, `thematic-mutations`), lifecycle Wilkerstat (`wilkerstat-lifecycle`), dan impor master (`wilkerstat-master`) memanggil handler Next dengan `Request` asli, memalsukan session NextAuth, dan membandingkan respons dengan service Nest pada database PostGIS disposable yang sama. Handler mutasi menolak 401/403 sebelum membaca badan. Unggahan master menolak Content-Length > 20MB dan Content-Type selain multipart sebelum `formData()`. File hash yang sama dilaporkan `alreadyApplied`; impor ulang file berbeda men-supersede batch lama. Impor concurrent pada slot current yang sama ditolak 409 lewat POST. `wilkerstat-lifecycle` menguji advisory lock lewat rollback saat kunci dipegang koneksi lain. Registry Nest (`wilkerstat-registry.integration.spec.ts`) tetap menguji readiness, transaksi rilis (termasuk Area hasil materialisasi), dan indeks unik slot concurrent.
+Suite integrasi area, tematik, dan Wilkerstat menguji handler Next dengan Request asli, session NextAuth yang di-mock, dan PostGIS disposable. Cakupan meliputi 401/403, batas unggahan, replay, batch superseded, dan konflik 409 untuk POST bersamaan. Suite registry menguji readiness, materialisasi Area, advisory lock, dan rollback versi.
 
 Setup (`bun run test:integration:setup`) menjalankan `prisma db push` dan SQL registry pada setiap run. Belum ada templat `_tmpl_test`.
 
@@ -27,7 +27,6 @@ Setup (`bun run test:integration:setup`) menjalankan `prisma db push` dan SQL re
 cp .env.test.example .env.test   # isi USER
 set -a; . ./.env.test; set +a
 bun run test:integration
-bun run test:e2e
 ```
 
 CI memakai `postgis/postgis:16-3.5` dan `TEST_DATABASE_URL` tanpa nama database, sehingga run CI memakai `sigura_main_test`.
@@ -71,13 +70,13 @@ E2E_SKIP_BUILD=1 bun run test:e2e:web   # pakai .next yang sudah ada
 
 - `nonaktif` ditolak dengan pesan "Akun Anda tidak aktif".
 
-`test:e2e:web` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu, lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run dibatasi `globalTimeout` 45 menit. Sub-agent tidak menjalankan lane ini; gate menjalankannya sekali. `test:e2e` (tanpa `:web`) adalah suite API di Vitest tanpa browser dan tidak memakai slot.
+`test:e2e:web` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu, lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run dibatasi `globalTimeout` 45 menit. Sub-agent tidak menjalankan lane ini; gate menjalankannya sekali.
 
 Chromium headless. Trace, screenshot, dan video hanya disimpan saat gagal (`test-results/`). Job CI `e2e-web` memakai `postgis/postgis:16-3.5` dan mengunggah `test-results/` serta `playwright-report/` sebagai artefak `e2e-trace` bila gagal.
 
 ## Profil lane
 
-Sigura adalah app Next.js full stack dengan service NestJS GIS (`TESTING.md` §9). Bobot utama test ada di tier unit dan integration, termasuk suite API GIS terhadap PostGIS uji. Lane browser hanya untuk smoke matriks peran dengan axe dan beberapa journey UI. Test baru untuk logika atau otorisasi masuk ke tier integration, bukan ke E2E web.
+Sigura adalah aplikasi Next.js full stack (`TESTING.md` §9). Bobot utama test ada di tier unit dan integration, termasuk suite API GIS terhadap PostGIS uji. Lane browser hanya untuk smoke matriks peran dengan axe dan beberapa journey UI. Test baru untuk logika atau otorisasi masuk ke tier integration, bukan ke E2E web.
 
 ## Seed dev
 

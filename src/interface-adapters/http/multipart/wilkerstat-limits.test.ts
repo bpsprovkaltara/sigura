@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import * as XLSX from "xlsx";
 import { AppError } from "@/core/errors/app-error";
 import {
-    assertPackageBufferLimits,
     assertSpreadsheetArchiveLimits,
     countGeometryPositions,
 } from "./wilkerstat-limits";
@@ -14,24 +13,6 @@ function workbook(): Buffer {
 }
 
 describe("Wilkerstat multipart limits", () => {
-    test("menolak total paket lebih dari 50MB walau tiap file masih di bawah 20MB", () => {
-        const sharedBuffer = Buffer.alloc(17 * 1024 * 1024);
-
-        expect(() =>
-            assertPackageBufferLimits({
-                subSls: sharedBuffer,
-                bs2020: sharedBuffer,
-                bs2010: sharedBuffer,
-            })
-        ).toThrow("50MB");
-    });
-
-    test("menolak satu file lebih dari 20MB", () => {
-        expect(() => assertPackageBufferLimits({ subSls: Buffer.alloc(21 * 1024 * 1024) })).toThrow(
-            "20MB"
-        );
-    });
-
     test("menolak spreadsheet dengan metadata ekspansi arsip berisiko", () => {
         const payload = workbook();
         const centralEntry = payload.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));

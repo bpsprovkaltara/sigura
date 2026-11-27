@@ -1,7 +1,5 @@
+import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { PrismaService } from "../../services/gis/src/prisma/prisma.service";
-import { WilkerstatPolygonParser } from "../../services/gis/src/wilkerstat/wilkerstat-polygon.parser";
-import { WilkerstatPolygonService } from "../../services/gis/src/wilkerstat/wilkerstat-polygon.service";
 import { useWebIntegrationDatabase } from "./web-database";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
@@ -15,11 +13,10 @@ const context = { params: Promise.resolve({ code, kabCode }) };
 const admin = { user: { id: "wilkerstat-polygon-integration-admin", role: "ADMIN" } };
 const subSls = "6501010001000101";
 const bs = "6501010001001B";
-let prisma: PrismaService;
+let prisma: PrismaClient;
 let gisPrisma: typeof import("@/infrastructure/database/gis-prisma").gisPrisma;
 let routes: typeof import("@/app/api/gis/wilkerstat/versions/[code]/polygon/[kabCode]/route");
 let preview: typeof import("@/app/api/gis/wilkerstat/versions/[code]/polygon/[kabCode]/preview/route").GET;
-let nest: WilkerstatPolygonService;
 
 function polygon(property: string, areaCode: string, positions?: number) {
   const square = [[117, 3], [117.01, 3], [117.01, 3.01], [117, 3.01], [117, 3]];
@@ -50,11 +47,7 @@ async function cleanup() {
 
 beforeAll(async () => {
   const databaseUrl = useWebIntegrationDatabase();
-  prisma = new PrismaService({ datasources: { db: { url: databaseUrl } } });
-  nest = new WilkerstatPolygonService(
-    prisma,
-    new WilkerstatPolygonParser(),
-  );
+  prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
   vi.stubEnv("NEXTAUTH_SECRET", "wilkerstat-polygon-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   routes = await import("@/app/api/gis/wilkerstat/versions/[code]/polygon/[kabCode]/route");
@@ -98,7 +91,7 @@ describe("Wilkerstat polygon di Next", () => {
     expect((await handler(request, context)).status).toBe(403);
   });
 
-  it("menerapkan paket multi-layer; status dan preview sama dengan Nest", async () => {
+  it("menerapkan paket multi-layer; menampilkan status dan preview", async () => {
     expect((await routes.GET(new Request(url), context)).status).toBe(404);
     const response = await upload();
     expect(response.status).toBe(201);
@@ -106,18 +99,20 @@ describe("Wilkerstat polygon di Next", () => {
     expect(applied).toMatchObject({ versionCode: code, scopeCode: kabCode, kabCode, rowCount: 2 });
     const status = await routes.GET(new Request(url), context);
     expect(status.status).toBe(200);
-    expect(await status.json()).toEqual(JSON.parse(JSON.stringify(await nest.packageStatus(code, kabCode))));
+    expect(await status.json()).toMatchObject({ id: applied.batchId, scopeCode: kabCode, rowCount: 2 });
 
-    for (const [query, layer, areaCode] of [
-      ["", "SUB_SLS", subSls],
-      ["?layer=BS_2020", "BS_2020", bs],
-      ["?layer[]=BS_2020", "BS_2020", bs],
+    for (const [query, areaCode] of [
+      ["", subSls],
+      ["?layer=BS_2020", bs],
+      ["?layer[]=BS_2020", bs],
     ]) {
       const response = await preview(new Request(`${url}/preview${query}`), context);
       expect(response.status).toBe(200);
       const collection = await response.json();
-      expect(collection).toEqual(await nest.preview(code, kabCode, layer));
-      expect(collection.features).toMatchObject([{ properties: { code: areaCode } }]);
+      expect(collection).toMatchObject({
+        type: "FeatureCollection",
+        features: [{ type: "Feature", properties: { code: areaCode }, geometry: { type: "Polygon" } }],
+      });
     }
     expect((await preview(new Request(`${url}/preview?layer=unknown`), context)).status).toBe(400);
     expect((await preview(new Request(`${url}/preview?layer=SUB_SLS&layer=BS_2020`), context)).status).toBe(400);

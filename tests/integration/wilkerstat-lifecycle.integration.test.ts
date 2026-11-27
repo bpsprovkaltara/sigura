@@ -1,9 +1,6 @@
+import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GIS_ENDPOINTS } from "@/shared/contracts/gis/endpoint-manifest";
-import { PrismaService } from "../../services/gis/src/prisma/prisma.service";
-import { WilkerstatReadinessService } from "../../services/gis/src/wilkerstat/wilkerstat-readiness.service";
-import { WilkerstatReleaseService } from "../../services/gis/src/wilkerstat/wilkerstat-release.service";
-import { WilkerstatVersionService } from "../../services/gis/src/wilkerstat/wilkerstat-version.service";
 import { useWebIntegrationDatabase } from "./web-database";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
@@ -14,7 +11,7 @@ const code = "2097.1";
 const admin = { user: { id: "wilkerstat-lifecycle-integration-admin", role: "ADMIN" } };
 const enumerator = { user: { id: "wilkerstat-lifecycle-integration-enum", role: "ENUMERATOR" } };
 
-let prisma: PrismaService;
+let prisma: PrismaClient;
 let gisPrisma: typeof import("@/infrastructure/database/gis-prisma").gisPrisma;
 let listGet: typeof import("@/app/api/gis/versions/route").GET;
 let createPost: typeof import("@/app/api/gis/wilkerstat/versions/route").POST;
@@ -22,11 +19,7 @@ let detailGet: typeof import("@/app/api/gis/wilkerstat/versions/[code]/route").G
 let cancelPost: typeof import("@/app/api/gis/wilkerstat/versions/[code]/cancel/route").POST;
 let releasePost: typeof import("@/app/api/gis/wilkerstat/versions/[code]/release/route").POST;
 let rollbackPost: typeof import("@/app/api/gis/wilkerstat/versions/[code]/rollback/route").POST;
-let versions: WilkerstatVersionService;
-let readiness: WilkerstatReadinessService;
-let releases: WilkerstatReleaseService;
 
-const json = <T>(value: T) => JSON.parse(JSON.stringify(value)) as T;
 
 function codeContext(value = code) {
   return { params: Promise.resolve({ code: value }) };
@@ -71,7 +64,7 @@ async function seedDraft() {
 }
 
 beforeAll(async () => {
-  prisma = new PrismaService({ datasources: { db: { url: useWebIntegrationDatabase() } } });
+  prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
   vi.stubEnv("NEXTAUTH_SECRET", "wilkerstat-lifecycle-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ GET: listGet } = await import("@/app/api/gis/versions/route"));
@@ -80,9 +73,6 @@ beforeAll(async () => {
   ({ POST: cancelPost } = await import("@/app/api/gis/wilkerstat/versions/[code]/cancel/route"));
   ({ POST: releasePost } = await import("@/app/api/gis/wilkerstat/versions/[code]/release/route"));
   ({ POST: rollbackPost } = await import("@/app/api/gis/wilkerstat/versions/[code]/rollback/route"));
-  versions = new WilkerstatVersionService(prisma);
-  readiness = new WilkerstatReadinessService(prisma);
-  releases = new WilkerstatReleaseService(prisma);
   getServerSession.mockResolvedValue(admin);
   await cleanup();
 });
@@ -103,17 +93,13 @@ afterAll(async () => {
 });
 
 describe("GET /api/gis/versions", () => {
-  it("enumerator yang login melihat versi yang sama dengan Nest", async () => {
+  it("enumerator yang login melihat versi draft", async () => {
     getServerSession.mockResolvedValue(enumerator);
     const response = await listGet(new Request(`http://localhost${GIS_ENDPOINTS.versions}`));
     const listed = await response.json();
-    const nest = json(await versions.listVersions());
 
     expect(response.status).toBe(200);
     expect(listed).toEqual(expect.arrayContaining([expect.objectContaining({ code, status: "DRAFT" })]));
-    expect(listed.find((row: { code: string }) => row.code === code)).toEqual(
-      nest.find((row) => row.code === code),
-    );
   });
 });
 
@@ -134,14 +120,10 @@ describe("POST /api/gis/wilkerstat/versions", () => {
     );
   });
 
-  it("kode yang sudah ada → 409 sama dengan Nest", async () => {
+  it("kode yang sudah ada → 409", async () => {
     const response = await createPost(createRequest({ code }));
     await expectHttpError(response, 409, "CONFLICT", `Versi ${code} sudah ada dengan status DRAFT`);
 
-    await expect(versions.createVersion(code)).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: `Versi ${code} sudah ada dengan status DRAFT`,
-    });
   });
 });
 
@@ -154,18 +136,17 @@ describe("GET /api/gis/wilkerstat/versions/:code", () => {
     await expectHttpError(await detailGet(new Request(`http://localhost${GIS_ENDPOINTS.wilkerstatVersions}/${code}`), codeContext()), 403, "FORBIDDEN");
   });
 
-  it("fail-closed: draft kosong tidak releasable, payload sama dengan Nest", async () => {
+  it("fail-closed: draft kosong tidak releasable", async () => {
     const response = await detailGet(
       new Request(`http://localhost${GIS_ENDPOINTS.wilkerstatVersions}/${code}`),
       codeContext(),
     );
     const next = await response.json();
-    const nest = json(await readiness.report(code));
 
     expect(response.status).toBe(200);
     expect(next.releasable).toBe(false);
     expect(next.blockers.length).toBeGreaterThan(0);
-    expect(next).toEqual(nest);
+    expect(next).toMatchObject({ releasable: false, checks: expect.any(Array) });
   });
 
   it("versi tidak ada → 404", async () => {
@@ -199,18 +180,16 @@ describe("POST release / rollback / cancel", () => {
     const response = await releasePost(actionRequest("release"), codeContext());
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ error: "CONFLICT" });
-    await expect(releases.release(code)).rejects.toMatchObject({ code: "CONFLICT" });
     expect(await prisma.area.count({ where: { version: { code } } })).toBe(0);
   });
 
-  it("rollback DRAFT → 409 sama dengan Nest", async () => {
+  it("rollback DRAFT → 409", async () => {
     const response = await rollbackPost(actionRequest("rollback"), codeContext());
     expect(response.status).toBe(409);
     const body = await response.json();
     expect(body.error).toBe("CONFLICT");
     expect(body.message).toContain("DRAFT");
 
-    await expect(releases.rollback(code)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   it("rollback → 409 saat advisory lock dipegang koneksi lain", async () => {

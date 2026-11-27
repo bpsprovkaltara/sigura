@@ -1,3 +1,4 @@
+import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { REQUIRED_KABUPATEN_CODES } from "@/core/entities/wilkerstat/levels";
@@ -6,9 +7,6 @@ import {
   wilkerstatMasterPath,
   wilkerstatSourceFilePath,
 } from "@/shared/contracts/gis/endpoint-manifest";
-import { PrismaService } from "../../services/gis/src/prisma/prisma.service";
-import { WilkerstatMasterParser } from "../../services/gis/src/wilkerstat/wilkerstat-master.parser";
-import { WilkerstatRegistryService } from "../../services/gis/src/wilkerstat/wilkerstat-registry.service";
 import { useWebIntegrationDatabase } from "./web-database";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
@@ -21,15 +19,13 @@ const enumerator = { user: { id: "wilkerstat-master-integration-enum", role: "EN
 const OVERSIZE = String(20 * 1024 * 1024 + 1);
 const DESA = REQUIRED_KABUPATEN_CODES.map((kab) => `${kab}010001`);
 
-let prisma: PrismaService;
+let prisma: PrismaClient;
 let gisPrisma: typeof import("@/infrastructure/database/gis-prisma").gisPrisma;
 let importPost: typeof import("@/app/api/gis/wilkerstat/versions/[code]/masters/[dataset]/route").POST;
 let listGet: typeof import("@/app/api/gis/wilkerstat/versions/[code]/masters/[dataset]/route").GET;
 let batchesGet: typeof import("@/app/api/gis/wilkerstat/versions/[code]/masters/[dataset]/batches/route").GET;
 let downloadGet: typeof import("@/app/api/gis/wilkerstat/batches/[batchId]/files/[fileId]/route").GET;
-let registry: WilkerstatRegistryService;
 
-const json = <T>(value: T) => JSON.parse(JSON.stringify(value)) as T;
 const sourceSemester = (version: string) => version.replace(".", "_");
 const masterContext = (dataset = "mfd") => ({ params: Promise.resolve({ code, dataset }) });
 
@@ -107,7 +103,7 @@ async function cleanup() {
 }
 
 beforeAll(async () => {
-  prisma = new PrismaService({ datasources: { db: { url: useWebIntegrationDatabase() } } });
+  prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
   vi.stubEnv("NEXTAUTH_SECRET", "wilkerstat-master-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ POST: importPost, GET: listGet } = await import(
@@ -117,7 +113,6 @@ beforeAll(async () => {
     "@/app/api/gis/wilkerstat/versions/[code]/masters/[dataset]/batches/route"
   ));
   ({ GET: downloadGet } = await import("@/app/api/gis/wilkerstat/batches/[batchId]/files/[fileId]/route"));
-  registry = new WilkerstatRegistryService(prisma, new WilkerstatMasterParser());
   getServerSession.mockResolvedValue(admin);
   await cleanup();
 });
@@ -190,7 +185,7 @@ describe("POST /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
     expect(formData).not.toHaveBeenCalled();
   });
 
-  it("impor menyimpan baris dan hash; Nest membaca slot yang sama", async () => {
+  it("impor menyimpan baris dan hash serta mendukung filter dan pagination", async () => {
     const file = mfdBuffer();
     const response = await importPost(importRequest(file), masterContext());
     const result = await response.json();
@@ -199,32 +194,25 @@ describe("POST /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
     expect(result.rowCount).toBe(DESA.length);
     expect(result.dataset).toBe("MFD");
 
-    const nestRows = json(await registry.listRows(code, "mfd", { page: 1, pageSize: 50 }));
     const nextRows = await (
       await listGet(new Request(`http://localhost${wilkerstatMasterPath(code, "mfd")}`), masterContext())
     ).json();
-    expect(nextRows).toEqual(nestRows);
+    expect(nextRows.rows.map((row: { code: string }) => row.code)).toEqual([...DESA].sort());
     expect(nextRows.total).toBe(DESA.length);
 
-    const pagedQuery = { page: 1, pageSize: 2 };
-    const kabQuery = { page: 1, kdkab: "6501" };
-    const searchQuery = { page: 1, q: DESA[0] };
     const nextPaged = await (
       await listGet(new Request(`http://localhost${wilkerstatMasterPath(code, "mfd")}?page=1&pageSize=2`), masterContext())
     ).json();
-    expect(nextPaged).toEqual(json(await registry.listRows(code, "mfd", pagedQuery)));
-    expect(nextPaged.rows).toHaveLength(2);
+    expect(nextPaged.rows.map((row: { code: string }) => row.code)).toEqual([...DESA].sort().slice(0, 2));
 
     const nextKab = await (
       await listGet(new Request(`http://localhost${wilkerstatMasterPath(code, "mfd")}?kdkab=6501`), masterContext())
     ).json();
-    expect(nextKab).toEqual(json(await registry.listRows(code, "mfd", kabQuery)));
-    expect(nextKab.rows.every((row: { code: string }) => row.code.startsWith("6501"))).toBe(true);
+    expect(nextKab.rows.map((row: { code: string }) => row.code)).toEqual(DESA.filter((area) => area.startsWith("6501")));
 
     const nextSearch = await (
       await listGet(new Request(`http://localhost${wilkerstatMasterPath(code, "mfd")}?q=${DESA[0]}`), masterContext())
     ).json();
-    expect(nextSearch).toEqual(json(await registry.listRows(code, "mfd", searchQuery)));
     expect(nextSearch.rows.map((row: { code: string }) => row.code)).toEqual([DESA[0]]);
 
     const stored = await prisma.wilkerstatSourceFile.findFirstOrThrow({ where: { batchId: result.batchId } });
@@ -240,11 +228,6 @@ describe("POST /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
 
     expect(replay.status).toBe(200);
     expect(replayBody).toMatchObject({ alreadyApplied: true, batchId: first.batchId, rowCount: first.rowCount });
-    expect(json(await registry.importMaster(code, "mfd", {
-      buffer: firstFile,
-      originalname: "master.xlsx",
-      mimetype: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    }, admin.user.id))).toMatchObject({ alreadyApplied: true, batchId: first.batchId });
 
     const second = await importPost(importRequest(mfdBuffer(3)), masterContext());
     const secondBody = await second.json();
@@ -351,16 +334,14 @@ describe("GET /api/gis/wilkerstat/versions/:code/masters/:dataset/batches", () =
     );
   });
 
-  it("daftar batch sama dengan Nest, termasuk current dan ketersediaan file", async () => {
+  it("daftar batch menyimpan status current dan ketersediaan file", async () => {
     await importPost(importRequest(mfdBuffer()), masterContext());
     await importPost(importRequest(mfdBuffer(3)), masterContext());
 
     const nextBatches = await (
       await batchesGet(new Request(`http://localhost${wilkerstatMasterBatchesPath(code, "mfd")}`), masterContext())
     ).json();
-    const nestBatches = json(await registry.listBatches(code, "mfd"));
 
-    expect(nextBatches).toEqual(nestBatches);
     expect(nextBatches).toHaveLength(2);
     expect(nextBatches.filter((batch: { current: boolean }) => batch.current)).toHaveLength(1);
     expect(nextBatches.find((batch: { current: boolean }) => !batch.current)?.files[0]?.available).toBe(false);

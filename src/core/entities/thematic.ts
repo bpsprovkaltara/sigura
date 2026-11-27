@@ -73,8 +73,7 @@ export interface ThematicTemplateRow {
 
 /**
  * Atribut master wilkerstat (Area.attrs) yang meaningful untuk dijadikan peta
- * tematik dasar. Cermin `MASTER_COLUMNS` di Nest `ThematicService` selama
- * keduanya hidup berdampingan; uji paritas integrasi menjaga isinya sama.
+ * tematik dasar.
  */
 export const MASTER_COLUMNS: Readonly<Partial<Record<AreaLevel, readonly MasterColumnDef[]>>> = {
   DESA: [

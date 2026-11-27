@@ -2,9 +2,23 @@
 
 ## Environment
 
-Compose menyediakan db PostgreSQL/PostGIS, PgBouncer transaction pooling, Redis, app Next dan GIS Nest. Web host :3000; DB host :5433, PgBouncer :6432, Redis :6378. GIS :4000 hanya pada network internal, tidak diekspos host. Nginx masih dikomentari dan opsional.
+Coolify menjalankan satu aplikasi Next.js. Compose menyediakan layanan web di port 3000, PostgreSQL/PostGIS di 5433, PgBouncer di 6432, dan Redis di 6378. Nginx opsional.
 
-Deployment workflow bernama Deploy to WSL2 memakai self-hosted runner pada push main atau workflow_dispatch. URL publik berasal NEXTAUTH_URL (Compose mempunyai default sigura.backstack.my.id); hostname runner, staging dan penanggung jawab belum dipelihara — diisi operator. Development tanpa Docker dijelaskan di [development](development.md).
+Deployment workflow bernama Deploy to WSL2 memakai self-hosted runner melalui `workflow_dispatch`. URL publik berasal NEXTAUTH_URL (Compose mempunyai default sigura.backstack.my.id); hostname runner, staging dan penanggung jawab belum dipelihara — diisi operator. Development tanpa Docker dijelaskan di [development](development.md).
+
+### Coolify
+
+Deploy commit yang sudah diverifikasi ke aplikasi SIGURA dengan domain dan koneksi database yang sudah terpasang. Untuk setiap rilis, pastikan gate Wilkerstat lulus pada database tujuan. Jalankan query read-only yang sama dengan workflow Compose dan hentikan rilis bila query gagal atau hasilnya `false`.
+
+```sql
+SELECT EXISTS (
+  SELECT 1 FROM "WilkerstatVersion" v
+  JOIN "Area" a ON a."versionId" = v.id
+  WHERE v.status = 'ACTIVE'
+);
+```
+
+Setelah deploy, verifikasi login, peta, dan halaman Wilkerstat. Jika verifikasi gagal, rollback ke image web terakhir yang berhasil.
 
 ## Environment variables
 
@@ -13,25 +27,21 @@ Jangan membaca/menampilkan .env lokal atau mencatat credential pada log. [Exampl
 | Nama | Kontrak |
 |---|---|
 | POSTGRES_PASSWORD | Wajib Compose, tanpa fallback credential |
-| DATABASE_URL | Prisma runtime; app ke PgBouncer, GIS ke DB langsung |
+| DATABASE_URL | Prisma runtime melalui PgBouncer pada Compose |
 | DIRECT_DATABASE_URL | Dipakai SQL migrasi web dan client Prisma khusus GIS di Next; melewati pooler bila terkonfigurasi, dengan `DATABASE_URL` sebagai fallback |
 | REDIS_URL | ioredis/rate limit; Compose redis:6379 |
 | NEXTAUTH_URL | Origin web publik/session; set ke URL deployment nyata |
-| NEXTAUTH_SECRET | Wajib app/GIS; buat `openssl rand -base64 32` |
-| GIS_URL | Tujuan proxy server; Compose http://gis:4000, lokal http://localhost:4000 |
-| GIS_API_KEY | Server proxy opsional; endpoint API key tetap memerlukan ApiClient aktif |
+| NEXTAUTH_SECRET | Wajib untuk NextAuth; buat `openssl rand -base64 32` |
 | ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME | Bootstrap admin dari script; bukan credential default |
 | DATABASE_CONNECTION_LIMIT, DATABASE_POOL_TIMEOUT | Konfigurasi pooling app yang diberikan Compose |
-| PORT, NODE_ENV | GIS 4000, app 3000/production |
+| PORT, NODE_ENV | App 3000/production |
 | TEST_DATABASE_URL, TEST_DATABASE_DISPOSABLE | Khusus test disposable; dilarang produksi |
 
-Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, GIS_API_KEY, ADMIN_EMAIL/PASSWORD sebagai secrets dan ADMIN_NAME sebagai vars. Read consumer GIS menggunakan hash key dalam DB; nilai environment saja tidak mendaftarkan ApiClient.
+Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, ADMIN_EMAIL/PASSWORD sebagai secrets dan ADMIN_NAME sebagai vars.
 
 ## Build dan image
 
-Dockerfile web: `oven/bun:1.3.14-alpine`, `bun install --frozen-lockfile` workspace, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres16_data (PG14 lama: postgres_data, dipertahankan untuk rollback); Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
-
-Image GIS menyalin `src/` root, `tsconfig.json` root, dan `services/gis/tsconfig.json`, lalu menjalankan `bun run src/main.ts` dari `services/gis/`. Entrypoint GIS hanya menunggu database dengan `SELECT 1`. Entrypoint web tetap satu-satunya yang menjalankan SQL 20260719 dan 20260725. Jangan menambah file migrasi fiktif.
+Dockerfile web: `oven/bun:1.3.14-alpine`, `bun install --frozen-lockfile`, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres16_data (PG14 lama: postgres_data, dipertahankan untuk rollback); Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
 
 ## Deploy procedure
 
@@ -48,8 +58,8 @@ flowchart TD
 Alur ini adalah kontrak workflow. Standardisasi docs tidak menjalankan deployment.
 
 1. Operator memeriksa source/release, secret, volume, kapasitas dan backup yang bisa dipulihkan. Workflow backup memakai continue-on-error; keberadaan step itu tidak membuktikan backup valid.
-2. Push main atau workflow_dispatch menjalankan checkout, pembuatan environment secret, backup, down, build --no-cache, lalu up.
-3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal (hanya bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada) kemudian `bun server.js`. Compose menjalankan GIS setelah healthcheck app pada `/api/auth/providers`, jadi GIS start sesudah proses web menggantikan entrypoint. Entrypoint GIS tidak memutar migrasi; ia menunggu database lalu start.
+2. Workflow manual menjalankan checkout, pembuatan environment secret, backup, down, build --no-cache, lalu up.
+3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal (hanya bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada) kemudian `bun server.js`. Compose memeriksa kesehatan web melalui `/api/auth/providers`.
 4. Workflow memeriksa DB dan environment, mengulang SQL 20260719, lalu query minimal satu versi ACTIVE dan Area pada versi ACTIVE. Gate wajib fail-closed; import/release master dilakukan lewat workflow GIS yang disetujui, tidak otomatis deployment.
 5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image. Tanpa `BPS_USERNAMES_FILE`, seed BPS di production dilewati; daftar username asli tidak ada di image. Untuk menambah akun BPS, operator menyalin daftar dari luar repo lalu menjalankan seed sekali:
 
@@ -64,7 +74,7 @@ Alur ini adalah kontrak workflow. Standardisasi docs tidak menjalankan deploymen
 Perintah observasi setelah deployment:
 ```bash
 docker compose ps
-docker compose logs --tail=50 app gis
+docker compose logs --tail=50 app
 docker compose exec -T db pg_isready -U sigura -d sigura_production
 curl -fsS http://localhost:3000/api/auth/providers
 docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM "Area" a JOIN "WilkerstatVersion" v ON v.id=a."versionId" WHERE v.status=$$ACTIVE$$;'
@@ -127,10 +137,9 @@ Jangan menghidupkan Business/SLSBoundary, sync/IndexedDB lama, fallback geometri
 
 | Gejala | Observasi dan langkah operator |
 |---|---|
-| Build GIS gagal | Periksa salinan `src/` dan `services/gis/tsconfig.json` di image; jangan menambah file migrasi fiktif |
 | Entrypoint timeout | Periksa db health dan koneksi langsung/migration SQL; jangan mengganti dengan db push |
 | Readiness wilayah gagal | Periksa ACTIVE dan Area versi sama, registry/manifest slot; impor/release master resmi, tanpa area sintetis |
-| 401/403 GIS | Cek jenis endpoint, session/role ADMIN atau ApiClient aktif; jangan membuat fallback auth |
+| 401/403 GIS | Cek session internal dan role ADMIN sesuai endpoint |
 | Submission conflict | Periksa pin versi dan UUID client; jangan retarget versi atau retry konflik non-retryable |
 | Pending offline | Periksa owner aktif, network/5xx, snapshot/cache; row user lain dan legacy blocked tetap dipertahankan/ekspor |
 | Foto hilang setelah deploy | Cek mounts uploads_data dan path, restore volume sesuai backup |

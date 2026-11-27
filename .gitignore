@@ -70,7 +70,6 @@ next-env.d.ts
 
 # Indeks dan skill lokal, bukan kontrak repo
 /.codegraph/
-/services/gis/.claude/
 
 # Scaffold sesi perencanaan, bukan dokumen durabel
 /specs/

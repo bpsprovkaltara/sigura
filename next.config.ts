@@ -85,21 +85,6 @@ const withPWA = withPWAInit({
 const nextConfig: NextConfig = {
   output: 'standalone', // Required for Docker deployment
 
-  async rewrites() {
-    return {
-      // fallback, bukan afterFiles — afterFiles dicocokkan SEBELUM rute dinamis Next
-      // (datasets/[id]/rows, datasets/[id]/choropleth), sehingga rute itu tidak pernah
-      // tercapai. Semua route handler Next di /api/gis — statis maupun [id] — menang
-      // lebih dulu; hanya URL GIS yang tak cocok yang diteruskan ke proxy Nest.
-      fallback: [
-        {
-          source: "/api/gis/:path+",
-          destination: "/api/gis-proxy/:path*",
-        },
-      ],
-    };
-  },
-
   // Pin the workspace root so Turbopack does not walk the parent multi-repo tree.
   turbopack: {
     root: path.resolve(__dirname),

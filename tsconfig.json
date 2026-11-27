@@ -6,6 +6,7 @@
       "dom.iterable",
       "esnext"
     ],
+    "types": ["node", "bun", "geojson"],
     "allowJs": true,
     "allowUmdGlobalAccess": true,
     "skipLibCheck": true,
@@ -41,7 +42,6 @@
     "node_modules",
     "scripts",
     "prisma",
-    "services",
     "**/*.test.ts"
   ]
 }

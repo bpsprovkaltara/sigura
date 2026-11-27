@@ -1,14 +1,13 @@
 /**
- * Client untuk SIGURA GIS service (NestJS, services/gis).
+ * Client untuk route GIS SIGURA.
  *
  * Semua query berkunci versi wilkerstat — versi immutable, jadi
  * staleTime: Infinity (respons juga di-cache browser via header immutable).
  */
 import { useQuery } from "@tanstack/react-query";
 
-// Semua request lewat proxy /api/gis — session cookie jadi Bearer + API key
-// ditempel server-side (tidak ada credential di bundle browser).
-const GIS_URL = "/api/gis";
+// Route Next.js menggunakan session cookie untuk autentikasi.
+const GIS_API_PREFIX = "/api/gis";
 
 export type AreaLevel = "PROVINSI" | "KABUPATEN" | "KECAMATAN" | "DESA" | "SLS" | "SUB_SLS";
 
@@ -91,7 +90,7 @@ export interface AreaFeatureCollection {
 }
 
 async function gisFetch<T>(path: string): Promise<T> {
-    const res = await fetch(`${GIS_URL}${path}`);
+    const res = await fetch(`${GIS_API_PREFIX}${path}`);
     if (!res.ok) {
         throw new Error(`GIS service ${res.status}: ${await res.text()}`);
     }
@@ -101,7 +100,7 @@ async function gisFetch<T>(path: string): Promise<T> {
 /** POST ke GIS service via proxy. body: FormData (upload) atau object (JSON). */
 export async function gisPost<T>(path: string, body: FormData | object): Promise<T> {
     const isForm = body instanceof FormData;
-    const res = await fetch(`${GIS_URL}${path}`, {
+    const res = await fetch(`${GIS_API_PREFIX}${path}`, {
         method: "POST",
         headers: isForm ? undefined : { "Content-Type": "application/json" },
         body: isForm ? body : JSON.stringify(body),
@@ -119,7 +118,7 @@ export async function gisPost<T>(path: string, body: FormData | object): Promise
     return res.json();
 }
 
-/** Kabupaten/kota Kaltara — cermin REQUIRED_KABUPATEN_CODES di services/gis. */
+/** Kabupaten/kota Kaltara. */
 export const KABUPATEN = [
     { code: "6501", name: "Malinau" },
     { code: "6502", name: "Bulungan" },
@@ -128,7 +127,7 @@ export const KABUPATEN = [
     { code: "6571", name: "Tarakan" },
 ] as const;
 
-/** Slug dataset master — cermin MASTER_DATASETS di services/gis. */
+/** Slug dataset master. */
 export const MASTER_DATASETS = [
     { slug: "mfd", dataset: "MFD", label: "Master File Desa" },
     { slug: "msubsls", dataset: "MSUBSLS", label: "Master Sub SLS" },
@@ -356,7 +355,7 @@ export function usePolygonPreview(version: string | null, kabCode: string | null
 
 /** URL unduh file sumber — dipakai langsung sebagai href. */
 export function sourceFileUrl(batchId: string, fileId: string): string {
-    return `${GIS_URL}/wilkerstat/batches/${batchId}/files/${fileId}`;
+    return `${GIS_API_PREFIX}/wilkerstat/batches/${batchId}/files/${fileId}`;
 }
 
 /** Datatable master (/wilkerstat/master) — fetch bertahap per (versi, level, parent, q, page). */
@@ -410,7 +409,7 @@ export async function gisMutate<T>(
     method: "PATCH" | "DELETE",
     body?: object
 ): Promise<T> {
-    const res = await fetch(`${GIS_URL}${path}`, {
+    const res = await fetch(`${GIS_API_PREFIX}${path}`, {
         method,
         headers: body ? { "Content-Type": "application/json" } : undefined,
         body: body ? JSON.stringify(body) : undefined,
@@ -473,7 +472,7 @@ export function useDatasetRows(datasetId: string | null, parent?: string) {
 /** URL unduh template xlsx (kode+nama wilayah terisi dari master) — dipakai langsung sebagai href. */
 export function thematicTemplateUrl(version: string, level: AreaLevel, parent?: string): string {
     return (
-        `${GIS_URL}/thematic/template?version=${encodeURIComponent(version)}&level=${level}` +
+        `${GIS_API_PREFIX}/thematic/template?version=${encodeURIComponent(version)}&level=${level}` +
         (parent ? `&parent=${encodeURIComponent(parent)}` : "")
     );
 }

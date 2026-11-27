@@ -2,16 +2,14 @@
 
 ## Ringkasan
 
-Base web lokal `http://localhost:3000`; produksi mengikuti NEXTAUTH_URL. Base GIS lokal `http://localhost:4000` tanpa global prefix. API menggunakan JSON, kecuali stream foto/file, CSV dan XLSX. Shape response berbeda per endpoint; tidak ada envelope global. Wilayah dan form dipin ke versi data, bukan versi path API.
+Base web lokal `http://localhost:3000`; produksi mengikuti NEXTAUTH_URL. Route GIS memakai prefix `/api/gis` pada URL aplikasi. API menggunakan JSON, kecuali stream foto/file, CSV dan XLSX. Shape response berbeda per endpoint; tidak ada envelope global. Wilayah dan form dipin ke versi data, bukan versi path API.
 
-Ada 25 file Route Handler web dalam working tree. Daftar di bawah mencakup route aktif dan tombstone V1. Tidak ada route web eksternal `/api/external/v1/gis`; konsumen eksternal memakai service GIS langsung sesuai deployment yang ditetapkan operator.
+Daftar di bawah mencakup route aktif dan tombstone V1. Route GIS tersedia untuk pengguna internal dengan session.
 
 ## Autentikasi
 
 - NextAuth Credentials/session httpOnly pada `/api/auth/[...nextauth]`; credential login dibatasi rate limiter.
 - Pembacaan GIS Next statis memakai `requireInternalUser`: id valid dan role ADMIN, SUPERVISOR atau ENUMERATOR. Akses publik tidak diterima pada route ini.
-- Mutasi/admin Nest memakai JwtGuard: Bearer token NextAuth dan role ADMIN. Read konsumen memakai ApiKeyGuard: `X-API-Key` → SHA-256 → ApiClient aktif.
-- Proxy browser memerlukan session raw token, lalu menambahkan GIS_API_KEY hanya di server jika dikonfigurasi. JWT dan API key bukan pengganti satu sama lain.
 - Pengisian publik anonim tetap dibatasi mode form, schema versi pin dan rate limit IP; sync enumerator membutuhkan session serta izin form/assignment.
 
 ## Health dan observability
@@ -27,7 +25,6 @@ Belum ada route /health, /livez atau /metrics yang dipelihara. Workflow memeriks
 | GET | /api/gis/areas | Session internal; query version, level, parent opsional; daftar area |
 | GET | /api/gis/areas/list | Session internal; version wajib, level/parent/q opsional, page/pageSize; pagination |
 | GET | /api/gis/areas/geojson | Session internal; version, level, parent; GeoJSON FeatureCollection |
-| GET, POST, PATCH, DELETE | /api/gis-proxy/[...path] | Destinasi internal rewrite GIS; session; mempertahankan status upstream |
 | POST | /api/submissions | Anonim, rate limit IP; envelope publik; 201 submissionId/areaCode |
 | POST | /api/submissions/sync | Session; satu envelope enumerator/request; replay 200, baru 201, ID sama versi lain 409 |
 | GET | /api/kegiatan/[slug]/export | ADMIN; format csv/default atau geojson, filter status/formId/q |
@@ -87,9 +84,9 @@ Semua mengembalikan HTTP 410 melalui `legacyApiGone`: `{"error":"API_RETIRED","m
 
 ## GIS wilayah
 
-Browser menggunakan prefix `/api/gis`. Route Next untuk area, bacaan/mutasi tematik, lifecycle versi Wilkerstat, dan impor/baca master serta polygon dicocokkan lebih dulu; URL GIS lain diteruskan oleh rewrite `fallback` ke proxy.
+Browser menggunakan prefix `/api/gis` untuk route area, tematik, Wilkerstat, serta impor dan preview.
 
-Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlukan session internal. Mutasi admin (`POST` buat/batal/rilis/rollback dan `GET` laporan readiness) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin. Kode create mengikuti DTO Nest (`YYYY.S` atau `YYYY_S`). Rilis fail-closed: `releasable` hanya untuk DRAFT tanpa blocker. Transaksi rilis/rollback memakai client GIS (pool kecil) dan advisory lock satu-impor. Versi yang sudah dipublish tidak diubah; perubahan berarti versi baru.
+Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlukan session internal. Mutasi admin (`POST` buat/batal/rilis/rollback dan `GET` laporan readiness) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin. Kode create menerima (`YYYY.S` atau `YYYY_S`). Rilis fail-closed: `releasable` hanya untuk DRAFT tanpa blocker. Transaksi rilis/rollback memakai client GIS (pool kecil) dan advisory lock satu-impor. Versi yang sudah dipublish tidak diubah; perubahan berarti versi baru.
 
 | Method | Path | Auth/validasi |
 |---|---|---|
@@ -107,23 +104,15 @@ Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlu
 | GET | /api/gis/wilkerstat/versions/:code/polygon/:kabCode | ADMIN; status batch current |
 | GET | /api/gis/wilkerstat/versions/:code/polygon/:kabCode/preview | ADMIN; FeatureCollection untuk query `layer`, default `SUB_SLS` |
 
-Route langsung Nest yang masih tersedia:
-
-| Method | Path | Auth/validasi |
-|---|---|---|
-| POST, GET | /wilkerstat/versions/:code/polygon/:kabCode | JWT ADMIN; paket multipart per layer/status |
-| GET | /wilkerstat/versions/:code/polygon/:kabCode/preview | JWT ADMIN; layer default SUB_SLS |
-| GET | /areas, /areas/list, /areas/geojson | API key langsung Nest; query version/level/parent dan pagination |
-
-Import master Next memakai batas `wilkerstat-limits.ts` (20MB ditolak sebelum parse). Impor polygon Next memakai parser, batas geometri, dan transaksi slot registry yang sama dengan Nest. Contoh payload create `{"code":"2025.2"}`; release tidak boleh dilakukan sebelum readiness lolos. Root package tests mencakup HTTP boundary Nest dengan JWT admin/API key; lihat development.
+Impor master dan polygon dibatasi sebelum parsing. Polygon juga memvalidasi jumlah titik dan geometri. Contoh payload create `{"code":"2025.2"}`. Rilis memerlukan readiness yang lulus.
 
 ## GIS tematik
 
-Seluruh endpoint tematik browser dilayani Next.js. Bacaan memerlukan session internal NextAuth yang valid (401 jika tidak valid), bukan API key. Mutasi (import, commit, PATCH, DELETE) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin — sebelum unggahan atau JSON dibaca. Nilai query dibaca apa adanya seperti `@Query()` Nest (tanpa trim), dibatasi 100 karakter per nilai, dan nilai berulang mengembalikan 400 (Nest membacanya sebagai array). Urutan pemeriksaan, pesan 400/404, payload, dan byte XLSX template sama dengan Nest; uji paritas integrasi menjaga keduanya tetap sama.
+Bacaan tematik memerlukan session internal NextAuth yang valid. Mutasi memakai `requireGisAdmin` dan mengembalikan 401 tanpa session serta 403 untuk non-admin sebelum membaca body. Query tematik dibaca tanpa trim dan dibatasi 100 karakter per nilai. Nilai berulang ditolak pada parameter wajib. Filter `level` yang berulang pada daftar dataset diabaikan.
 
 | Method | Path | Query |
 |---|---|---|
-| GET | /api/gis/thematic/datasets | `version`, `level` opsional; `level` yang tidak dikenal atau berulang diabaikan seperti di Nest |
+| GET | /api/gis/thematic/datasets | `version`, `level` opsional; `level` yang tidak dikenal atau berulang diabaikan |
 | GET | /api/gis/thematic/template | `version`, `level` wajib; `parent` opsional; XLSX `template-tematik-<level>[-<parent>].xlsx` dari master, maks 20.000 baris (400 lebih besar) |
 | GET | /api/gis/thematic/datasets/:id/rows | `parent` opsional; baris dataset + nama wilayah dari Area versi dataset; dataset tak dikenal 404 |
 | GET | /api/gis/thematic/datasets/:id/choropleth | `column` wajib (400 sebelum dataset dicari); nilai numerik per kode + breaks kuantil 5 kelas `[min, p20, p40, p60, p80, max]`; tanpa nilai numerik 400 |
@@ -134,24 +123,8 @@ Seluruh endpoint tematik browser dilayani Next.js. Bacaan memerlukan session int
 | PATCH | /api/gis/thematic/datasets/:id | JSON metadata/label kolom; dataset tak dikenal 404 |
 | DELETE | /api/gis/thematic/datasets/:id | hapus dataset beserta baris (cascade); dataset tak dikenal 404 |
 
-Endpoint Nest langsung untuk baris di tabel berikut tetap tersedia (JWT ADMIN untuk mutasi, API key untuk GET). Browser menulis lewat URL `/api/gis/...` yang sekarang dicocokkan route Next, bukan proxy.
-
-Route langsung Nest:
-
-| Method | Path | Auth/input |
-|---|---|---|
-| POST | /thematic/import | JWT ADMIN; multipart file dan version; dry-run |
-| POST | /thematic/import/:id/commit | JWT ADMIN; name, joinColumn, level, columns; mode new/append opsional |
-| GET | /thematic/template | API key; version, level, parent opsional; XLSX |
-| GET | /thematic/datasets | API key; version/level opsional |
-| PATCH, DELETE | /thematic/datasets/:id | JWT ADMIN; metadata/label kolom atau hapus |
-| GET | /thematic/datasets/:id/rows | API key; parent opsional |
-| GET | /thematic/datasets/:id/choropleth | API key; column |
-| GET | /thematic/master/columns | API key; level |
-| GET | /thematic/master/choropleth | API key; version, level, column, parent opsional |
-
-Kolom commit menggunakan key/label/type number|string, unit opsional; append memakai targetDatasetId. JWT/API key tetap mengikuti guard endpoint, termasuk ketika diakses melalui proxy.
+Kolom commit menggunakan key, label, dan type number|string. Unit opsional. Mode append memakai targetDatasetId.
 
 ## Referensi
 
-[Database](database.md), [arsitektur](architecture.md), [development](development.md), [route web](../src/app/api/), [manifest GIS](../src/shared/contracts/gis/endpoint-manifest.ts), [controller Wilkerstat](../services/gis/src/wilkerstat/wilkerstat.controller.ts), [controller area](../services/gis/src/areas/areas.controller.ts), [controller tematik](../services/gis/src/thematic/thematic.controller.ts).
+[Database](database.md), [arsitektur](architecture.md), [development](development.md), [route web](../src/app/api/), [manifest GIS](../src/shared/contracts/gis/endpoint-manifest.ts).
