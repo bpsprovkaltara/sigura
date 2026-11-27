@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { PrismaSubmissionGeometryRepository } from "@/infrastructure/database/repositories/spatial/prisma-submission-geometry";
 import { PrismaSubmissionRepository } from "@/infrastructure/database/repositories/submissions/prisma-submission-repository";
-import { integrationDatabaseUrl } from "../../services/gis/test/integration-database";
+import { integrationDatabaseUrl } from "../support/integration-database";
 
 const slug = "it-submission-repository";
 let prisma: PrismaClient;

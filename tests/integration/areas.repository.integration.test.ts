@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { PrismaAreaRepository } from "@/infrastructure/database/repositories/spatial/prisma-area-repository";
-import { integrationDatabaseUrl } from "../../services/gis/test/integration-database";
+import { integrationDatabaseUrl } from "../support/integration-database";
 
 const versionCode = "2099.1";
 let prisma: PrismaClient;

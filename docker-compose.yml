@@ -135,9 +135,6 @@ services:
 
       # App Config
       NODE_ENV: production
-      # GIS service (proxy /api/gis meneruskan ke sini)
-      GIS_URL: http://gis:4000
-      GIS_API_KEY: ${GIS_API_KEY:-}
     ports:
       - "3000:3000"
       - "5555:5555"  # Prisma Studio
@@ -163,27 +160,6 @@ services:
         reservations:
           cpus: '1'
           memory: 1G
-
-  # GIS service — wilkerstat versioned + peta tematik (services/gis)
-  gis:
-    build:
-      context: .
-      dockerfile: services/gis/Dockerfile
-    container_name: sigura-gis
-    restart: unless-stopped
-    depends_on:
-      app:
-        condition: service_healthy
-      db:
-        condition: service_healthy
-    environment:
-      # Langsung ke db (bukan pgbouncer): query PostGIS berat + koneksi sedikit
-      DATABASE_URL: postgresql://sigura:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di-set}@db:5432/sigura_production
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET wajib di-set (openssl rand -base64 32)}
-      PORT: 4000
-    networks:
-      - sigura-network
-    # Tidak expose ke host — hanya diakses app via network internal (proxy /api/gis)
 
   # Nginx (optional - for SSL/reverse proxy)
   # Uncomment if you want to use Nginx for SSL termination

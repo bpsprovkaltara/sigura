@@ -129,7 +129,7 @@ components:
 
 **Arah karakter: "The Survey Desk"**
 
-Meja kerja petugas statistik: daftar kegiatan, formulir, dan submission yang dibaca sebagai prosedur, bukan halaman yang menjual produk. Nama ini berasal dari konteks desain incumbent yang telah dikonsolidasikan. Sistem visual yang berjalan ada di aplikasi Next.js di root repositori (`src/app/globals.css`, `src/components`), bukan di `services/gis`. Paket itu hanya API; tidak ada stylesheet. Berkas ini tetap di root karena resolver memperlakukan `services/gis` sebagai pewaris path desain root. Jangan menulis `DESIGN.md` kedua di dalam `services/gis`.
+Meja kerja petugas statistik: daftar kegiatan, formulir, dan submission yang dibaca sebagai prosedur, bukan halaman yang menjual produk. Nama ini berasal dari konteks desain incumbent yang telah dikonsolidasikan. Sistem visual aplikasi Next.js berada di `src/app/globals.css` dan `src/components`.
 
 Navy `#1F3347` memikul struktur: sidebar, tombol utama, dan header. Amber `#FEBD26` adalah satu-satunya aksen, untuk item nav yang sedang aktif, cincin fokus, tanda logo, dan tombol ciut sidebar. Permukaan lain tinggal tenang: latar hampir putih, teks gelap, kartu putih dengan garis rambut. dokumen desain incumbent menolak klise pemasaran (teks gradien, kisi kartu seragam, ubin metrik pahlawan, alis huruf kapital) dan biru portal pemerintah yang pudar.
 
@@ -301,7 +301,6 @@ Dokumen ini tidak menyatakan audit AA lulus.
 - Jangan menganggap `#2C4157` (`--sidebar-accent`) sebagai hover nav. Token itu tidak dipakai; hover idle memakai `--sidebar-primary`.
 - Jangan menumbuhkan shadow saat hover atau fokus.
 - Jangan menambah font display, teks gradien, atau ubin metrik pemasaran. dokumen desain incumbent menolak pola itu.
-- Jangan menulis sistem visual kedua di `services/gis`. Paket itu tidak memiliki CSS.
 
 ## Catatan pemakaian
 

@@ -3,7 +3,7 @@ import {
   integrationDatabaseUrl,
   migrationContractDatabaseUrl,
   worktreeSlug,
-} from "../services/gis/test/integration-database";
+} from "./support/integration-database";
 import { useWebIntegrationDatabase } from "./integration/web-database";
 
 describe("disposable integration database boundary", () => {
@@ -67,7 +67,7 @@ describe("disposable integration database boundary", () => {
 
   test("slug: main di checkout utama, basename snake di worktree", () => {
     expect(worktreeSlug("/repo/sigura", {})).toBe("main");
-    expect(worktreeSlug("/repo/sigura/.claude/worktrees/test-db.accounts/services/gis", {})).toBe("test_db_accounts");
+    expect(worktreeSlug("/repo/sigura/.claude/worktrees/test-db.accounts/tests/support", {})).toBe("test_db_accounts");
     expect(worktreeSlug("/repo/sigura", { TEST_DB_SLUG: "lain" })).toBe("lain");
   });
 

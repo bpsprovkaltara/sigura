@@ -1,19 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import * as XLSX from "xlsx";
-import { integrationDatabaseUrl } from "../../test/integration-database";
-import { PrismaService } from "../prisma/prisma.service";
-import { REQUIRED_KABUPATEN_CODES } from "./levels";
-import { WilkerstatMasterParser } from "./wilkerstat-master.parser";
-import { WilkerstatPolygonParser } from "./wilkerstat-polygon.parser";
-import { WilkerstatPolygonService } from "./wilkerstat-polygon.service";
-import { WilkerstatReadinessService } from "./wilkerstat-readiness.service";
-import {
-    isSlotConflict,
-    UploadedFile,
-    WilkerstatRegistryService,
-} from "./wilkerstat-registry.service";
-import { WilkerstatReleaseService } from "./wilkerstat-release.service";
-import { WilkerstatVersionService } from "./wilkerstat-version.service";
+import { PrismaClient } from "@prisma/client";
+import { wilkerstat } from "@/application/composition/wilkerstat";
+import { REQUIRED_KABUPATEN_CODES } from "@/core/entities/wilkerstat/levels";
+import { isWilkerstatSlotConflict } from "@/infrastructure/database/unique-violation";
+import { useWebIntegrationDatabase } from "./web-database";
+
+type UploadedFile = Parameters<ReturnType<typeof wilkerstat>["importMaster"]>[2];
 
 const VERSION = "2094.2";
 const NEXT_VERSION = "2095.1";
@@ -178,31 +171,28 @@ function polygonPackage(kabCode = KAB, options: GeojsonOptions = {}) {
 }
 
 describe("Registry Wilkerstat (PostGIS)", () => {
-    let prisma: PrismaService;
-    let versions: WilkerstatVersionService;
-    let registry: WilkerstatRegistryService;
-    let polygons: WilkerstatPolygonService;
-    let readiness: WilkerstatReadinessService;
-    let releases: WilkerstatReleaseService;
+    let prisma: PrismaClient;
+    let registry: ReturnType<typeof wilkerstat>;
+    let gisPrisma: typeof import("@/infrastructure/database/gis-prisma").gisPrisma;
 
     beforeAll(async () => {
-        prisma = new PrismaService({ datasources: { db: { url: integrationDatabaseUrl() } } });
-        await prisma.$connect();
-        versions = new WilkerstatVersionService(prisma);
-        registry = new WilkerstatRegistryService(prisma, new WilkerstatMasterParser());
-        polygons = new WilkerstatPolygonService(prisma, new WilkerstatPolygonParser());
-        readiness = new WilkerstatReadinessService(prisma);
-        releases = new WilkerstatReleaseService(prisma);
+        prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
+        ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
+        registry = wilkerstat();
     });
 
     afterAll(async () => {
-        await clean();
-        await prisma.$disconnect();
+        try {
+            if (prisma) await clean();
+        } finally {
+            await prisma?.$disconnect();
+            if (gisPrisma) await gisPrisma().$disconnect();
+        }
     });
 
     beforeEach(async () => {
         await clean();
-        await versions.createVersion(VERSION);
+        await registry.createVersion(VERSION);
     });
 
     async function clean() {
@@ -252,15 +242,15 @@ describe("Registry Wilkerstat (PostGIS)", () => {
     test("listing baris memfilter hierarki dan mempaginasi", async () => {
         await registry.importMaster(VERSION, "msubsls", msubslsFile(), ACTOR);
 
-        const all = await registry.listRows(VERSION, "msubsls", { page: 1, pageSize: 2 });
+        const all = await registry.listMasterRows(VERSION, "msubsls", { page: 1, pageSize: 2 });
         expect(all.total).toBe(TOTAL_SUB_SLS);
         expect(all.rows).toHaveLength(2);
 
-        const perKab = await registry.listRows(VERSION, "msubsls", { page: 1, kdkab: KAB });
+        const perKab = await registry.listMasterRows(VERSION, "msubsls", { page: 1, kdkab: KAB });
         expect(perKab.total).toBe(SUB_SLS.length);
         expect(perKab.rows.every((row) => row.code.startsWith(KAB))).toBe(true);
 
-        const searched = await registry.listRows(VERSION, "msubsls", { page: 1, q: SUB_SLS[0] });
+        const searched = await registry.listMasterRows(VERSION, "msubsls", { page: 1, q: SUB_SLS[0] });
         expect(searched.rows.map((row) => row.code)).toEqual([SUB_SLS[0]]);
     });
 
@@ -270,15 +260,15 @@ describe("Registry Wilkerstat (PostGIS)", () => {
             await prisma.wilkerstatSourceFile.findFirstOrThrow({ where: { batchId: first.batchId } })
         ).id;
 
-        const download = await registry.downloadFile(first.batchId, oldFileId);
+        const download = await registry.downloadSourceFile(first.batchId, oldFileId);
         // Nama unduhan dibangun sistem, bukan nama unggahan pengguna.
         expect(download.fileName).toBe("mfd_2094_2_65.xlsx");
         expect(download.bytes.length).toBeGreaterThan(0);
 
         await registry.importMaster(VERSION, "mfd", mfdFile(3), ACTOR);
-        await expect(registry.downloadFile(first.batchId, oldFileId)).rejects.toThrow("dikosongkan");
+        await expect(registry.downloadSourceFile(first.batchId, oldFileId)).rejects.toThrow("dikosongkan");
 
-        const batches = await registry.listBatches(VERSION, "mfd");
+        const batches = await registry.listMasterBatches(VERSION, "mfd");
         expect(batches).toHaveLength(2);
         expect(batches.filter((batch) => batch.current)).toHaveLength(1);
         expect(batches.find((batch) => !batch.current)?.files[0]?.available).toBe(false);
@@ -326,26 +316,26 @@ describe("Registry Wilkerstat (PostGIS)", () => {
             .catch((error: { code?: string; meta?: { target?: unknown } }) => error);
 
         expect(duplicate?.code).toBe("P2002");
-        expect(isSlotConflict(duplicate)).toBe(true);
+        expect(isWilkerstatSlotConflict(duplicate)).toBe(true);
     });
 
     test("import master gagal tidak menyisakan batch maupun baris", async () => {
         const broken = xlsx([{ semester: "2094_2", iddesa: "6501010001" }]);
         await expect(registry.importMaster(VERSION, "mfd", broken, ACTOR)).rejects.toThrow();
         expect(await currentBatches()).toHaveLength(0);
-        expect(await prisma.wilkerstatMasterRow.count()).toBe(0);
+        expect(await prisma.wilkerstatMasterRow.count({ where: { batch: { version: { code: VERSION } } } })).toBe(0);
     });
 
     test("polygon terkunci sampai msubsls dan mbs2020 ada", async () => {
         await registry.importMaster(VERSION, "mfd", mfdFile(), ACTOR);
         await expect(
-            polygons.importPackage(VERSION, KAB, polygonPackage(), ACTOR)
+            registry.importPolygon(VERSION, KAB, polygonPackage(), ACTOR)
         ).rejects.toThrow("MSUBSLS");
     });
 
     test("paket polygon valid tersimpan dengan hash per layer", async () => {
         await importAllMasters();
-        const result = await polygons.importPackage(VERSION, KAB, polygonPackage(), ACTOR);
+        const result = await registry.importPolygon(VERSION, KAB, polygonPackage(), ACTOR);
 
         expect(result.stats.featureCount).toBe(SUB_SLS.length + BS.length);
         expect(result.stats.layers.SUB_SLS.count).toBe(SUB_SLS.length);
@@ -370,7 +360,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
     test("geometri invalid menolak seluruh paket tanpa perbaikan otomatis", async () => {
         await importAllMasters();
         await expect(
-            polygons.importPackage(VERSION, KAB, polygonPackage(KAB, { bowtie: true }), ACTOR)
+            registry.importPolygon(VERSION, KAB, polygonPackage(KAB, { bowtie: true }), ACTOR)
         ).rejects.toThrow("ditolak seluruhnya");
 
         expect(await prisma.wilkerstatPolygonFeature.count()).toBe(0);
@@ -380,26 +370,26 @@ describe("Registry Wilkerstat (PostGIS)", () => {
 
     test("tumpang tindih jadi warning, bukan penolakan", async () => {
         await importAllMasters();
-        const result = await polygons.importPackage(VERSION, KAB, polygonPackage(KAB, { overlap: true }), ACTOR);
+        const result = await registry.importPolygon(VERSION, KAB, polygonPackage(KAB, { overlap: true }), ACTOR);
         expect(result.stats.warnings.map((entry) => entry.kind)).toContain("overlapSUB_SLS");
     });
 
     test("readiness lulus untuk master konsisten dan gagal setelah reimport yang menggeser angka", async () => {
         await importAllMasters();
-        const pass = await readiness.report(VERSION);
+        const pass = await registry.report(VERSION);
         expect(pass.checks.filter((check) => check.status === "FAIL")).toEqual([]);
         expect(pass.blockers.every((blocker) => blocker.startsWith("Polygon"))).toBe(true);
 
         await registry.importMaster(VERSION, "mfd", mfdFile(99), ACTOR);
-        const fail = await readiness.report(VERSION);
+        const fail = await registry.report(VERSION);
         expect(fail.checks.find((check) => check.id === "mfd-bs")?.status).toBe("FAIL");
         expect(fail.releasable).toBe(false);
     });
 
     test("preview mengembalikan FeatureCollection dari batch aktif", async () => {
         await importAllMasters();
-        await polygons.importPackage(VERSION, KAB, polygonPackage(), ACTOR);
-        const preview = (await polygons.preview(VERSION, KAB, "SUB_SLS")) as {
+        await registry.importPolygon(VERSION, KAB, polygonPackage(), ACTOR);
+        const preview = (await registry.polygonPreview(VERSION, KAB, "SUB_SLS")) as {
             type: string;
             features: unknown[];
         };
@@ -412,13 +402,13 @@ describe("Registry Wilkerstat (PostGIS)", () => {
         await registry.importMaster(version, "msubsls", msubslsFile(version), ACTOR);
         await registry.importMaster(version, "mbs-bs2020", mbs2020File(version), ACTOR);
         for (const kabCode of REQUIRED_KABUPATEN_CODES) {
-            await polygons.importPackage(version, kabCode, polygonPackage(kabCode, { version }), ACTOR);
+            await registry.importPolygon(version, kabCode, polygonPackage(kabCode, { version }), ACTOR);
         }
     }
 
     test("rilis membangun hierarki lengkap dari registry", async () => {
         await importReleasable();
-        const result = await releases.release(VERSION);
+        const result = await registry.release(VERSION);
 
         expect(result.status).toBe("ACTIVE");
         expect(result.areaCounts).toEqual({
@@ -437,7 +427,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
 
     test("geometri parent adalah dissolve dari anak sub-SLS", async () => {
         await importReleasable();
-        await releases.release(VERSION);
+        await registry.release(VERSION);
         const version = await prisma.wilkerstatVersion.findUniqueOrThrow({ where: { code: VERSION } });
 
         const [row] = await prisma.$queryRaw<
@@ -462,17 +452,17 @@ describe("Registry Wilkerstat (PostGIS)", () => {
         await registry.importMaster(VERSION, "mfd", mfdFile(), ACTOR);
         await registry.importMaster(VERSION, "msubsls", msubslsFile(), ACTOR);
         await registry.importMaster(VERSION, "mbs-bs2020", mbs2020File(), ACTOR);
-        await polygons.importPackage(VERSION, KAB, polygonPackage(), ACTOR);
+        await registry.importPolygon(VERSION, KAB, polygonPackage(), ACTOR);
 
-        await expect(releases.release(VERSION)).rejects.toThrow("Polygon 6502");
-        expect(await prisma.area.count()).toBe(0);
+        await expect(registry.release(VERSION)).rejects.toThrow("Polygon 6502");
+        expect(await prisma.area.count({ where: { version: { code: VERSION } } })).toBe(0);
     });
 
     test("rilis versi berikutnya mengarsipkan yang lama dan mencatat korespondensi", async () => {
         await importReleasable();
-        await releases.release(VERSION);
+        await registry.release(VERSION);
 
-        await versions.createVersion(NEXT_VERSION);
+        await registry.createVersion(NEXT_VERSION);
         await importReleasable(NEXT_VERSION);
         // Satu sub-SLS pecah dari kode semester sebelumnya.
         await registry.importMaster(
@@ -492,7 +482,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
             ACTOR
         );
 
-        const result = await releases.release(NEXT_VERSION);
+        const result = await registry.release(NEXT_VERSION);
         expect(result.archivedVersionCode).toBe(VERSION);
         // Hanya baris yang benar-benar berubah yang disimpan.
         expect(result.correspondences).toBe(1);
@@ -509,12 +499,12 @@ describe("Registry Wilkerstat (PostGIS)", () => {
 
     test("rollback mengaktifkan kembali snapshot versi lama", async () => {
         await importReleasable();
-        await releases.release(VERSION);
-        await versions.createVersion(NEXT_VERSION);
+        await registry.release(VERSION);
+        await registry.createVersion(NEXT_VERSION);
         await importReleasable(NEXT_VERSION);
-        await releases.release(NEXT_VERSION);
+        await registry.release(NEXT_VERSION);
 
-        const restored = await releases.rollback(VERSION);
+        const restored = await registry.rollback(VERSION);
         expect(restored.status).toBe("ACTIVE");
 
         const next = await prisma.wilkerstatVersion.findUniqueOrThrow({ where: { code: NEXT_VERSION } });
@@ -525,18 +515,18 @@ describe("Registry Wilkerstat (PostGIS)", () => {
     });
 
     test("rollback menolak versi yang tidak pernah dirilis", async () => {
-        await expect(releases.rollback(VERSION)).rejects.toThrow("DRAFT");
+        await expect(registry.rollback(VERSION)).rejects.toThrow("DRAFT");
     });
 
     test("membatalkan versi menghapus seluruh batch registry", async () => {
         await importAllMasters();
-        await versions.cancelVersion(VERSION);
+        await registry.cancelVersion(VERSION);
 
         const version = await prisma.wilkerstatVersion.findUniqueOrThrow({ where: { code: VERSION } });
         expect(version.status).toBe("CANCELLED");
         expect(
             await prisma.wilkerstatImportBatch.count({ where: { versionId: version.id } })
         ).toBe(0);
-        expect(await prisma.wilkerstatMasterRow.count()).toBe(0);
+        expect(await prisma.wilkerstatMasterRow.count({ where: { batch: { version: { code: VERSION } } } })).toBe(0);
     });
 });

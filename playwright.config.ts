@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
-import { integrationDatabaseUrl, worktreeSlug } from "./services/gis/test/integration-database";
+import { integrationDatabaseUrl, worktreeSlug } from "./tests/support/integration-database";
 
 if (!process.env.TEST_DATABASE_URL) {
     throw new Error("E2E web butuh TEST_DATABASE_URL dan TEST_DATABASE_DISPOSABLE=1; lihat docs/testing.md.");
@@ -45,7 +45,7 @@ export default defineConfig({
         { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
     ],
     webServer: {
-        command: `bun services/gis/test/setup-integration-db.ts && bun prisma/seed.ts && ${build}bun --bun next start -H 127.0.0.1 -p ${process.env.E2E_PORT}`,
+        command: `bun run test:integration:setup && bun prisma/seed.ts && ${build}bun --bun next start -H 127.0.0.1 -p ${process.env.E2E_PORT}`,
         url: `${baseURL}/login`,
         reuseExistingServer: false,
         timeout: 600_000,
@@ -55,7 +55,6 @@ export default defineConfig({
             TEST_DB_SLUG: process.env.TEST_DB_SLUG,
             NEXTAUTH_URL: baseURL,
             NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? randomBytes(32).toString("base64"),
-            GIS_API_KEY: process.env.GIS_API_KEY ?? randomBytes(16).toString("hex"),
             // Rate limiter in-memory, tanpa Redis bersama.
             REDIS_URL: "",
         },

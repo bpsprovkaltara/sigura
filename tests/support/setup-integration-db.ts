@@ -9,7 +9,7 @@ import {
 async function main(): Promise<void> {
     const databaseUrl = await ensureIntegrationDatabase();
     const migrationDatabaseUrl = await ensureMigrationContractDatabase();
-    const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
+    const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
     const commands: Array<{ args: string[]; databaseUrl: string }> = [
     {
         args: [
@@ -41,7 +41,7 @@ async function main(): Promise<void> {
             "db",
             "execute",
             "--schema=prisma/schema.prisma",
-            "--file=services/gis/test/fixtures/pre-atomic-wilkerstat.sql",
+            "--file=tests/support/fixtures/pre-atomic-wilkerstat.sql",
         ],
         databaseUrl: migrationDatabaseUrl,
     },

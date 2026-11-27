@@ -1,4 +1,4 @@
-import { integrationDatabaseUrl } from "../../services/gis/test/integration-database";
+import { integrationDatabaseUrl } from "../support/integration-database";
 
 /**
  * Arahkan `@/lib/prisma` ke DB integrasi sebelum modul web di-import.
