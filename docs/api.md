@@ -1,53 +1,56 @@
-# API SIGURA
+# SIGURA API
 
-## Ringkasan
+## Summary
 
-Base web lokal `http://localhost:3000`; produksi mengikuti NEXTAUTH_URL. Route GIS memakai prefix `/api/gis` pada URL aplikasi. API menggunakan JSON, kecuali stream foto/file, CSV dan XLSX. Shape response berbeda per endpoint; tidak ada envelope global. Wilayah dan form dipin ke versi data, bukan versi path API.
+The local web base is `http://localhost:3000`; production follows `NEXTAUTH_URL`. Local GIS uses `http://localhost:4000` without a global prefix. APIs use JSON except photo/file streams, CSV and XLSX. Response shape varies by endpoint; there is no global envelope. Areas and forms pin data versions, not API path versions.
 
-Daftar di bawah mencakup route aktif dan tombstone V1. Route GIS tersedia untuk pengguna internal dengan session.
+The list below covers active web routes and retired V1 tombstones. No external web route `/api/external/v1/gis` exists; external consumers use the GIS service according to operator deployment.
 
-## Autentikasi
+## Authentication
 
-- NextAuth Credentials/session httpOnly pada `/api/auth/[...nextauth]`; credential login dibatasi rate limiter.
-- Pembacaan GIS Next statis memakai `requireInternalUser`: id valid dan role ADMIN, SUPERVISOR atau ENUMERATOR. Akses publik tidak diterima pada route ini.
-- Pengisian publik anonim tetap dibatasi mode form, schema versi pin dan rate limit IP; sync enumerator membutuhkan session serta izin form/assignment.
+- NextAuth Credentials uses an HTTP-only session at `/api/auth/[...nextauth]`; credential login is rate-limited.
+- Static Next GIS reads use `requireInternalUser`: a valid ID and ADMIN, SUPERVISOR or ENUMERATOR role. They reject public access.
+- Nest mutations use `JwtGuard`: a NextAuth Bearer token and ADMIN role. Consumer reads use `ApiKeyGuard`: `X-API-Key` → SHA-256 → active `ApiClient`.
+- The browser proxy requires a session raw token and adds `GIS_API_KEY` only server-side when configured. JWT and API key are not interchangeable.
+- Anonymous public entry remains restricted by form mode, pinned schema and IP rate limit; enumerator sync requires a session and form/assignment permission.
 
-## Health dan observability
+## Health and observability
 
-Belum ada route /health, /livez atau /metrics yang dipelihara. Workflow memeriksa `GET /api/auth/providers` sebagai probe HTTP web dan query DB untuk versi wilayah ACTIVE ber-Area. Itu tidak membuktikan seluruh alur submission/GIS sehat. Error boundary baru memakai AppError dengan status 400/401/403/404/409/410/413 dan fallback 500; route lama punya kontrak masing-masing.
+No `/health`, `/livez` or `/metrics` route is maintained. The workflow probes `GET /api/auth/providers` and queries for an ACTIVE area version with Area rows; this does not prove all GIS/submission flows are healthy. New error boundaries map AppError to 400/401/403/404/409/410/413 with fallback 500; older routes have individual contracts.
 
-## Route web aktif
+## Active web routes
 
-| Method | Path | Kontrak akses/hasil |
+| Method | Path | Access / result |
 |---|---|---|
-| GET, POST | /api/auth/[...nextauth] | NextAuth; POST credential login dapat 429 dengan Retry-After; email tidak terdaftar dan password salah sama-sama "Email atau password salah" |
-| GET | /api/areas | Tanpa pemeriksaan session pada handler; versi ACTIVE dan daftar hierarchy wilayah operasional, atau `{versionCode:null,areas:[]}` |
-| GET | /api/gis/areas | Session internal; query version, level, parent opsional; daftar area |
-| GET | /api/gis/areas/list | Session internal; version wajib, level/parent/q opsional, page/pageSize; pagination |
-| GET | /api/gis/areas/geojson | Session internal; version, level, parent; GeoJSON FeatureCollection |
-| POST | /api/submissions | Anonim, rate limit IP; envelope publik; 201 submissionId/areaCode |
-| POST | /api/submissions/sync | Session; satu envelope enumerator/request; replay 200, baru 201, ID sama versi lain 409 |
-| GET | /api/kegiatan/[slug]/export | ADMIN; format csv/default atau geojson, filter status/formId/q |
-| GET | /api/search | ADMIN; q minimal 2 karakter, `{results:[]}` bila kosong/pendek |
-| GET | /api/photos/[...path] | Stream foto dari public/uploads; handler saat ini tidak memeriksa session; path dinormalisasi/diperiksa |
-| GET, POST | /api/users | GET ADMIN/SUPERVISOR; POST ADMIN, nama/email/password dan atribut user; email format valid, password minimal 6, role ADMIN/SUPERVISOR/ENUMERATOR (selain itu 400); `nip`/`phone` kosong disimpan null |
-| GET, PATCH, DELETE | /api/users/[id] | GET/PATCH ADMIN; role di luar enum 400; DELETE ditolak 405, nonaktifkan melalui PATCH |
-| POST | /api/users/register | Dipensiunkan: selalu 410 tanpa membaca body; buat user lewat POST /api/users |
+| GET, POST | /api/auth/[...nextauth] | NextAuth; credential POST may return 429 with Retry-After; unknown email and wrong password both return "Email atau password salah" |
+| GET | /api/areas | No session check in handler; ACTIVE version and operational area hierarchy, or `{versionCode:null,areas:[]}` |
+| GET | /api/gis/areas | Internal session; optional version, level and parent; area list |
+| GET | /api/gis/areas/list | Internal session; version required, optional level/parent/q, page/pageSize; pagination |
+| GET | /api/gis/areas/geojson | Internal session; version, level, parent; GeoJSON FeatureCollection |
+| GET, POST, PATCH, DELETE | /api/gis-proxy/[...path] | Internal GIS rewrite destination; session; preserves upstream status |
+| POST | /api/submissions | Anonymous, IP rate limit; public envelope; 201 submissionId/areaCode |
+| POST | /api/submissions/sync | Session; one enumerator envelope/request; replay 200, new 201, same ID/different version 409 |
+| GET | /api/kegiatan/[slug]/export | ADMIN; csv/default or geojson, status/formId/q filters |
+| GET | /api/search | ADMIN; q at least 2 characters, `{results:[]}` if empty/short |
+| GET | /api/photos/[...path] | Streams photo from public/uploads; handler currently has no session check; path normalized and checked |
+| GET, POST | /api/users | GET ADMIN/SUPERVISOR; POST ADMIN, name/email/password and user attributes; valid email, password at least 6, role ADMIN/SUPERVISOR/ENUMERATOR (otherwise 400); blank `nip`/`phone` become null |
+| GET, PATCH, DELETE | /api/users/[id] | GET/PATCH ADMIN; invalid role returns 400; DELETE returns 405, deactivate through PATCH |
+| POST | /api/users/register | Retired: always 410 without reading body; create via POST /api/users |
 
-### Query area
+### Area query
 
-`version` wajib nonkosong; `level` harus PROVINSI/KABUPATEN/KECAMATAN/DESA/SLS/SUB_SLS. List paginated mengizinkan level kosong, q maksimal 100 karakter, page default 1 dan pageSize default 50 dibatasi 200; angka harus integer positif aman.
+`version` must be nonempty; `level` must be PROVINSI/KABUPATEN/KECAMATAN/DESA/SLS/SUB_SLS. The paginated list allows an empty level, `q` up to 100 characters, page default 1 and pageSize default 50 capped at 200; numbers must be positive safe integers.
 
 ```http
 GET /api/gis/areas/geojson?version=2025.2&level=SLS&parent=6501010
 Cookie: <session NextAuth>
 ```
 
-Response berbentuk `{"type":"FeatureCollection","features":[...]}`. Wilayah final immutable mendapat `Cache-Control: public, max-age=31536000, immutable`; DRAFT `no-store`. Contoh version/parent adalah format request, bukan jaminan data tersebut sudah dimuat.
+The response is a GeoJSON `FeatureCollection`. Final immutable areas receive `Cache-Control: public, max-age=31536000, immutable`; DRAFT uses `no-store`. Example version/parent values illustrate format, not data availability. `tests/contracts/gis/areas.contract.test.ts` checks FeatureCollection and cache behavior.
 
-### Envelope submission
+### Submission envelope
 
-[schema envelope](../src/modules/submissions/schema.ts) bersifat strict: field tambahan ditolak. formVersionId CUID, slug nonkosong, answers record; areaVersionCode opsional; latitude [-90,90], longitude [-180,180], accuracy nonnegatif. Contoh struktur:
+The [envelope schema](../src/modules/submissions/schema.ts) is strict: extra fields are rejected. `formVersionId` is a CUID; slugs are nonempty and answers are a record. `areaVersionCode` is optional; latitude is [-90,90], longitude [-180,180] and accuracy nonnegative. Example structure:
 
 ```json
 {
@@ -62,9 +65,9 @@ Response berbentuk `{"type":"FeatureCollection","features":[...]}`. Wilayah fina
 }
 ```
 
-Gunakan ID/slug/answers dari form yang benar-benar dipublish. Sync menambah `clientSubmissionId` UUID; server mengambil submittedBy dari session, tidak dari payload. Response baru `{"submissionId":"...","areaCode":"..."}` (201); sync menyertakan duplicate (false/true), replay identik 200. Error JSON tidak valid/envelope 400, session hilang 401, rate limit publik 429; validasi domain mengembalikan status/error/details. Sync menambahkan code/retryable bila tersedia. Replay ID pada versi form berbeda konflik non-retryable (409 `IDEMPOTENCY_CONFLICT`), juga bila dua request paralel ber-ID sama untuk versi berbeda saling balapan; network/5xx tetap pending di outbox. Foto yang sudah ditulis dihapus lagi bila submission tidak tersimpan.
+Use the ID, slugs and answers of a published form. Sync adds a UUID `clientSubmissionId`; submittedBy comes from the session. New submissions return `submissionId`/`areaCode` (201); sync includes `duplicate` and identical replay returns 200. Invalid JSON/envelope returns 400, missing session 401 and public rate limits 429; domain validation supplies status/error/details and sync may add code/retryable. Reusing an ID for a different form version is non-retryable 409 `IDEMPOTENCY_CONFLICT`, including concurrent races. Network/5xx stay pending; photos written for a failed submission are removed. `tests/integration/submissions.submit.integration.test.ts` checks conflicting ID/version replays.
 
-## Route web V1 yang dipensiunkan
+## Retired V1 web routes
 
 | Method | Path |
 |---|---|
@@ -80,51 +83,45 @@ Gunakan ID/slug/answers dari form yang benar-benar dipublish. Sync menambah `cli
 | GET | /api/stats |
 | POST | /api/upload |
 
-Semua mengembalikan HTTP 410 melalui `legacyApiGone`: `{"error":"API_RETIRED","message":"Endpoint SIGURA v1 telah dihentikan. Gunakan API kegiatan dan submission v2."}`. Jangan memulihkan handler/model V1.
+All return HTTP 410 through `legacyApiGone` with `{"error":"API_RETIRED","message":"Endpoint SIGURA v1 telah dihentikan. Gunakan API kegiatan dan submission v2."}`. Do not restore V1 handlers or models.
 
-## GIS wilayah
+## GIS areas
 
-Browser menggunakan prefix `/api/gis` untuk route area, tematik, Wilkerstat, serta impor dan preview.
+The browser uses `/api/gis` for Nest endpoints not yet moved. Three static Next area endpoints take precedence over the `afterFiles` rewrite to proxy. Direct Nest routes:
 
-Lifecycle versi dilayani Next.js. Daftar versi (`GET /api/gis/versions`) memerlukan session internal. Mutasi admin (`POST` buat/batal/rilis/rollback dan `GET` laporan readiness) memakai `requireGisAdmin` — 401 tanpa session, 403 untuk non-admin. Kode create menerima (`YYYY.S` atau `YYYY_S`). Rilis fail-closed: `releasable` hanya untuk DRAFT tanpa blocker. Transaksi rilis/rollback memakai client GIS (pool kecil) dan advisory lock satu-impor. Versi yang sudah dipublish tidak diubah; perubahan berarti versi baru.
-
-| Method | Path | Auth/validasi |
+| Method | Path | Auth / validation |
 |---|---|---|
-| GET | /api/gis/versions | Session internal; daftar versi |
-| POST | /api/gis/wilkerstat/versions | ADMIN; body `{ code }` tahun.semester |
-| GET | /api/gis/wilkerstat/versions/:code | ADMIN; laporan readiness |
-| POST | /api/gis/wilkerstat/versions/:code/cancel | ADMIN; hanya DRAFT |
-| POST | /api/gis/wilkerstat/versions/:code/release | ADMIN; 409 bila belum siap atau lock tertahan |
-| POST | /api/gis/wilkerstat/versions/:code/rollback | ADMIN; hanya ARCHIVED |
-| POST | /api/gis/wilkerstat/versions/:code/masters/:dataset | ADMIN; multipart field `file`; Content-Length > 20MB → 413 dan Content-Type selain multipart → 400, keduanya sebelum `formData()`; file hash yang sama → 200 `alreadyApplied`; impor ulang file berbeda men-supersede batch lama; slot concurrent → 409 |
-| GET | /api/gis/wilkerstat/versions/:code/masters/:dataset | ADMIN; baris batch current; query `page`, `pageSize`, `q`, `kdkab`, `kdkec`, `kddesa` |
-| GET | /api/gis/wilkerstat/versions/:code/masters/:dataset/batches | ADMIN; riwayat batch (`current`, `files.available`) |
-| GET | /api/gis/wilkerstat/batches/:batchId/files/:fileId | ADMIN; unduhan sumber; nama file dibangun sistem; batch disupersede → 410 |
-| POST | /api/gis/wilkerstat/versions/:code/polygon/:kabCode | ADMIN; multipart maksimum 20 MB termasuk framing; satu file per layer; `subSls` dan `bs2020` wajib, `bs2010` opsional; penggantian batch current → 201, konflik slot → 409 |
-| GET | /api/gis/wilkerstat/versions/:code/polygon/:kabCode | ADMIN; status batch current |
-| GET | /api/gis/wilkerstat/versions/:code/polygon/:kabCode/preview | ADMIN; FeatureCollection untuk query `layer`, default `SUB_SLS` |
+| GET | /versions | API key; version list |
+| POST | /wilkerstat/versions | JWT ADMIN; code in year.semester format, accepting dot/underscore |
+| GET | /wilkerstat/versions/:code | JWT ADMIN; readiness report |
+| POST | /wilkerstat/versions/:code/cancel | JWT ADMIN; version lifecycle |
+| POST | /wilkerstat/versions/:code/release | JWT ADMIN; readiness and release |
+| POST | /wilkerstat/versions/:code/rollback | JWT ADMIN; area rollback |
+| POST, GET | /wilkerstat/versions/:code/masters/:dataset | JWT ADMIN; multipart file upload or registry query |
+| GET | /wilkerstat/versions/:code/masters/:dataset/batches | JWT ADMIN; batch audit |
+| POST, GET | /wilkerstat/versions/:code/polygon/:kabCode | JWT ADMIN; paket multipart per layer/status |
+| GET | /wilkerstat/versions/:code/polygon/:kabCode/preview | JWT ADMIN; layer defaults to SUB_SLS |
+| GET | /wilkerstat/batches/:batchId/files/:fileId | JWT ADMIN; download sumber |
+| GET | /areas, /areas/list, /areas/geojson | direct Nest API key; version/level/parent and pagination |
 
-Impor master dan polygon dibatasi sebelum parsing. Polygon juga memvalidasi jumlah titik dan geometri. Contoh payload create `{"code":"2025.2"}`. Rilis memerlukan readiness yang lulus.
+Master/polygon imports use bounded-size/complexity parsers from `wilkerstat-input-limits.ts`, transactions and cross-validation of registry slots. Consult code for exact limits and polygon fields. Example create payload: `{"code":"2025.2"}`. Never release before readiness passes. Root tests cover Nest HTTP boundaries with admin JWT/API keys.
 
-## GIS tematik
+## Thematic GIS
 
-Bacaan tematik memerlukan session internal NextAuth yang valid. Mutasi memakai `requireGisAdmin` dan mengembalikan 401 tanpa session serta 403 untuk non-admin sebelum membaca body. Query tematik dibaca tanpa trim dan dibatasi 100 karakter per nilai. Nilai berulang ditolak pada parameter wajib. Filter `level` yang berulang pada daftar dataset diabaikan.
-
-| Method | Path | Query |
+| Method | Path | Auth/input |
 |---|---|---|
-| GET | /api/gis/thematic/datasets | `version`, `level` opsional; `level` yang tidak dikenal atau berulang diabaikan |
-| GET | /api/gis/thematic/template | `version`, `level` wajib; `parent` opsional; XLSX `template-tematik-<level>[-<parent>].xlsx` dari master, maks 20.000 baris (400 lebih besar) |
-| GET | /api/gis/thematic/datasets/:id/rows | `parent` opsional; baris dataset + nama wilayah dari Area versi dataset; dataset tak dikenal 404 |
-| GET | /api/gis/thematic/datasets/:id/choropleth | `column` wajib (400 sebelum dataset dicari); nilai numerik per kode + breaks kuantil 5 kelas `[min, p20, p40, p60, p80, max]`; tanpa nilai numerik 400 |
-| GET | /api/gis/thematic/master/columns | `level` wajib; kolom `Area.attrs` yang tersedia untuk level, level tanpa definisi `[]` |
-| GET | /api/gis/thematic/master/choropleth | `version`, `level`, `column` wajib; `parent` opsional; diperiksa berurut versi (404) lalu kolom (400); numerik → quantile, kategorik → `categories` terurut |
-| POST | /api/gis/thematic/import | multipart `file` + `version`; dry-run; Content-Length > 20MB → 413 dan Content-Type selain multipart → 400, keduanya sebelum `formData()` |
-| POST | /api/gis/thematic/import/:id/commit | JSON mapping (`name`, `joinColumn`, `level`, `columns`; `mode` new/append opsional); `createdById` dari session; import kedaluwarsa 404 |
-| PATCH | /api/gis/thematic/datasets/:id | JSON metadata/label kolom; dataset tak dikenal 404 |
-| DELETE | /api/gis/thematic/datasets/:id | hapus dataset beserta baris (cascade); dataset tak dikenal 404 |
+| POST | /thematic/import | JWT ADMIN; multipart file and version; dry-run |
+| POST | /thematic/import/:id/commit | JWT ADMIN; name, joinColumn, level, columns; optional new/append mode |
+| GET | /thematic/template | API key; version, level, optional parent; XLSX |
+| GET | /thematic/datasets | API key; optional version/level |
+| PATCH, DELETE | /thematic/datasets/:id | JWT ADMIN; metadata/column labels or delete |
+| GET | /thematic/datasets/:id/rows | API key; optional parent |
+| GET | /thematic/datasets/:id/choropleth | API key; column |
+| GET | /thematic/master/columns | API key; level |
+| GET | /thematic/master/choropleth | API key; version, level, column, optional parent |
 
-Kolom commit menggunakan key, label, dan type number|string. Unit opsional. Mode append memakai targetDatasetId.
+Commit columns use key/label/type `number|string` with optional unit; append uses `targetDatasetId`. JWT/API-key guards still apply through the proxy.
 
-## Referensi
+## References
 
-[Database](database.md), [arsitektur](architecture.md), [development](development.md), [route web](../src/app/api/), [manifest GIS](../src/shared/contracts/gis/endpoint-manifest.ts).
+[Database](database.md), [arsitektur](architecture.md), [development](development.md), [route web](../src/app/api/), [manifest GIS](../src/shared/contracts/gis/endpoint-manifest.ts), [controller Wilkerstat](../services/gis/src/wilkerstat/wilkerstat.controller.ts), [controller area](../services/gis/src/areas/areas.controller.ts), [controller tematik](../services/gis/src/thematic/thematic.controller.ts).

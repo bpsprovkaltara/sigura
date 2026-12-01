@@ -1,47 +1,37 @@
-# Operasi SIGURA
+# SIGURA operations
 
 ## Environment
 
-Coolify menjalankan satu aplikasi Next.js. Compose menyediakan layanan web di port 3000, PostgreSQL/PostGIS di 5433, PgBouncer di 6432, dan Redis di 6378. Nginx opsional.
+Compose provides PostgreSQL/PostGIS, PgBouncer transaction pooling, Redis, Next app and Nest GIS. Host ports are web 3000, DB 5433, PgBouncer 6432 and Redis 6378; GIS port 4000 is internal only. Nginx is commented out and optional.
 
-Deployment workflow bernama Deploy to WSL2 memakai self-hosted runner melalui `workflow_dispatch`. URL publik berasal NEXTAUTH_URL (Compose mempunyai default sigura.backstack.my.id); hostname runner, staging dan penanggung jawab belum dipelihara — diisi operator. Development tanpa Docker dijelaskan di [development](development.md).
-
-### Coolify
-
-Deploy commit yang sudah diverifikasi ke aplikasi SIGURA dengan domain dan koneksi database yang sudah terpasang. Untuk setiap rilis, pastikan gate Wilkerstat lulus pada database tujuan. Jalankan query read-only yang sama dengan workflow Compose dan hentikan rilis bila query gagal atau hasilnya `false`.
-
-```sql
-SELECT EXISTS (
-  SELECT 1 FROM "WilkerstatVersion" v
-  JOIN "Area" a ON a."versionId" = v.id
-  WHERE v.status = 'ACTIVE'
-);
-```
-
-Setelah deploy, verifikasi login, peta, dan halaman Wilkerstat. Jika verifikasi gagal, rollback ke image web terakhir yang berhasil.
+The `Deploy to WSL2` workflow uses a self-hosted runner on main pushes or manual dispatch. `NEXTAUTH_URL` supplies the public URL; runner hostname, staging and operator ownership are not maintained here. See [development](development.md) for non-Docker development.
 
 ## Environment variables
 
-Jangan membaca/menampilkan .env lokal atau mencatat credential pada log. [Example produksi](../.env.production.example) memuat nama/placeholder; Compose dan source menentukan pemakaian aktual.
+Do not expose `.env` or credentials in logs. Names and examples appear in [.env.production.example](../.env.production.example); source and Compose define actual behavior.
 
-| Nama | Kontrak |
+| Name | Contract |
 |---|---|
-| POSTGRES_PASSWORD | Wajib Compose, tanpa fallback credential |
-| DATABASE_URL | Prisma runtime melalui PgBouncer pada Compose |
-| DIRECT_DATABASE_URL | Dipakai SQL migrasi web dan client Prisma khusus GIS di Next; melewati pooler bila terkonfigurasi, dengan `DATABASE_URL` sebagai fallback |
-| REDIS_URL | ioredis/rate limit; Compose redis:6379 |
-| NEXTAUTH_URL | Origin web publik/session; set ke URL deployment nyata |
-| NEXTAUTH_SECRET | Wajib untuk NextAuth; buat `openssl rand -base64 32` |
-| ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME | Bootstrap admin dari script; bukan credential default |
-| DATABASE_CONNECTION_LIMIT, DATABASE_POOL_TIMEOUT | Konfigurasi pooling app yang diberikan Compose |
-| PORT, NODE_ENV | App 3000/production |
-| TEST_DATABASE_URL, TEST_DATABASE_DISPOSABLE | Khusus test disposable; dilarang produksi |
+| `POSTGRES_PASSWORD` | Required by Compose, no credential fallback |
+| `DATABASE_URL` | Prisma runtime; app uses PgBouncer, GIS uses DB directly |
+| `DIRECT_DATABASE_URL` | Web entrypoint SQL bypassing pooler; falls back to DATABASE_URL |
+| `REDIS_URL` | Cache/rate limiting; Compose `redis:6379` |
+| `NEXTAUTH_URL` | Public web/session origin |
+| `NEXTAUTH_SECRET` | Required by app/GIS; generate with `openssl rand -base64 32` |
+| `GIS_URL` | Server proxy target: Compose `http://gis:4000`, local `http://localhost:4000` |
+| `GIS_API_KEY` | Optional server proxy key; key endpoints also require an active ApiClient |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Admin bootstrap, not default credentials |
+| `DATABASE_CONNECTION_LIMIT`, `DATABASE_POOL_TIMEOUT` | Compose app pool settings |
+| `PORT`, `NODE_ENV` | GIS 4000, app 3000/production |
+| `TEST_DATABASE_URL`, `TEST_DATABASE_DISPOSABLE` | Disposable tests only; forbidden in production |
 
-Workflow memasok POSTGRES_PASSWORD, NEXTAUTH_URL, NEXTAUTH_SECRET, ADMIN_EMAIL/PASSWORD sebagai secrets dan ADMIN_NAME sebagai vars.
+Workflow secrets supply PostgreSQL password, NextAuth URL/secret, GIS key and admin credentials; `ADMIN_NAME` is a workflow variable. GIS API-key reads check the hash stored in the DB; an environment value alone does not register a client.
 
-## Build dan image
+## Build and image
 
-Dockerfile web: `oven/bun:1.3.14-alpine`, `bun install --frozen-lockfile`, prisma generate, Next build webpack, standalone runner non-root dengan public/static, node_modules dan scripts operasional. Upload disimpan volume uploads_data; DB postgres16_data (PG14 lama: postgres_data, dipertahankan untuk rollback); Redis redis_data. Tidak ada HEALTHCHECK image app khusus; workflow memeriksa HTTP dan Compose memeriksa DB/Redis.
+The web Dockerfile uses Bun 1.3.14 Alpine, frozen workspace lockfile, Prisma generation, webpack Next build and a non-root standalone runner with static assets, node_modules and operational scripts. Volumes hold uploads, PostgreSQL and Redis. The app image has no dedicated HEALTHCHECK; the workflow probes HTTP and Compose checks DB/Redis.
+
+The GIS image copies root `src/`, root `tsconfig.json` and `services/gis/tsconfig.json`, then runs `bun run src/main.ts` from `services/gis/`. Its entrypoint only waits for DB using `SELECT 1`. The web entrypoint alone runs SQL 20260719 and 20260725; do not invent migration files.
 
 ## Deploy procedure
 
@@ -55,96 +45,75 @@ flowchart TD
   D -->|"gagal"| G["Hentikan handoff, perbaiki master"]
 ```
 
-Alur ini adalah kontrak workflow. Standardisasi docs tidak menjalankan deployment.
+This is the workflow contract; documentation changes do not deploy it.
 
-1. Operator memeriksa source/release, secret, volume, kapasitas dan backup yang bisa dipulihkan. Workflow backup memakai continue-on-error; keberadaan step itu tidak membuktikan backup valid.
-2. Workflow manual menjalankan checkout, pembuatan environment secret, backup, down, build --no-cache, lalu up.
-3. Entrypoint web retry hingga 30 kali dengan jeda 2 detik: SQL 20260719 lalu registry 20260725 memakai DIRECT_DATABASE_URL, tidak schema push. Seed BPS nonfatal (hanya bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada) kemudian `bun server.js`. Compose memeriksa kesehatan web melalui `/api/auth/providers`.
-4. Workflow memeriksa DB dan environment, mengulang SQL 20260719, lalu query minimal satu versi ACTIVE dan Area pada versi ACTIVE. Gate wajib fail-closed; import/release master dilakukan lewat workflow GIS yang disetujui, tidak otomatis deployment.
-5. Workflow membuat admin bila belum ada, seed BPS, dan memeriksa /api/auth/providers hingga 10 kali sebelum cleanup image. Tanpa `BPS_USERNAMES_FILE`, seed BPS di production dilewati; daftar username asli tidak ada di image. Untuk menambah akun BPS, operator menyalin daftar dari luar repo lalu menjalankan seed sekali:
+1. The operator reviews the release, secrets, volumes, capacity and a restore-tested backup. The workflow backup step uses continue-on-error and is not proof of a valid backup.
+2. A main push or manual dispatch checks out source, creates secret environment, backs up, stops, builds without cache and starts Compose.
+3. The web entrypoint retries direct SQL 20260719 then 20260725 up to 30 times with two-second delays, without schema push; BPS seed is nonfatal only when `BPS_USERNAMES_FILE` exists. It starts the server. GIS waits for the app providers health check and then DB; GIS does not run migrations.
+4. The workflow checks DB/environment, reruns SQL 20260719, and fails closed unless at least one ACTIVE Wilkerstat version has Area rows. Approved GIS import/release supplies the master, not deployment fallback.
+5. The workflow creates a missing admin, runs BPS seed and probes providers up to ten times. Without `BPS_USERNAMES_FILE`, production BPS seed is skipped. To add accounts, the operator supplies a private roster and password of at least 12 characters:
 
-   ```bash
+```bash
    docker compose cp bps_username.txt app:/tmp/bps_username.txt
    docker compose exec -T -e BPS_USERNAMES_FILE=/tmp/bps_username.txt -e BPS_USER_PASSWORD app bun ./scripts/seed-bps-users.ts
    ```
 
-   `BPS_USER_PASSWORD` (minimal 12 karakter) diambil dari shell operator, bukan dari repo.
-6. Operator melakukan smoke login/publish/pengisian/review/ekspor/peta. Keberhasilan probe HTTP bukan seluruh fitur lulus.
+6. The operator smoke-tests login, publication, collection, review, export and maps. An HTTP probe does not prove all domain flows.
 
-Perintah observasi setelah deployment:
+Observe deployment:
+
 ```bash
 docker compose ps
-docker compose logs --tail=50 app
+docker compose logs --tail=50 app gis
 docker compose exec -T db pg_isready -U sigura -d sigura_production
 curl -fsS http://localhost:3000/api/auth/providers
 docker compose exec -T db psql -U sigura -d sigura_production -Atc 'SELECT count(*) FROM "Area" a JOIN "WilkerstatVersion" v ON v.id=a."versionId" WHERE v.status=$$ACTIVE$$;'
 ```
 
-Untuk operator yang menerapkan SQL web secara manual setelah review/backup pada database yang sudah mempunyai baseline V2:
+After review and backup, an operator can apply web SQL manually against a database with an existing V2 baseline:
+
 ```bash
 docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_modules/.bin/prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql'
 docker compose exec -T app sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" ./node_modules/.bin/prisma db execute --schema=prisma/schema.prisma --file=prisma/migrations/20260725000000_wilkerstat_master_registry/migration.sql'
 ```
 
-Migrasi historis bukan bootstrap lengkap. Untuk database yang benar-benar kosong, entrypoint web menerapkan `prisma/bootstrap/baseline.sql` (snapshot `prisma/schema.prisma`) plus `scripts/setup-postgis.ts` sekali saja; database yang sudah punya tabel `Submission` dilewati. Saat schema berubah, regenerasi baseline dengan `bun --bun prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/bootstrap/baseline.sql`. Rincian [database](database.md#migrations).
+For an empty database the web entrypoint applies `prisma/bootstrap/baseline.sql` (a schema snapshot) and `scripts/setup-postgis.ts` once; databases with `Submission` are skipped. After a schema change, regenerate the baseline with `bun --bun prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/bootstrap/baseline.sql`. See [database](database.md#migrations).
 
-## Health check dan monitoring
+## Health check and monitoring
 
-Pantau status container, error entrypoint, HTTP NextAuth providers, koneksi DB/Redis, kesiapan master dan log sync/review. Hindari token, credential dan jawaban sensitif pada log. Alerting, dashboard observability, retensi log dan jadwal on-call belum dipelihara — diisi operator.
+Monitor containers, entrypoint failures, NextAuth providers HTTP, DB/Redis connections, master readiness and sync/review logs. Do not log credentials, tokens or sensitive responses. Alerting, log retention and on-call ownership are operator-maintained and not set here.
 
-## Backup dan restore
+## Backup and restore
 
-Database dan uploads harus dipulihkan bersama. Workflow menyimpan backup_*.sql dan hanya mempertahankan lima backup nonkosong; ia tidak menguji restore. Operator menetapkan lokasi aman di luar container/workspace ephemeral, retensi dan enkripsi; kebijakan tersebut belum dipelihara — diisi operator.
+Database and uploads must be restored together. The workflow retains five nonempty `backup_*.sql` files but does not test restoration. The operator maintains secure off-container/off-workspace storage, encryption and retention.
 
 ```bash
 docker compose exec -T db pg_dump -U sigura sigura_production > backup.sql
 ```
 
-Uji restore pada instance disposable terpisah, cocokkan jumlah/constraint/version/attachments dan checksum backup. Restore produksi hanya oleh operator pada maintenance window setelah menghentikan mutasi, menggunakan koneksi target yang sudah diverifikasi. make backup-db/restore-db adalah wrapper legacy; jangan menjalankannya dari agent tanpa instruksi operator.
-
-### Upgrade PostGIS 14 ke 16
-
-Compose memakai `imresamu/postgis:16-3.5-alpine` dengan volume baru `postgres16_data`. Data PG14 di volume `postgres_data` tidak bisa dibaca PG16, jadi deploy menyalinnya sekali lewat `scripts/upgrade-postgis-16.sh` (step "Upgrade PostGIS 14 to 16" di `deploy.yml`, setelah `down` dan sebelum `up`):
-
-1. Bila volume `sigura_postgres16_data` sudah ada, script berhenti tanpa perubahan. Bila `sigura_postgres_data` tidak ditemukan, script **gagal** (fail-closed) agar nama project yang keliru tidak menghasilkan database kosong; instalasi baru diizinkan hanya dengan `ALLOW_EMPTY_PG16=1`.
-2. Script menyalakan container PG14 sementara dari `sigura_postgres_data` dan menjalankan `pg_dump -Fc` ke `~/sigura-backups/pre_postgis16_<waktu>.dump` di runner, ditambah role global (`pg_dumpall --globals-only`) ke `<dump>.globals.sql`. Jumlah baris setiap tabel dicatat ke `<dump>.counts.old`.
-3. Service `db` PG16 dinyalakan dan menunggu init selesai. `sigura_production` dibuat ulang kosong dari `template0`, role global diterapkan, lalu `pg_restore --exit-on-error` dijalankan. Ekstensi PostGIS ikut dipulihkan dari dump.
-4. Jumlah baris target (`<dump>.counts.new`) wajib sama persis dengan sumber. Script lalu mencetak `server_version` dan `postgis_full_version()`.
-5. Bila gagal, container dan volume PG16 setengah jadi dihapus. Volume PG14 tetap utuh, dan deploy berikutnya mengulang dari awal.
-
-Sesudah step itu deploy berjalan seperti biasa: app start, entrypoint melewati bootstrap karena tabel `Submission` sudah ada, lalu gate Wilkerstat ACTIVE + Area harus lulus.
-
-Operator, sebelum merge PR upgrade:
-
-- Pilih maintenance window; aplikasi mati sejak `docker compose down` sampai restore selesai.
-- Pastikan disk runner cukup untuk dump dan volume baru (sekitar 2× ukuran data).
-- Periksa role yang ada (read-only): `docker exec sigura-db psql -U sigura -Atc '\du'`. Role selain `sigura` disalin lewat `globals.sql`.
-- Sesudah deploy sehat, smoke login, peta, dan ekspor. Simpan dump di lokasi aman di luar runner.
-
-Rollback: revert commit upgrade (Compose kembali ke `imresamu/postgis:14-3.5-alpine` + `postgres_data`), lalu deploy. Data yang ditulis setelah upgrade hanya ada di PG16; ekspor dulu sebelum rollback. Sebelum upgrade diterapkan ulang setelah rollback, ekspor data yang perlu dari PG16 lalu hapus atau ganti nama `sigura_postgres16_data`. Jika tidak, script melihat volume itu sudah ada, melewati penyalinan, dan PG16 berjalan dengan snapshot lama sehingga tulisan selama rollback hilang. Hapus `sigura_postgres_data` hanya setelah PG16 terbukti stabil, dengan keputusan operator.
+Test restore on a separate disposable instance and compare counts, constraints, versions, attachments and checksums. Production restore is operator-only during a maintenance window after stopping mutations and checking the target. `make backup-db`/`restore-db` are legacy wrappers; agents must not run them without operator instruction.
 
 ## Rollback
 
-Catat commit/image sebelum deploy. Hentikan mutasi dan pilih image/source sebelumnya yang kompatibel dengan SQL aditif; jangan membatalkan data baru dengan drop/reset schema. Restore backup hanya jika forward fix/rollback aplikasi tidak cukup, dan restore uploads serta versi data secara konsisten. Perintah rollback otomatis dan RPO/RTO belum dipelihara — diisi operator.
+Record the previous commit/image. Stop mutations and select a previous image compatible with additive SQL; do not reset/drop schema to undo new data. Restore DB, uploads and versioned data together only when forward fix/application rollback is insufficient. Automated commands and RPO/RTO are operator-maintained and not set here.
 
-### Retirement V1
+### V1 retirement
 
-`bun run retire:v1` tanpa flag melakukan audit read-only. Mode --apply berada di luar deployment/CI dan hanya operator berwenang setelah maintenance window, backup nonkosong valid serta restore test. Gate script memerlukan --confirm=RETIRE_SIGURA_V1, --backup-verified=RESTORE_TESTED dan --backup-file=/absolute/path/backup.sql; script memeriksa data migrasi, audit APPROVED dan kesetaraan wilayah sebelum drop dalam transaksi. Dokumentasi ini tidak menjalankan audit/retirement dan tidak memberikan izin --apply.
+`bun run retire:v1` without flags is a read-only audit. `--apply` is outside deployment/CI and requires an authorized operator, maintenance window, nonempty valid backup and restore test. Gates require `--confirm=RETIRE_SIGURA_V1`, `--backup-verified=RESTORE_TESTED` and `--backup-file=/absolute/path/backup.sql`. The script checks migration data, approved audit and area equivalence before transactional drops. This document does not authorize apply. Never revive retired Business/SLSBoundary, old sync/IndexedDB, spatial fallbacks or one-time migrations.
 
-Jangan menghidupkan Business/SLSBoundary, sync/IndexedDB lama, fallback geometri atau script migrasi satu kali yang dipensiunkan.
+## Incident playbook
 
-## Playbook insiden
-
-| Gejala | Observasi dan langkah operator |
+| Symptom | Operator investigation |
 |---|---|
-| Entrypoint timeout | Periksa db health dan koneksi langsung/migration SQL; jangan mengganti dengan db push |
-| Readiness wilayah gagal | Periksa ACTIVE dan Area versi sama, registry/manifest slot; impor/release master resmi, tanpa area sintetis |
-| 401/403 GIS | Cek session internal dan role ADMIN sesuai endpoint |
-| Submission conflict | Periksa pin versi dan UUID client; jangan retarget versi atau retry konflik non-retryable |
-| Pending offline | Periksa owner aktif, network/5xx, snapshot/cache; row user lain dan legacy blocked tetap dipertahankan/ekspor |
-| Foto hilang setelah deploy | Cek mounts uploads_data dan path, restore volume sesuai backup |
-| HTTP hidup tetapi data gagal | Probe providers hanya auth HTTP; periksa DB, SQL/index, master dan smoke domain |
+| GIS build failure | Check copied `src/` and GIS tsconfig; do not invent migration files |
+| Entrypoint timeout | Check DB health, direct connection and SQL; do not substitute db push |
+| Area readiness failure | Check ACTIVE version/Area, registry and manifest; import/release approved master without synthetic areas |
+| GIS 401/403 | Check endpoint type, session/ADMIN role or active API client; do not add auth fallback |
+| Submission conflict | Check pinned version and client UUID; never retarget or retry non-retryable conflicts |
+| Pending offline | Check active owner, network/5xx and cached snapshot; preserve/export other users' and blocked legacy rows |
+| Missing photos | Check uploads mount/path and restore matching backup |
+| HTTP works but data fails | Providers is only an auth HTTP probe; check DB, SQL/indexes, master and domain smoke |
 
 ## Recovery
 
-Admin bootstrap memakai environment dan create-admin setelah akun existing diperiksa; reset password lain belum dipelihara — diisi operator. Regenerate Prisma client mengikuti schema source, bukan schema produksi hasil introspection tak direview. Seed tidak menggantikan pemulihan data/master. [Nginx](../nginx/README.md) hanya opsi SSL jika blok Compose diaktifkan operator.
+Bootstrap admin from environment and create-admin only after checking existing accounts. Other password recovery procedures are operator-maintained and not set here. Regenerate the Prisma client from reviewed schema source, not unreviewed production introspection. Seeds do not replace data/master recovery. [Nginx](../nginx/README.md) is an SSL option only when the operator enables its Compose block.
