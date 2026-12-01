@@ -1,280 +1,72 @@
-# Panduan Agent — SIGURA
+# SIGURA agent guide
 
-Platform pengumpulan data spasial V2. Berlaku untuk agent mana pun di seluruh repo.
-Mulai dari working copy aktif, termasuk perubahan yang belum di-commit.
-Jangan revert, menghapus, atau merapikan perubahan di luar tugas.
+## Project identity
 
-## Identitas proyek
-
-Platform internal BPS Kalimantan Utara untuk kegiatan, form immutable, pengumpulan
-lapangan offline, pengisian publik online, review dan data spasial. Aplikasi
-Next.js di `src/` melayani web dan route GIS. PostgreSQL/PostGIS menyimpan data spasial.
+SIGURA collects geospatial survey submissions through a Next.js application and a separate NestJS GIS service backed by Prisma and PostgreSQL/PostGIS.
 
 ## Stack
 
-Versi dan tech stack: lihat `docs/architecture.md` (bagian Tech stack) dan `README.md`.
+See `docs/architecture.md` and the package manifests and lockfile for versions.
 
-## Perintah
+## Commands
 
-Script ada di `package.json`; tabel dan makna di [development](docs/development.md#scripts). Jalankan dengan `bun run <script>`. `bun test` (tanpa `run`) adalah runner Bun — suite unit adalah `bun run test`.
-
-`db:push` hanya untuk database development yang sengaja dipilih.
-Produksi memakai migrasi aditif terkontrol — jangan menjalankan schema sync
-destruktif di entrypoint.
-
-Audit retirement V1 aman dibaca: script `retire:v1` tanpa flag = read-only. Mode `--apply` **destruktif** dan hanya untuk operator berwenang
-dalam maintenance window setelah backup tervalidasi dan restore test berhasil.
-Jangan dijalankan dari agent maupun CI.
-
-Produksi SQL runtime memakai
-`prisma db execute` melalui koneksi langsung.
-
-## Sumber kebenaran
-
-Urutan saat fakta berbeda: (1) kontrak runtime `package.json`,
-`bun.lock`, konfigurasi TypeScript; (2) kontrak data
-`prisma/schema.prisma` + `prisma/migrations/`; (3) implementasi dan test aktif di
-`src/`, `scripts/`; (4) kontrak operasional
-`docker-compose.yml`, `Dockerfile`, entrypoint, `.github/workflows/`;
-(5) peta dokumentasi di `README.md`.
-
-**Working copy aktif mengalahkan asumsi dari riwayat Git.** Dokumen desain
-menjelaskan niat; package script, schema, migrasi, test, dan kode aktif
-menentukan perilaku nyata.
-
-## Struktur / Lapisan
-
-URL klien GIS ada di `src/lib/gis-client.ts`. Lihat [arsitektur](docs/architecture.md#pola-per-domain) untuk route, composition, dan batas SQL spasial.
-
-## Invariant dan alur
-
-Rantai inti yang tidak boleh diputus:
-
-```text
-Project → Form → FormVersion (immutable) → Submission
+```sh
+bun install --frozen-lockfile
+bun run dev
+bun run dev:gis
+bun run dev:all
+bun run lint
+bun run type-check
+bun run test
+bun run test:coverage
+bun run build
 ```
 
-1. Admin membuat `Project`, anggota, `Form`, geoConfig, mode, dan assignment.
-2. Publish menghasilkan `FormVersion` immutable berisi schema/uiSchema/builderConfig.
-3. Enumerator memakai assignment dan snapshot `FormVersion` yang dipin;
-   submission publik berjalan online lewat endpoint publik.
-4. Server memvalidasi envelope dan jawaban terhadap **versi yang dipin, bukan
-   versi terbaru**, berikut hak akses, mode, lokasi, dan wilayah.
-5. Server menetapkan metadata sendiri, mendeteksi Area, membentuk geometri, lalu
-   menyimpan `Submission` (dengan `formVersionId`, data, geometri, status, mode,
-   versi Wilkerstat). `Attachment` dan `StatusLog` tetap terpisah.
-6. Review mengubah status lewat alur auditable; dashboard, ekspor, dan peta
-   selalu membaca submission bersama schema versi asalnya.
+See `docs/development.md` and `docs/testing.md` for GIS, integration and database scripts. `db:push` is for a deliberately selected development database only; production uses controlled migrations. The V1 retirement script is read-only without flags; its destructive apply mode requires an authorized operator, maintenance window, validated backup and restore test, and must not run in agent or CI workflows.
 
-`ProjectMember` mengatur RBAC per kegiatan. `Assignment` mengikat
-enumerator × form × area. **Jangan** menggantinya dengan role global, slug dari
-klien, atau lookup form "terbaru".
+## Source of truth
 
-- `FormVersion` yang sudah dipublikasikan **tidak boleh diedit atau dihapus**.
-  Perubahan form berarti publish versi baru.
-- `Submission.formVersionId` selalu dipin dan **tidak boleh diretarget**.
-- Wilkerstat selalu versioned lewat `WilkerstatVersion`. Query `Area`, cascade
-  jawaban, geometri, dan metadata submission harus memakai versi yang tepat —
-  jangan mencampur kode atau hierarchy lintas semester.
-- Snapshot `Area` operasional berbeda dari registry/batch impor. Batch historis
-  immutable; reimport membuat batch baru dan menandai batch lama **superseded**,
-  bukan mengubah batch lama diam-diam.
-- **Raw query spasial hanya boleh berada di** `src/infrastructure/database/repositories/spatial/`
-  untuk adapter database. Page, component, route handler, dan Server Action memakai composition.
-- Raw SQL parameterized adalah default. Varian `Unsafe` terbatas pada DDL/tooling
-  dengan input terkontrol dan wajib review khusus.
-- Metadata otoritatif **tidak boleh diambil dari `Submission.data`** — server
-  menetapkan sendiri project, user, status, versi, dan geometri.
-- PostGIS, constraint unik, dan index GIST adalah bagian kontrak runtime, bukan
-  optimasi opsional.
-- Route publik, enumerator, dan admin adalah **trust
-  boundary berbeda** — jangan menyamakan kebijakan auth atau rate limit-nya.
+The working tree, manifests, lockfile, schema/migrations, implementation and tests precede documentation and historical designs. Check Docker and CI for operational behavior.
 
-### Readiness dan larangan V1
+## Structure / Layers
 
-Sebuah release belum siap dideploy bila tidak ada sedikitnya satu
-`WilkerstatVersion` berstatus `ACTIVE` yang punya baris `Area`. Gate ini hidup
-di workflow deployment dan **harus tetap fail-closed**. Master Wilkerstat
-diimpor lewat workflow GIS yang disetujui — jangan menyisipkannya sebagai
-fallback deployment dan jangan membuat area sintetis.
+See `docs/architecture.md`: app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`, and Nest GIS remains a separate process.
 
-Jangan menghidupkan kembali V1 dalam bentuk apa pun: model/tabel `Business` atau
-`SLSBoundary`, pipeline sync lama, IndexedDB lama, route/page/component lama,
-fallback spasial V1, atau script migrasi satu kali yang sudah dipensiunkan.
+## Invariants and flows
 
-### Offline outbox dan idempotensi
+- Preserve `Project → Form → FormVersion → Submission`: publication creates an immutable version. Every submission pins its original version, and validation, review, dashboards, exports and maps use that snapshot; never edit, delete or retarget a published version.
+- `ProjectMember` defines project RBAC; `Assignment` binds enumerator, form and area. Never substitute client slugs, global roles, or latest-version lookups.
+- Wilkerstat and areas are versioned. Operational snapshots and import registry/batches differ: reimports create a batch and supersede the old one. Queries, cascades and geometry must use the correct version.
+- Server, not `Submission.data`, establishes authoritative project, user, status, version and geometry. PostGIS, unique constraints and GIST indexes are runtime contracts. Parameterize SQL; unsafe DDL/tooling requires controlled input and special review.
+- Deployment readiness must fail closed unless an ACTIVE `WilkerstatVersion` has areas. Import approved master data; never invent fallback areas or restore retired V1 models, routes, offline storage, sync pipelines or spatial fallbacks.
+- Offline outbox rows require `ownerUserId`, `formVersionId`, and UUID `clientSubmissionId`. Sync only the active user's rows. Server idempotency uses `(submittedById, clientSubmissionId)`; identical replay returns the same submission and a different pinned version is a non-retryable conflict. Keep network/5xx pending; classify 4xx. Block and allow export of legacy rows missing identity. Preserve immutable form and area caches for offline cold relaunch.
 
-`SiguraOutboxDB` adalah outbox V2 secara produk; nomor schema internal Dexie
-boleh terus naik.
+## Security
 
-- Setiap row baru wajib punya `ownerUserId`, `formVersionId`, dan UUID
-  `clientSubmissionId`.
-- Sinkronisasi **hanya** memproses row milik user aktif. Row user lain
-  dilewati — bukan dipindah, bukan dihapus.
-- Idempotency key server adalah pasangan `(submittedById, clientSubmissionId)`.
-- Replay identik mengembalikan submission yang sama. ID yang sama dipakai untuk
-  `FormVersion` berbeda menghasilkan **conflict non-retryable**.
-- Network error dan 5xx tetap pending; 4xx diklasifikasikan eksplisit. Data
-  legacy tanpa identitas lengkap **diblokir dan dapat diekspor** — bukan ditebak
-  atau di-upgrade diam-diam.
-- Snapshot form immutable dan cache area harus membuat cold relaunch offline
-  tetap memakai versi yang dipin.
+Validate boundary input and enforce session plus project/form/assignment authorization in Next. GIS validates input with `ValidationPipe`; admin operations require JWT and ADMIN role, while external consumers require an active hashed API key. Neither mechanism is a fallback for the other. Empty secrets fail closed. Never expose secrets or sensitive data in logs. Rate-limit public endpoints and bound request bodies, uploads, filenames, archive entries, coordinates, geometries and content types. Public, enumerator, admin and GIS consumers have separate trust boundaries. Never expose `GIS_API_KEY` to browser bundles or connect browser clients directly to GIS; use the server proxy. Nest controllers, guards, pipes and `class-validator` belong only in the GIS service, not Next routes, actions or components.
 
-## Keamanan
+## How to work
 
-- Aplikasi Next memvalidasi input di system boundary dengan Zod, JSON
-  Schema/AJV, atau parser terikat ukuran. Route dan Server Action memakai
-  session NextAuth (`getServerSession`) plus otorisasi per project, form, dan
-  assignment. Route GIS admin memakai `requireGisAdmin()` sebelum membaca body.
-- Secret kosong harus menyebabkan penolakan aman — jangan pernah membuat
-  fallback "allow".
-- Jangan hardcode atau mencatat token, cookie, password, API key, atau data
-  sensitif. Secret hanya dari environment, tanpa default produksi.
-- Authentication saja tidak cukup: terapkan authorization per
-  project/form/assignment.
-- Endpoint publik wajib rate-limited dengan error aman; detail diagnostik hanya
-  di log server.
-- Batasi body, upload, nama file/archive entry, koordinat, jumlah titik
-  geometri, dan tipe konten sebelum parsing maupun persistence.
+If `../../WORKFLOW.md` exists, this repo lives in the owner's workspace: read and follow the relevant workspace rules as an addition. If it does not exist, the instructions in this repo are enough; the absence of workspace docs or tools is not a blocker to developing the project. Preserve concurrent work and validate claims against the working tree. For bugs and features reproduce with a failing test before the minimal implementation; do not change tests to conceal a defect. Preserve caller-owned data immutability, report failures and skipped checks, and consult version-matched official documentation for library-sensitive behavior. Keep Nest controllers and validation in the GIS service, not Next `src/`.
 
-## Cara kerja
+## Verification
 
-Alur minimum: pahami konteks, lakukan perubahan terarah, verifikasi sesuai
-dampak, reviu, lalu laporkan hasil dan batasnya. Tool atau skill yang kebetulan
-terpasang boleh membantu; kolega menyelesaikan pekerjaan lewat perintah dan
-proses di repo ini.
-
-- Jika tugas menamai worktree di `.claude/worktrees/<slug>`, `cd` ke sana sebelum git, install, dan test. Path workspace sesi adalah checkout utama.
-- Pahami konteks dari kode, test, package script, dan diff. Cari dulu; baca
-  file besar utuh hanya bila perlu.
-- Perilaku version-sensitive Next.js 16.3.3, React 19.2.8, Prisma 5, Dexie:
-  rujuk dokumentasi resmi versi aktif.
-- Fitur/bug: mulai dari test yang gagal, implementasi minimal, lalu refactor.
-  **Jangan mengubah test hanya untuk menyembunyikan defect.**
-- Fungsi kecil, error eksplisit, data immutable. Jangan mutasi object/array
-  dari caller. Kerjakan hanya file dalam tugas; jangan timpa working tree orang lain.
-- Ikuti heading dokumen. `PRODUCT.md` dan `DESIGN.md` di root; dokumen durabel
-  lain di `docs/`. Artefak sesi tidak di-commit.
-- Networked tools read-only secara default; mutasi resource eksternal butuh
-  persetujuan eksplisit.
-- Perubahan kode web: tes relevan plus lint dan type-check bila
-  menyentuh tipe/lint ([Verifikasi](#verifikasi)). Laporkan perintah yang tidak
-  dijalankan dan alasannya.
-
-### Workflow lintas-agent
-
-Jika `../../WORKFLOW.md` ada, repo ini berada di workspace pemilik: baca dan ikuti aturan workspace yang relevan sebagai tambahan. Jika tidak ada, instruksi dalam repo ini sudah cukup; ketiadaan dokumen atau tool workspace bukan penghalang untuk mengembangkan proyek.
-
-Invariant, keamanan, dan verifikasi di file ini tetap berlaku di kedua
-lingkungan. Jika aturan tambahan bertentangan dengan aturan repo, jelaskan
-konfliknya. Jangan melemahkan invariant, keamanan, atau verifikasi.
-
-Reviu independen sebelum serah terima. Jika sesi berjalan di herdr, reviu
-lewat annotator dan tangani `request_changes` atau `reject` sebelum
-melanjutkan.
-
-## Verifikasi
-
-Perintah verbatim ada di [development](docs/development.md#testing). Jalankan dari root checkout tugas.
-
-Test integrasi memakai database terpisah dan memerlukan
-PostgreSQL/PostGIS. Pastikan URL menunjuk **database disposable** — bukan
-development bersama, bukan production.
-
-| Perubahan | Verifikasi minimum |
+| Change | Minimum |
 |---|---|
-| Utility/component/server logic web | test terfokus → `bun run test`; lint dan typecheck |
-| Form/schema/submission | unit schema + alur publish/version pin + auth/mode/area + replay idempoten |
-| Offline/Dexie | policy per-user, row blocked, retry 4xx/5xx/network, smoke cold relaunch |
-| Prisma/migrasi/PostGIS | review SQL, generate client, test pada DB disposable, cek index/constraint dan rollback operasional |
-| Registry/release Wilkerstat | `test:integration` termasuk readiness, transaksi, lock, batch superseded |
-| Boundary HTTP GIS | `test:integration` termasuk 401/403, otorisasi admin, limit upload |
-| Role/akses halaman | `test:e2e:web` (smoke matriks peran Playwright) |
-| UI browser kritis | smoke login, publish, pengisian, offline→online, review, ekspor, peta terdampak |
+| Documentation | Verify claims, links, headings and `git diff --check` |
+| Web logic | Focused tests, lint and typecheck |
+| Form/submission | Version pinning, validation, authorization and idempotent replay tests |
+| Offline | Per-user ownership, blocked legacy rows, retries and cold relaunch |
+| Schema/PostGIS | SQL review, client generation, disposable database, constraints and rollback |
+| GIS boundaries | Relevant unit/integration tests, authentication, rate and upload limits |
+| Critical UI | Appropriate headless browser smoke for roles and affected flows |
 
-`test:e2e:web` (Playwright, `e2e/`) baru mencakup smoke matriks peran: login,
-halaman utama per peran, dan penolakan halaman peran lain. Alur browser kritis
-lain tetap butuh smoke eksplisit atau harness dalam scope task — **jangan
-mengklaim E2E web lulus bila tidak dijalankan**. Rincian di
-[testing](docs/testing.md#e2e-web).
-
-### Pagar dependency refactor
-
-Target dependency adalah `app/presentation → application/composition → core`
-dan `infrastructure → core`. `core/` bebas Next, React, Prisma, dan database;
-`app/` maupun `presentation/` tidak mengimpor infrastruktur konkret, termasuk
-lewat `import()`. Aturan ESLint dijelaskan di `docs/architecture.md`; allowlist
-pengecualian kosong dan terkunci di 0 — jangan menambah pengecualian.
-
-Target coverage >=80% untuk kode baru/berubah pada lines/functions/statements
-yang relevan. Saat ini Vitest tidak memiliki gate coverage global aktif.
-Jangan mengklaim 80% seluruh repo atau gate CI yang tidak ada.
-
-Test integrasi wajib `TEST_DATABASE_URL` lokal tanpa query parameter/fragment
-dan `TEST_DATABASE_DISPOSABLE=1`. URL tanpa nama database: helper menurunkan
-dan membuat `sigura_<slug>_test` serta `_migration_test` dari slug worktree.
-DATABASE_URL aplikasi tidak menjadi fallback. Akun uji dan seed ada di
-[testing](docs/testing.md). Untuk perubahan dokumentasi saja, periksa tautan relatif,
-heading yang sudah ada di file, kecocokan perintah dengan manifest, dan
-`git diff --check`. Full test atau build aplikasi tidak wajib.
+Integration tests require disposable `TEST_DATABASE_URL` and `TEST_DATABASE_DISPOSABLE=1`; do not use shared or production databases. Coverage for changed code targets 80%; do not claim a global gate without evidence.
 
 ## Definition of Done
 
-Requirement terpenuhi tanpa melanggar invariant domain, versioning, offline, atau
-security · test relevan ditambah/diperbarui dan benar-benar lulus ·
-lint/typecheck/build/integration/E2E yang relevan sudah dijalankan atau
-keterbatasannya dilaporkan jelas · coverage kode baru/berubah >=80% diukur jujur ·
-migrasi bersifat aditif, tervalidasi pada database disposable, dan tidak
-menghidupkan V1 · tidak ada secret, data sensitif, SQL injection, bypass auth,
-atau detail error bocor · dokumentasi/runbook terdampak selaras dengan runtime ·
-`git diff --check` bersih dan diff akhir sudah dibaca.
+Preserve invariants and other work, verify proportionally, document actual results and resolve review notes. Do not run destructive reset/clean commands, discard unrelated work, replace migrations or data, perform destructive production schema sync, or expose credentials. Commit, publish, deploy or mutate shared resources only with explicit authorization.
 
-Jangan menjalankan `git reset --hard`, `git clean`, checkout destruktif,
-`rm -rf`, drop database/table, retirement `--apply`, atau menimpa perubahan orang
-lain. Jangan commit, push, merge, publish, release, mengubah credential, atau
-memodifikasi resource eksternal tanpa permintaan dan persetujuan eksplisit.
+## References
 
-## Rujukan
-
-- `README.md` — peta dokumentasi
-- `PRODUCT.md` — fakta produk
-- `DESIGN.md` — bahasa visual
-- `docs/architecture.md` — lapisan, route GIS, lint
-- `docs/api.md` — kontrak API
-- `docs/database.md` — skema dan PostGIS
-- `docs/development.md` — setup dan skrip
-- `docs/testing.md` — DB uji, akun uji, E2E web
-- `docs/operations.md` — deploy, entrypoint, Wilkerstat gate
-- `docs/setup/` — HTTPS lokal, ikon PWA
-- `docs/agents/` — issue tracker, triage, domain docs
-- `nginx/README.md` — Nginx opsional
-
-<!-- SKILL-ROUTING:START -->
-## Skills
-
-`.claude/skills/` tidak ikut clone. Blok ini dirawat manual. Pakai skill hanya
-jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
-
-| Skill | Pekerjaan |
-|---|---|
-| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `package.json` serta `bunx prisma`. `db:push` hanya untuk database development yang sengaja dipilih. |
-| `prisma-client-api` | Query yang menyentuh relasi atau `$transaction` mengikuti `prisma/schema.prisma` dan tipe hasil Prisma 5. Jangan menyusunnya dari ingatan versi lain. |
-| `shadcn` | Komponen registry mengikuti `components.json` dan pola yang sudah ada di `src/components/ui`. |
-| `tanstack-query` | Query, mutasi, dan invalidasi cache memakai TanStack Query 5 pada pemanggilan yang sudah ada di `src/`. |
-| `vercel-react-best-practices` | Performa Server/Client Component: hindari waterfall fetch, re-render yang tidak perlu, dan bundle klien yang memuat kerja server. |
-
-<!-- SKILL-ROUTING:END -->
-
-## Agent skills
-
-### Issue tracker
-
-Issue dilacak di GitHub Issues repo `bpsprovkaltara/sigura` lewat `gh` CLI. Lihat `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Lima label kanonik dipakai apa adanya: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Lihat `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` dan `docs/adr/` di root repo, dibuat lazily oleh `/domain-modeling`. Lihat `docs/agents/domain.md`.
+`README.md`, `DESIGN.md`, `PRODUCT.md`, `docs/architecture.md`, `docs/api.md`, `docs/database.md`, `docs/development.md`, `docs/operations.md`, `docs/testing.md`, `docs/agents/`, `docs/setup/`.

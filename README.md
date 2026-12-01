@@ -1,84 +1,74 @@
-# SIGURA — Platform Pengumpulan Data Spasial
+# SIGURA — Spatial data collection
 
-SIGURA adalah platform internal BPS Provinsi Kalimantan Utara untuk kegiatan pengumpulan data spasial: admin membuat kuesioner berversi, enumerator bekerja lewat PWA offline berdasarkan assignment, responden publik mengisi online, dan reviewer memeriksa submission untuk dashboard, ekspor, serta peta tematik. URL deployment ditentukan operator melalui `NEXTAUTH_URL`; penggunaan repo privat ini tidak memberikan lisensi publik.
+SIGURA is an internal BPS North Kalimantan platform for spatial data collection. Administrators publish versioned questionnaires, enumerators work offline through assigned PWA forms, public respondents submit online, and reviewers inspect submissions for dashboards, exports and thematic maps. The operator sets the deployment URL with `NEXTAUTH_URL`.
 
-## Fitur
+## Features
 
-- Form JSON Schema/rjsf, conditional logic, dan `FormVersion` immutable.
-- Jawaban JSONB dengan geometri PostGIS, attachment ber-geotag, dan audit `StatusLog`.
-- Outbox Dexie per pengguna, snapshot form dan area, replay idempoten, serta cold relaunch offline.
-- Master `WilkerstatVersion`/`Area`, registry impor berversi, readiness dan release wilayah.
-- Pengelolaan kegiatan, anggota dan assignment, review, ekspor CSV/GeoJSON, peta submission dan tematik.
-- Route GIS Next.js untuk impor, preview, area, dan peta tematik.
+- JSON Schema/rjsf forms with conditional logic and immutable `FormVersion` snapshots.
+- JSONB responses, PostGIS geometry, geotagged attachments and `StatusLog` audit records.
+- Per-user Dexie outbox, form/area snapshots, idempotent replay and offline cold relaunch.
+- Versioned Wilkerstat and Area registry, import, readiness and release.
+- Projects, members, assignments, review, CSV/GeoJSON exports and maps.
+- A separate NestJS GIS service for registry, polygons, areas and API-key consumers.
 
-## Teknologi
+## Technology
 
-Versi resolved berasal dari [bun.lock](bun.lock); Bun dari [package.json](package.json) (`engines.bun`) dan Dockerfile (`oven/bun`).
+Resolved versions are in [bun.lock](bun.lock); `package.json` and the Dockerfile specify Bun.
 
-| Area | Versi/kontrak |
+| Area | Version / contract |
 |---|---|
-| Runtime dan paket | Bun 1.3.14 (`packageManager`, `engines.bun >=1.3.14`) |
+| Runtime and packages | Bun 1.3.14 |
 | Web | Next.js 16.3.3; React/React DOM 19.2.8 |
-| Persistence | Prisma/client 5.22.0; PostgreSQL + PostGIS |
-| Bahasa dan test | TypeScript 5.9.3; Vitest 4.1.8 |
-| UI | Tailwind CSS 4.3.3, shadcn/Radix, Figtree, MapLibre GL 5 |
-| Form dan state | rjsf 6/AJV 8, Zod, React Hook Form, TanStack Query 5, Zustand |
-| Auth dan offline | NextAuth 4, bcrypt, Dexie 4, next-pwa; ioredis |
+| GIS | NestJS 10 in `services/gis` |
+| Persistence | Prisma/client 5.22.0; PostgreSQL and PostGIS |
+| Language and testing | TypeScript 5.9.3; Vitest 4.1.8 |
+| UI | Tailwind CSS 4.3.3, shadcn/Radix, Figtree and MapLibre GL 5 |
+| Forms and state | rjsf 6/AJV 8, Zod, React Hook Form, TanStack Query 5 and Zustand |
+| Auth and offline | NextAuth 4, bcrypt, Dexie 4, next-pwa and ioredis |
 
-## Mulai cepat
+## Quick start
 
-Siapkan PostgreSQL/PostGIS dan Redis lokal terlebih dahulu. Langkah ini hanya untuk database development baru yang sengaja dipilih.
+Prepare local PostgreSQL/PostGIS and Redis. These steps target a deliberately selected new development database only.
 
-```bash
+```sh
 bun install --frozen-lockfile
 cp .env.production.example .env
 ```
 
-Edit `.env`: tambah `DATABASE_URL` untuk DB lokal, atur `REDIS_URL`, `NEXTAUTH_URL=http://localhost:3000`, `NEXTAUTH_SECRET` hasil `openssl rand -base64 32`, serta `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` untuk akun pertama. Nilai example bukan credential siap pakai.
+Set local `DATABASE_URL` and `REDIS_URL`, `NEXTAUTH_URL=http://localhost:3000`, a `NEXTAUTH_SECRET` from `openssl rand -base64 32`, and `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME`. Local `GIS_URL` defaults to `http://localhost:4000`. Example values are not production credentials.
 
-```bash
-bunx prisma generate
+```sh
+bun --bun prisma generate
 bun run db:push
 bun run setup:postgis
 bun run create:admin
-bun run dev
+bun run dev:all
 ```
 
-SIGURA tersedia di `http://localhost:3000`. Master wilayah nyata harus dimuat dan dirilis melalui alur GIS sebelum pengumpulan berwilayah siap; setup tidak membuat data wilayah sintetis. Rincian, seluruh scripts, dan pengujian ada di [development](docs/development.md).
-
-HTTPS development: [panduan HTTPS](docs/setup/https-setup.md). Service worker next-pwa dinonaktifkan pada `NODE_ENV=development`; pengujian outbox tidak menggantikan smoke PWA produksi.
+Web runs at <http://localhost:3000> and GIS at <http://localhost:4000>; `bun run dev` and `bun run dev:gis` start them separately. Real area master data must be imported and released through GIS before area-scoped collection is ready; setup does not synthesize areas. See [development](docs/development.md) for all scripts and tests, and [HTTPS setup](docs/setup/https-setup.md) for local HTTPS. The PWA service worker is disabled in development, so outbox tests do not replace production-PWA smoke testing.
 
 ## Deployment
 
-[operations](docs/operations.md) menjelaskan Coolify, Compose, dan workflow self-hosted manual, koneksi langsung migrasi, backup, rollback, readiness wilayah, serta retirement V1. Entrypoint web menjalankan SQL runtime melalui `prisma db execute`, bukan `db:push`.
+[Operations](docs/operations.md) describes Compose, self-hosted deployment, direct migration connections, backups, rollback, area readiness and V1 retirement. The web entrypoint uses `prisma db execute`, not `db:push`; GIS does not run migrations. Deployment readiness fails closed without an ACTIVE area version with Area rows.
 
-Entrypoint web menerapkan SQL 20260719 lalu 20260725. Gate wilayah ACTIVE ber-Area tetap fail-closed di workflow deployment.
+## Contributing
 
-## Kontribusi
+Read [AGENTS](AGENTS.md) and [development](docs/development.md). Preserve form/area version pinning, user-isolated outboxes, project RBAC and session/API-key trust boundaries. Run checks proportionate to the change and explicitly verify affected browser flows.
 
-Baca [AGENTS](AGENTS.md) dan [development](docs/development.md). Jaga pin versi form/wilayah, isolasi outbox per pengguna, RBAC kegiatan, dan boundary session. Verifikasi proporsional terhadap perubahan; smoke browser web masih perlu dijalankan eksplisit.
+## Security
 
-## Keamanan
+Do not commit or log secrets, cookies, tokens, passwords, API keys or sensitive data. Validate boundary input and authorize each project, form and assignment after authentication. The browser uses a session; only the server adds `GIS_API_KEY`. Spatial SQL is parameterized in designated adapters. Security reporting contact: operator fills this in — not set yet.
 
-Jangan commit atau log secret, cookie, token, password, API key, atau data sensitif. Input divalidasi pada boundary; otorisasi per kegiatan/form/assignment tetap wajib setelah autentikasi. Route GIS memakai session NextAuth. SQL spasial harus parameterized pada adapter yang ditetapkan.
+## Documentation
 
-Kontak pelaporan keamanan: diisi operator — belum ditetapkan.
-
-## Dokumentasi
-
-| Dokumen | Isi |
+| Document | Purpose |
 |---|---|
-| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Aturan agent, invariant, verifikasi dan skill routing |
-| [PRODUCT.md](PRODUCT.md) | Pengguna, konteks, kemampuan dan batas produk |
-| [DESIGN.md](DESIGN.md) | Satu sumber token normatif dan karakter visual |
-| [architecture](docs/architecture.md) | Struktur aktual, target refactor dan pagar lint |
-| [api](docs/api.md) | Seluruh route web, GIS, auth dan kontrak submission |
-| [database](docs/database.md) | Dua puluh model, enum, index, SQL runtime dan migrasi |
-| [operations](docs/operations.md) | Deployment, backup/restore, rollback dan insiden |
-| [development](docs/development.md) | Setup, commands, pengujian dan kontribusi |
-| [testing](docs/testing.md) | DB uji per worktree dan akun uji |
-| [HTTPS development](docs/setup/https-setup.md) | Sertifikat lokal, kamera/lokasi dan batas service worker |
-| [Ikon PWA](docs/setup/pwa-icons-guide.md) | Manifest dan aset ikon |
-| [Nginx README](nginx/README.md) | Reverse proxy SSL opsional yang belum diaktifkan |
+| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | Agent rules, invariants and verification |
+| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Product facts and visual tokens |
+| [Architecture](docs/architecture.md), [API](docs/api.md), [database](docs/database.md) | Boundaries, contracts, schema and migrations |
+| [Operations](docs/operations.md), [development](docs/development.md), [testing](docs/testing.md) | Deployment, local setup and test databases |
+| [HTTPS](docs/setup/https-setup.md), [PWA icons](docs/setup/pwa-icons-guide.md) | Local certificates and manifest assets |
+| [GIS README](services/gis/README.md), [Nginx README](nginx/README.md) | Service package and optional reverse proxy |
+| [Agent docs](docs/agents/) | Tracker, labels and domain documentation |
 
-Artefak sesi tidak di-commit. Perubahan yang belum di-commit bukan kontrak runtime. Belum ada ADR yang dipelihara di repo.
+Session artifacts are not committed. Uncommitted changes are not a deployed runtime contract. No ADR is maintained in this revision.

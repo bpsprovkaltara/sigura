@@ -1,10 +1,10 @@
-# Database SIGURA
+# SIGURA database
 
 ## Overview
 
-PostgreSQL dengan PostGIS dan Prisma/client 5.22.0. Compose memakai `imresamu/postgis:16-3.5-alpine` (volume `postgres16_data`); CI integrasi memakai `postgis/postgis:16-3.5`, major PostgreSQL dan PostGIS sama. Sumber kontrak [schema.prisma](../prisma/schema.prisma), [migrations](../prisma/migrations/), [setup-postgis](../scripts/setup-postgis.ts) dan adapter spasial. Schema mempunyai 20 model; kolom Json menggunakan JSONB PostgreSQL.
+PostgreSQL/PostGIS and Prisma/client 5.22.0 back the application. Compose uses `imresamu/postgis:14-3.5-alpine`; integration CI uses `postgis/postgis:16-3.5`. Contracts are [schema.prisma](../prisma/schema.prisma), [migrations](../prisma/migrations/), [setup-postgis](../scripts/setup-postgis.ts) and spatial adapters. The schema defines 20 models; Prisma Json uses PostgreSQL JSONB.
 
-Geometry dinyatakan `Unsupported`: Area/AreaStage/PolygonFeature MultiPolygon SRID 4326, Submission/Attachment Point SRID 4326. Prisma melacak kolom tetapi tidak memberi API baca/tulis typed; SQL PostGIS tetap diperlukan.
+Geometry is Prisma `Unsupported`: Area/AreaStage/PolygonFeature are MultiPolygon SRID 4326; Submission/Attachment are Point SRID 4326. Prisma tracks these columns without typed geometry read/write APIs, so PostGIS SQL remains necessary.
 
 ## Entity relationship diagram
 
@@ -30,40 +30,40 @@ erDiagram
   ThematicDataset ||--o{ ThematicRow : isi
 ```
 
-Assignment.areaCode, Submission.areaCode/areaVersionCode, ThematicRow.areaCode dan AreaCorrespondence menyimpan referensi kode/scalar, bukan semuanya FK Prisma ke Area. Query harus menjaga versi dan level secara eksplisit.
+`Assignment.areaCode`, `Submission.areaCode/areaVersionCode`, `ThematicRow.areaCode` and `AreaCorrespondence` are scalar code references, not all Prisma FKs to Area. Queries must preserve version and level.
 
 ## Tables
 
-Semua model memakai PK String id CUID. Nama tabel mengikuti nama model Prisma.
+All models use String CUID primary keys and Prisma model table names.
 
-| Model | Isi dan unique penting |
+| Model | Content and important unique constraints |
 |---|---|
-| User | Akun/password hash, Role, isActive; email dan nip unique |
-| WilkerstatVersion | code unique, year/semester, VersionStatus, legacy |
-| Area | Snapshot wilayah dan dua geometri; unique versionId+level+code |
-| WilkerstatAreaStage | Staging impor; unique importId+level+code |
-| WilkerstatImportBatch | Dataset/scope, hash kode, stats JSONB, importedById, supersededAt |
-| WilkerstatSourceFile | Metadata/sha256/bytes sumber; bytes bisa null setelah supersede, audit tetap |
-| WilkerstatMasterRow | Kode, kolom hierarki, data sumber JSONB; unique batchId+code |
-| WilkerstatPolygonFeature | Layer/code/props/geom; unique batchId+layer+code |
-| AreaCorrespondence | Pasangan kode/versi dan CorrespondenceType |
-| ThematicDataset | name, versionId, level, columns JSONB |
-| ThematicRow | data JSONB; unique datasetId+areaCode |
-| ApiClient | keyHash SHA-256 unique, isActive; plaintext key tidak disimpan |
-| Project | slug unique, ProjectStatus, periode/settings |
+| User | Accounts, password hash, Role, isActive; unique email and nip |
+| WilkerstatVersion | Unique code, year/semester, VersionStatus, legacy |
+| Area | Area snapshot and two geometries; unique versionId+level+code |
+| WilkerstatAreaStage | Import staging; unique importId+level+code |
+| WilkerstatImportBatch | Dataset/scope, code hash, JSONB stats, importer and superseded time |
+| WilkerstatSourceFile | Source metadata/SHA-256/bytes; bytes may be null after superseding while audit remains |
+| WilkerstatMasterRow | Code, hierarchy and JSONB source data; unique batchId+code |
+| WilkerstatPolygonFeature | Layer/code/properties/geometry; unique batchId+layer+code |
+| AreaCorrespondence | Code/version pair and CorrespondenceType |
+| ThematicDataset | Name, versionId, level and JSONB columns |
+| ThematicRow | JSONB data; unique datasetId+areaCode |
+| ApiClient | Unique SHA-256 keyHash, isActive; no plaintext key |
+| Project | Unique slug, status, period and settings |
 | ProjectMember | ProjectRole; unique userId+projectId |
-| Form | geoConfig/modes JSONB; unique projectId+slug; isActive |
-| FormVersion | schema/uiSchema/builderConfig JSONB; unique formId+version, immutable |
-| Submission | project/formVersion pin, data JSONB, geom/status/mode, submittedById opsional; unique submittedById+clientSubmissionId |
-| Attachment | submissionId, URL, EXIF JSONB, orderIndex, Point |
-| StatusLog | fromStatus/toStatus, changedById/note, waktu; audit submission |
-| Assignment | userId/formId/areaCode; unique ketiganya |
+| Form | JSONB geoConfig/modes; unique projectId+slug, isActive |
+| FormVersion | JSONB schema/uiSchema/builderConfig; unique formId+version, immutable |
+| Submission | Pinned project/formVersion, JSONB data, geometry/status/mode, optional submitter; unique submitter+clientSubmissionId |
+| Attachment | Submission, URL, JSONB EXIF, order and Point |
+| StatusLog | From/to status, actor, note and time; submission audit |
+| Assignment | User/form/areaCode; unique combination |
 
-FormVersion membatasi penghapusan Form melalui relation Restrict. Attachment/StatusLog cascade terhadap Submission; ProjectMember cascade terhadap Project. Registry batch memiliki cascade untuk sumber/baris/feature. Jangan menganggap semua cascade aman dijalankan tanpa menjaga immutable data.
+FormVersion restricts deletion of Form. Attachment and StatusLog cascade with Submission; ProjectMember cascades with Project, and registry batch children cascade. Cascades do not override immutable-data obligations.
 
 ## Enums
 
-| Enum | Nilai |
+| Enum | Values |
 |---|---|
 | Role | ADMIN, ENUMERATOR, SUPERVISOR |
 | AreaLevel | PROVINSI, KABUPATEN, KECAMATAN, DESA, SLS, SUB_SLS |
@@ -76,46 +76,43 @@ FormVersion membatasi penghapusan Form melalui relation Restrict. Attachment/Sta
 | SubmissionStatus | DRAFT, PENDING, APPROVED, REJECTED, REVISION |
 | SubmissionMode | ENUMERATOR, SELF |
 
-Blok sensus 2010/2020 bukan AreaLevel; kode dapat bertabrakan dan disimpan per batch/layer di registry.
+
+2010/2020 census blocks are not AreaLevel; codes can collide and are stored by batch/layer.
 
 ## Indexing strategy
 
-- Area versionId+level dan versionId+parentCode untuk query hierarchy; keunikan memasukkan level.
-- Submission projectId+status, formVersionId, areaCode dan submittedById untuk review/ekspor.
-- Registry batch versionId+dataset+scopeCode+supersededAt; partial unique `wilkerstat_batch_current_slot` memastikan satu batch current (`supersededAt IS NULL`).
-- MasterRow unique batch+code dan index batch+kode hierarki; PolygonFeature unique batch+layer+code.
-- GIST pada geometri Area penuh/simplified, Submission, Attachment, AreaStage dan PolygonFeature; GIN pada Submission.data.
-- SQL idempotensi menambah unique submittedById+clientSubmissionId. Null submittedBy pada submission publik tidak memberikan deduplikasi outbox enumerator yang sama.
+- Area indexes version+level and version+parent; uniqueness includes level.
+- Submission indexes project+status, formVersion, areaCode and submitter for review/export.
+- Registry indexes version+dataset+scope+supersededAt; partial unique `wilkerstat_batch_current_slot` allows one current batch per slot.
+- MasterRow is unique by batch+code and indexed by batch/hierarchy; PolygonFeature is unique by batch+layer+code.
+- GIST covers Area geometries, Submission, Attachment, AreaStage and PolygonFeature; GIN covers Submission.data.
+- Idempotency SQL adds unique submittedById+clientSubmissionId. NULL submitter on public submissions does not provide enumerator-outbox deduplication.
 
-Partial unique dan GIST berasal dari SQL migration/setup, bukan kemampuan Prisma schema saja. Jangan menghapus index sebagai optimasi opsional.
+Partial unique and GIST indexes come from migration/setup SQL and are runtime contracts, not optional optimization.
 
 ## Migrations
 
-| Urutan/path aktual | Fungsi |
+| Actual path | Purpose |
 |---|---|
-| `20251209101702_add_desa_to_sls_boundary/migration.sql` | Riwayat V1 SLSBoundary; bukan baseline V2 baru |
-| `20260719000000_submission_idempotency_v1_retirement/migration.sql` | Kolom clientSubmissionId/answerWilkerstatVersionCode dan unique idempotensi, tanpa drop V1 |
-| `20260725000000_wilkerstat_master_registry/migration.sql` | Registry, source/master/polygon/staging, legacy version dan index current slot |
-| `fix_category_enum.sql`, `migrate_to_kbli_category.sql` | SQL historis kategori V1, bukan urutan runtime deployment V2 |
+| `20251209101702_add_desa_to_sls_boundary/migration.sql` | V1 SLSBoundary history, not a V2 baseline |
+| `20260719000000_submission_idempotency_v1_retirement/migration.sql` | Idempotency fields/unique key without V1 drops |
+| `20260725000000_wilkerstat_master_registry/migration.sql` | Registry, source/master/polygon/staging, legacy version and current-slot index |
+| `fix_category_enum.sql`, `migrate_to_kbli_category.sql` | Historical V1 category SQL, not V2 runtime sequence |
 
-Entrypoint web menjalankan dua SQL Juli melalui `prisma db execute --schema=prisma/schema.prisma --file=...` pada `DIRECT_DATABASE_URL` bila ada, lalu DATABASE_URL fallback. SQL memakai pemeriksaan eksistensi agar pengulangan terkontrol; SQL registry juga mengganti enum/index lama dengan guard, bukan sekadar menambah tabel. Ini tidak sama dengan replay semua migration historis memakai migrate deploy, dan tidak menjamin bootstrap DB produksi kosong.
+The web entrypoint executes the two July SQL files through `prisma db execute --schema=prisma/schema.prisma --file=...`, preferring `DIRECT_DATABASE_URL` and falling back to `DATABASE_URL`. Existence checks permit controlled replay; registry SQL also replaces guarded legacy enums/indexes. This is not replaying all historic migrations and does not guarantee empty production bootstrap.
 
-Untuk perubahan baru: ubah schema serta SQL aditif yang direview, generate client, validasi migrasi pada PostGIS disposable, dan perbarui kontrak test/runbook. Jangan menjalankan `prisma db push` produksi. `bun run db:push` adalah sinkronisasi schema development saja; bukan strategi deployment.
+For changes, review additive schema/SQL, generate client, validate on disposable PostGIS and update tests/runbooks. Never run `prisma db push` in production; `bun run db:push` is development-only schema synchronization.
 
 ## Seeding
 
-`bun run db:seed` menanam akun uji seragam dari `prisma/test-accounts.ts` (lihat [testing](testing.md)) dan menolak production, host non-lokal, serta DB selain `sigura`, `*_dev`, `*_test`; `bun run create:admin` membuat admin dari environment; `bun run seed:bps-users` tanpa env membuat lima enumerator sintetis `uji.enumeratorNN@test.local` (password `Test1234!`, ditolak di production); dengan `BPS_USERNAMES_FILE` (path daftar username di luar repo) dan `BPS_USER_PASSWORD` (minimal 12 karakter) ia membuat akun `<username>@bps.go.id`. Daftar asli tidak ter-track. Entrypoint web hanya menjalankan seed BPS bila `BPS_USERNAMES_FILE` menunjuk berkas yang ada, failure dicatat tanpa menghentikan start. Workflow juga membuat admin bila belum ada. Seed akun tidak membuat master wilayah operasional: impor/release GIS tetap terpisah.
+`bun run db:seed` creates test accounts from `prisma/test-accounts.ts` and rejects production, nonlocal hosts and DB names outside `sigura`, `*_dev`, `*_test`. `bun run create:admin` uses environment settings. `bun run seed:bps-users` without environment creates five synthetic enumerators with test password `Test1234!` and rejects production; `BPS_USERNAMES_FILE` outside the repo and `BPS_USER_PASSWORD` of at least 12 characters instead create `<username>@bps.go.id` accounts. Real rosters are not tracked. The web entrypoint seeds BPS users only when the file exists and logs failure without stopping; workflow also creates a missing admin. Account seeding does not create operational area masters: GIS import/release is separate.
 
-## Aturan akses data
+## Data access rules
 
-FormVersion published dan Submission.formVersionId tidak boleh diedit/diretarget. Validasi terhadap schema versi asal, metadata otoritatif ditetapkan server. RBAC kegiatan/assignment dan scope versi wajib pada semua query wilayah; Area snapshot tidak boleh tercampur dengan batch registry historis.
+Published FormVersion and `Submission.formVersionId` cannot be edited or retargeted. Validate against original schema and derive authoritative metadata server-side. Apply project RBAC, assignment and version scope to area queries; never mix operational area snapshots with historical registry batches.
 
-Reimport membuat batch baru, supersede batch lama, dan menjaga metadata/hash audit; sumber bytes lama dapat dipensiunkan sesuai kontrak. Readiness dihitung dari slot/hash/manifest, bukan boolean manual. Database membutuhkan minimal satu WilkerstatVersion ACTIVE dengan Area sebelum deployment dinyatakan siap.
-
-SQL spatial web berada di adapter `src/infrastructure/database/repositories/spatial`. Default SQL parameterized; Unsafe hanya tooling/DDL input terkontrol yang direview.
+Reimport creates a batch and supersedes the old one, retaining audit metadata/hashes; old source bytes can be retired under the contract. Readiness derives from slots, hashes and manifest, not a manual boolean. Deployment requires an ACTIVE Wilkerstat version with Area rows. Web spatial SQL lives under `src/infrastructure/database/repositories/spatial`; parameterize by default and restrict Unsafe to reviewed tooling/DDL with controlled input.
 
 ## Migration notes
 
-Entrypoint web menjalankan SQL 20260719 lalu 20260725. Image GIS tidak menyalin dan tidak menjalankan file migrasi. Jangan membuat file migrasi fiktif.
-
-Retirement V1 adalah langkah operator terpisah dengan backup restore-tested, maintenance window dan konfirmasi eksplisit; [operations](operations.md#rollback) menjelaskan gate. Tidak ada drop tabel, seed, backfill atau migration yang dijalankan oleh standardisasi dokumentasi.
+The web entrypoint runs 20260719 then 20260725 SQL; the GIS image does not copy or run migrations. Do not invent migration files. V1 retirement is a separate operator action requiring a restore-tested backup, maintenance window and explicit confirmation; see [operations](operations.md#rollback). Documentation changes do not run drops, seeds, backfills or migrations.

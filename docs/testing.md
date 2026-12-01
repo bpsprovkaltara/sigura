@@ -1,89 +1,54 @@
 # Testing
 
-Standar workspace ada di `TESTING.md` (§2–§5). Dokumen ini mencatat penerapannya di sigura.
+Workspace rules are in `TESTING.md` (§2–§5); this document records SIGURA-specific setup.
 
-## Database uji
+## Test database
 
-| Variabel | Isi |
+| Variable | Purpose |
 |---|---|
-| `TEST_DATABASE_URL` | Server PostgreSQL/PostGIS lokal, tanpa nama database, query, atau fragment |
-| `TEST_DATABASE_DISPOSABLE` | Wajib `1` sebelum helper mengubah schema |
-| `TEST_DB_SLUG` | Opsional, menimpa slug worktree |
+| `TEST_DATABASE_URL` | Local PostgreSQL/PostGIS server, normally without database name, query or fragment |
+| `TEST_DATABASE_DISPOSABLE` | Must be `1` before helpers mutate a schema |
+| `TEST_DB_SLUG` | Optional worktree slug override |
 
-Helper `tests/support/integration-database.ts` menurunkan nama dari slug worktree: `main` di checkout utama, `snake(basename)` di `.claude/worktrees/<nama>`.
+`services/gis/test/integration-database.ts` derives `sigura_<slug>_test` and `sigura_<slug>_migration_test`, creating missing databases through the server's `postgres` database. Names match `^[a-z0-9_]+_test$` and are at most 53 characters. A URL containing a database name is used as supplied; the application `DATABASE_URL` is never a fallback. Setup runs Prisma schema push and registry SQL on every run; no `_tmpl_test` template exists.
 
-| Database | Nama |
-|---|---|
-| Integrasi | `sigura_<slug>_test` |
-| Kontrak migrasi Wilkerstat | `sigura_<slug>_migration_test` |
-
-Keduanya dibuat bila belum ada, lewat database `postgres` di server yang sama. Nama harus cocok `^[a-z0-9_]+_test$` dan maksimal 53 karakter. URL yang masih menyebut nama database tetap dipakai apa adanya. `DATABASE_URL` dan `DIRECT_DATABASE_URL` aplikasi tidak pernah menjadi fallback.
-
-Suite integrasi area, tematik, dan Wilkerstat menguji handler Next dengan Request asli, session NextAuth yang di-mock, dan PostGIS disposable. Cakupan meliputi 401/403, batas unggahan, replay, batch superseded, dan konflik 409 untuk POST bersamaan. Suite registry menguji readiness, materialisasi Area, advisory lock, dan rollback versi.
-
-Setup (`bun run test:integration:setup`) menjalankan `prisma db push` dan SQL registry pada setiap run. Belum ada templat `_tmpl_test`.
-
-```bash
-cp .env.test.example .env.test   # isi USER
+```sh
+cp .env.test.example .env.test   # set USER
 set -a; . ./.env.test; set +a
 bun run test:integration
+bun run test:e2e
 ```
 
-CI memakai `postgis/postgis:16-3.5` dan `TEST_DATABASE_URL` tanpa nama database, sehingga run CI memakai `sigura_main_test`.
+CI uses `postgis/postgis:16-3.5`. Compose production data uses PostgreSQL 14; upgrading its persistent volume requires controlled dump/restore, not just an image change.
 
-`docker-compose.yml` memakai PostGIS 16 (`imresamu/postgis:16-3.5-alpine`), sama major dengan CI. Data PG14 lama disalin sekali lewat dump/restore; lihat [upgrade PostGIS 16](operations.md#upgrade-postgis-14-ke-16).
+## Test accounts
 
-## Akun uji
+The source of truth is `prisma/test-accounts.ts`; `TEST_PASSWORD=Test1234!` is a non-secret fixture.
 
-Sumber tunggal: `prisma/test-accounts.ts`. Sandi semua akun `TEST_PASSWORD=Test1234!`; ini bukan rahasia.
-
-| Email | Peran | Aktif | Kegunaan |
+| Email | Role | Active | Purpose |
 |---|---|---|---|
-| `admin@test.local` | ADMIN | ya | Admin |
-| `supervisor@test.local` | SUPERVISOR | ya | Supervisor |
-| `enumerator@test.local` | ENUMERATOR | ya | Enumerator |
-| `pegawai2@test.local` | ENUMERATOR | ya | Isolasi: peran sama dengan `enumerator` |
-| `nonaktif@test.local` | ENUMERATOR | tidak | Login harus ditolak |
-| `tanpaunit@test.local` | ENUMERATOR | ya | Tanpa keanggotaan proyek |
+| `admin@test.local` | ADMIN | Yes | Admin |
+| `supervisor@test.local` | SUPERVISOR | Yes | Supervisor |
+| `enumerator@test.local` | ENUMERATOR | Yes | Enumerator |
+| `pegawai2@test.local` | ENUMERATOR | Yes | Same-role isolation |
+| `nonaktif@test.local` | ENUMERATOR | No | Login rejection |
+| `tanpaunit@test.local` | ENUMERATOR | Yes | No project membership |
 
-sigura membatasi data lewat `ProjectMember` dan `Assignment`, bukan unit. Seed belum membuat proyek, jadi `pegawai2` dan `tanpaunit` belum berbeda dari `enumerator` sampai ada fixture proyek.
+Access depends on `ProjectMember` and `Assignment`, not organizational unit. The seed does not create a project; isolation needs project fixtures.
 
-## E2E web
+## Web E2E
 
-```bash
+```sh
 set -a; . ./.env.test; set +a
-bunx playwright install chromium   # sekali per mesin
+bunx playwright install chromium
 bun run test:e2e:web
-E2E_SKIP_BUILD=1 bun run test:e2e:web   # pakai .next yang sudah ada
+E2E_SKIP_BUILD=1 bun run test:e2e:web
 ```
 
-`playwright.config.ts` menjalankan `next start` di port bebas (`reuseExistingServer: false`). Sebelum server start, setup integrasi dan `prisma/seed.ts` dijalankan ke `sigura_<slug>_e2e_test`, terpisah dari DB integrasi worktree yang sama. Lalu `bun run build`, kecuali `E2E_SKIP_BUILD=1`. `NEXTAUTH_SECRET` acak per run, Redis tidak dipakai, service worker PWA diblokir. Service GIS tidak dijalankan; log server `Unable to connect` dari halaman yang memanggil GIS itu wajar.
+`playwright.config.ts` starts Next on a free port without reusing an existing server. Setup creates and seeds a separate `sigura_<slug>_e2e_test` database, then builds unless `E2E_SKIP_BUILD=1`. Each run uses a random `NEXTAUTH_SECRET`; Redis and the PWA service worker are disabled. GIS is not started, so connection errors from GIS-dependent pages are expected.
 
-- `e2e/auth.setup.ts` login lewat UI sekali per akun aktif dan menyimpan `storageState` di `e2e/.auth/` (gitignored).
-- `e2e/role-matrix.spec.ts` membuka halaman utama tiap akun (`homeForRole`), lalu satu halaman peran lain yang harus dikembalikan ke halaman utama oleh `proxy.ts`:
+`e2e/auth.setup.ts` logs in active accounts and stores ignored auth state. `e2e/role-matrix.spec.ts` checks each role home and an unauthorized role page: admin uses `/kegiatan`; supervisor uses `/peta-tematik` and is rejected from `/kegiatan`; enumerators use `/lapangan` and are rejected from `/wilkerstat`. The inactive account is denied login. Chromium runs headless; CI uploads traces, screenshots and reports on failure.
 
-| Akun | Halaman utama | Halaman peran lain |
-|---|---|---|
-| `admin` | `/kegiatan` | tidak ada (ADMIN boleh semua) |
-| `supervisor` | `/peta-tematik` | `/kegiatan` |
-| `enumerator`, `pegawai2`, `tanpaunit` | `/lapangan` (belum ada form) | `/wilkerstat` |
+## Development seed
 
-- `nonaktif` ditolak dengan pesan "Akun Anda tidak aktif".
-
-`test:e2e:web` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu, lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run dibatasi `globalTimeout` 45 menit. Sub-agent tidak menjalankan lane ini; gate menjalankannya sekali.
-
-Chromium headless. Trace, screenshot, dan video hanya disimpan saat gagal (`test-results/`). Job CI `e2e-web` memakai `postgis/postgis:16-3.5` dan mengunggah `test-results/` serta `playwright-report/` sebagai artefak `e2e-trace` bila gagal.
-
-## Profil lane
-
-Sigura adalah aplikasi Next.js full stack (`TESTING.md` §9). Bobot utama test ada di tier unit dan integration, termasuk suite API GIS terhadap PostGIS uji. Lane browser hanya untuk smoke matriks peran dengan axe dan beberapa journey UI. Test baru untuk logika atau otorisasi masuk ke tier integration, bukan ke E2E web.
-
-## Seed dev
-
-```bash
-bun run db:seed
-```
-
-Seed membaca `DATABASE_URL`, idempoten, dan mengembalikan akun ke keadaan fixture. Seed menolak bila `NODE_ENV=production`, host bukan localhost/127.0.0.1/[::1] (termasuk override `?host=`), atau nama DB bukan `sigura`, `*_dev`, `*_test`. Admin produksi tetap dibuat lewat `bun run create:admin` dari environment.
-
-Guard dan isi fixture diuji di `tests/test-accounts.test.ts`.
+`bun run db:seed` reads `DATABASE_URL`, is idempotent and resets fixture accounts. It rejects production, non-local hosts (including `?host=` overrides), and names outside `sigura`, `*_dev` and `*_test`. Production admin creation uses `bun run create:admin` in the appropriate environment. Guard and fixture tests are in `tests/test-accounts.test.ts`.
