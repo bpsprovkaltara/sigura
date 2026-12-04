@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Install Bun 1.3.14 or later, PostgreSQL with PostGIS and Redis. `packageManager` and `engines` in `package.json` specify Bun; `bun.lock` records dependencies.
+Install Bun 1.4.5 or later, PostgreSQL with PostGIS and Redis. `packageManager` and `engines` in `package.json` specify Bun; `bun.lock` records dependencies.
 
 ## Local setup
 

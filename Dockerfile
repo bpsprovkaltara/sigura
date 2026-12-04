@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.4
 
 # Stage 1: dependencies (seluruh image memakai Bun, tanpa Node)
-FROM oven/bun:1.3.14-alpine AS deps
+FROM oven/bun:1.4.5-alpine AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/app/.next/cache \
     bun run build
 
 # Stage 3: Bun runtime
-FROM oven/bun:1.3.14-alpine AS runner
+FROM oven/bun:1.4.5-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

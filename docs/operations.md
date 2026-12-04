@@ -29,7 +29,7 @@ Workflow secrets supply PostgreSQL password, NextAuth URL/secret, GIS key and ad
 
 ## Build and image
 
-The web Dockerfile uses Bun 1.3.14 Alpine, frozen workspace lockfile, Prisma generation, webpack Next build and a non-root standalone runner with static assets, node_modules and operational scripts. Volumes hold uploads, PostgreSQL and Redis. The app image has no dedicated HEALTHCHECK; the workflow probes HTTP and Compose checks DB/Redis.
+The web Dockerfile uses Bun 1.4.5 Alpine, frozen workspace lockfile, Prisma generation, webpack Next build and a non-root standalone runner with static assets, node_modules and operational scripts. Volumes hold uploads, PostgreSQL and Redis. The app image has no dedicated HEALTHCHECK; the workflow probes HTTP and Compose checks DB/Redis.
 
 The GIS image copies root `src/`, root `tsconfig.json` and `services/gis/tsconfig.json`, then runs `bun run src/main.ts` from `services/gis/`. Its entrypoint only waits for DB using `SELECT 1`. The web entrypoint alone runs SQL 20260719 and 20260725; do not invent migration files.
 
