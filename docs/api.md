@@ -2,16 +2,15 @@
 
 ## Summary
 
-The local web base is `http://localhost:3000`; production follows `NEXTAUTH_URL`. Local GIS uses `http://localhost:4000` without a global prefix. APIs use JSON except photo/file streams, CSV and XLSX. Response shape varies by endpoint; there is no global envelope. Areas and forms pin data versions, not API path versions.
+The local web base is `http://localhost:3000`; production follows `NEXTAUTH_URL`. GIS routes use the `/api/gis` prefix on the app URL. APIs use JSON except photo/file streams, CSV and XLSX. Response shape varies by endpoint; there is no global envelope. Areas and forms pin data versions, not API path versions.
 
-The list below covers active web routes and retired V1 tombstones. No external web route `/api/external/v1/gis` exists; external consumers use the GIS service according to operator deployment.
+The list below covers active web routes and retired V1 tombstones. GIS routes serve internal users with a session; there is no external or API-key GIS route.
 
 ## Authentication
 
 - NextAuth Credentials uses an HTTP-only session at `/api/auth/[...nextauth]`; credential login is rate-limited.
 - Static Next GIS reads use `requireInternalUser`: a valid ID and ADMIN, SUPERVISOR or ENUMERATOR role. They reject public access.
-- Nest mutations use `JwtGuard`: a NextAuth Bearer token and ADMIN role. Consumer reads use `ApiKeyGuard`: `X-API-Key` → SHA-256 → active `ApiClient`.
-- The browser proxy requires a session raw token and adds `GIS_API_KEY` only server-side when configured. JWT and API key are not interchangeable.
+- GIS mutations, Wilkerstat imports and readiness use `requireGisAdmin`: 401 without a session, 403 for non-admins, checked before the body is read.
 - Anonymous public entry remains restricted by form mode, pinned schema and IP rate limit; enumerator sync requires a session and form/assignment permission.
 
 ## Health and observability
@@ -27,7 +26,6 @@ No `/health`, `/livez` or `/metrics` route is maintained. The workflow probes `G
 | GET | /api/gis/areas | Internal session; optional version, level and parent; area list |
 | GET | /api/gis/areas/list | Internal session; version required, optional level/parent/q, page/pageSize; pagination |
 | GET | /api/gis/areas/geojson | Internal session; version, level, parent; GeoJSON FeatureCollection |
-| GET, POST, PATCH, DELETE | /api/gis-proxy/[...path] | Internal GIS rewrite destination; session; preserves upstream status |
 | POST | /api/submissions | Anonymous, IP rate limit; public envelope; 201 submissionId/areaCode |
 | POST | /api/submissions/sync | Session; one enumerator envelope/request; replay 200, new 201, same ID/different version 409 |
 | GET | /api/kegiatan/[slug]/export | ADMIN; csv/default or geojson, status/formId/q filters |
@@ -87,41 +85,47 @@ All return HTTP 410 through `legacyApiGone` with `{"error":"API_RETIRED","messag
 
 ## GIS areas
 
-The browser uses `/api/gis` for Nest endpoints not yet moved. Three static Next area endpoints take precedence over the `afterFiles` rewrite to proxy. Direct Nest routes:
+The browser uses the `/api/gis` prefix for area, thematic and Wilkerstat routes, including imports and previews.
+
+Next.js serves the version lifecycle. The version list (`GET /api/gis/versions`) needs an internal session. Admin operations (`POST` create/cancel/release/rollback and the `GET` readiness report) use `requireGisAdmin`. Create accepts `YYYY.S` or `YYYY_S`. Release fails closed: `releasable` only holds for a DRAFT without blockers. Release and rollback transactions use the GIS client (small pool) and a single-import advisory lock. A published version never changes; a change means a new version.
 
 | Method | Path | Auth / validation |
 |---|---|---|
-| GET | /versions | API key; version list |
-| POST | /wilkerstat/versions | JWT ADMIN; code in year.semester format, accepting dot/underscore |
-| GET | /wilkerstat/versions/:code | JWT ADMIN; readiness report |
-| POST | /wilkerstat/versions/:code/cancel | JWT ADMIN; version lifecycle |
-| POST | /wilkerstat/versions/:code/release | JWT ADMIN; readiness and release |
-| POST | /wilkerstat/versions/:code/rollback | JWT ADMIN; area rollback |
-| POST, GET | /wilkerstat/versions/:code/masters/:dataset | JWT ADMIN; multipart file upload or registry query |
-| GET | /wilkerstat/versions/:code/masters/:dataset/batches | JWT ADMIN; batch audit |
-| POST, GET | /wilkerstat/versions/:code/polygon/:kabCode | JWT ADMIN; paket multipart per layer/status |
-| GET | /wilkerstat/versions/:code/polygon/:kabCode/preview | JWT ADMIN; layer defaults to SUB_SLS |
-| GET | /wilkerstat/batches/:batchId/files/:fileId | JWT ADMIN; download sumber |
-| GET | /areas, /areas/list, /areas/geojson | direct Nest API key; version/level/parent and pagination |
+| GET | /api/gis/versions | Internal session; version list |
+| POST | /api/gis/wilkerstat/versions | ADMIN; body `{ code }` year.semester |
+| GET | /api/gis/wilkerstat/versions/:code | ADMIN; readiness report |
+| POST | /api/gis/wilkerstat/versions/:code/cancel | ADMIN; DRAFT only |
+| POST | /api/gis/wilkerstat/versions/:code/release | ADMIN; 409 when not ready or the lock is held |
+| POST | /api/gis/wilkerstat/versions/:code/rollback | ADMIN; ARCHIVED only |
+| POST | /api/gis/wilkerstat/versions/:code/masters/:dataset | ADMIN; multipart field `file`; Content-Length over 20 MB → 413 and non-multipart Content-Type → 400, both before `formData()`; same file hash → 200 `alreadyApplied`; a different file supersedes the old batch; concurrent slot → 409 |
+| GET | /api/gis/wilkerstat/versions/:code/masters/:dataset | ADMIN; current batch rows; query `page`, `pageSize`, `q`, `kdkab`, `kdkec`, `kddesa` |
+| GET | /api/gis/wilkerstat/versions/:code/masters/:dataset/batches | ADMIN; batch history (`current`, `files.available`) |
+| GET | /api/gis/wilkerstat/batches/:batchId/files/:fileId | ADMIN; source download; system-built file name; superseded batch → 410 |
+| POST | /api/gis/wilkerstat/versions/:code/polygon/:kabCode | ADMIN; multipart up to 20 MB including framing; one file per layer; `subSls` and `bs2020` required, `bs2010` optional; replacing the current batch → 201, slot conflict → 409 |
+| GET | /api/gis/wilkerstat/versions/:code/polygon/:kabCode | ADMIN; current batch status |
+| GET | /api/gis/wilkerstat/versions/:code/polygon/:kabCode/preview | ADMIN; FeatureCollection for query `layer`, default `SUB_SLS` |
 
-Master/polygon imports use bounded-size/complexity parsers from `wilkerstat-input-limits.ts`, transactions and cross-validation of registry slots. Consult code for exact limits and polygon fields. Example create payload: `{"code":"2025.2"}`. Never release before readiness passes. Root tests cover Nest HTTP boundaries with admin JWT/API keys.
+Master and polygon imports are bounded before parsing (`src/interface-adapters/http/multipart/` and `src/infrastructure/import/wilkerstat/`); polygons also validate point counts and geometry. Example create payload: `{"code":"2025.2"}`. Never release before readiness passes.
 
 ## Thematic GIS
 
-| Method | Path | Auth/input |
-|---|---|---|
-| POST | /thematic/import | JWT ADMIN; multipart file and version; dry-run |
-| POST | /thematic/import/:id/commit | JWT ADMIN; name, joinColumn, level, columns; optional new/append mode |
-| GET | /thematic/template | API key; version, level, optional parent; XLSX |
-| GET | /thematic/datasets | API key; optional version/level |
-| PATCH, DELETE | /thematic/datasets/:id | JWT ADMIN; metadata/column labels or delete |
-| GET | /thematic/datasets/:id/rows | API key; optional parent |
-| GET | /thematic/datasets/:id/choropleth | API key; column |
-| GET | /thematic/master/columns | API key; level |
-| GET | /thematic/master/choropleth | API key; version, level, column, optional parent |
+Thematic reads need a valid internal NextAuth session. Mutations use `requireGisAdmin`. Thematic query values are read untrimmed and capped at 100 characters; repeated values are rejected on required parameters.
 
-Commit columns use key/label/type `number|string` with optional unit; append uses `targetDatasetId`. JWT/API-key guards still apply through the proxy.
+| Method | Path | Query / body |
+|---|---|---|
+| GET | /api/gis/thematic/datasets | Optional `version`, `level`; unknown or repeated `level` is ignored |
+| GET | /api/gis/thematic/template | Required `version`, `level`; optional `parent`; XLSX `template-tematik-<level>[-<parent>].xlsx` from the master, at most 20,000 rows (larger → 400) |
+| GET | /api/gis/thematic/datasets/:id/rows | Optional `parent`; dataset rows plus area names from the dataset's version; unknown dataset → 404 |
+| GET | /api/gis/thematic/datasets/:id/choropleth | Required `column` (400 before the dataset lookup); numeric value per code plus 5-class quantile breaks `[min, p20, p40, p60, p80, max]`; no numeric values → 400 |
+| GET | /api/gis/thematic/master/columns | Required `level`; available `Area.attrs` columns for the level, `[]` for a level without definitions |
+| GET | /api/gis/thematic/master/choropleth | Required `version`, `level`, `column`; optional `parent`; checks version (404) then column (400); numeric → quantiles, categorical → sorted `categories` |
+| POST | /api/gis/thematic/import | Multipart `file` + `version`; dry-run; Content-Length over 20 MB → 413 and non-multipart Content-Type → 400, both before `formData()` |
+| POST | /api/gis/thematic/import/:id/commit | JSON mapping (`name`, `joinColumn`, `level`, `columns`; optional `mode` new/append); `createdById` comes from the session; expired import → 404 |
+| PATCH | /api/gis/thematic/datasets/:id | JSON metadata/column labels; unknown dataset → 404 |
+| DELETE | /api/gis/thematic/datasets/:id | Deletes the dataset and its rows (cascade); unknown dataset → 404 |
+
+Commit columns use key, label and type `number|string` with an optional unit; append mode uses `targetDatasetId`.
 
 ## References
 
-[Database](database.md), [arsitektur](architecture.md), [development](development.md), [route web](../src/app/api/), [manifest GIS](../src/shared/contracts/gis/endpoint-manifest.ts), [controller Wilkerstat](../services/gis/src/wilkerstat/wilkerstat.controller.ts), [controller area](../services/gis/src/areas/areas.controller.ts), [controller tematik](../services/gis/src/thematic/thematic.controller.ts).
+[Database](database.md), [arsitektur](architecture.md), [development](development.md), [route web](../src/app/api/), [manifest GIS](../src/shared/contracts/gis/endpoint-manifest.ts).

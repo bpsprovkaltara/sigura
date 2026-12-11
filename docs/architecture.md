@@ -2,7 +2,7 @@
 
 ## Principles
 
-SIGURA separates the Next.js web process from the NestJS GIS service; they share a database. Migration toward framework-free core is partial and does not imply every legacy module has moved.
+SIGURA serves web and GIS from one Next.js application backed by PostgreSQL/PostGIS. The separate NestJS GIS service was retired in #71. Migration toward framework-free core is partial and does not imply every legacy module has moved.
 
 | Layer | Dependency direction |
 |---|---|
@@ -13,23 +13,19 @@ SIGURA separates the Next.js web process from the NestJS GIS service; they share
 
 ## Tech stack
 
-Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, Bun 1.3.14 and NestJS 10 are recorded in `bun.lock` and manifests. PostgreSQL/PostGIS stores JSONB and geometry, Redis supports cache/rate limiting, and Dexie stores the browser outbox.
+Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, and Bun 1.3.14 (package manager and runtime) are recorded in `bun.lock` and manifests. PostgreSQL/PostGIS stores JSONB and geometry, Redis supports cache/rate limiting, and Dexie stores the browser outbox.
 
 ## System context
 
 ```mermaid
 flowchart LR
-  Admin[Admin / reviewer] --> Web[Next.js web]
+  Admin[Admin / reviewer] --> Web[Next.js: activities, forms, review, GIS]
   Enumerator[Enumerator PWA / online public] --> Web
   Web --> DB[(PostgreSQL / PostGIS)]
   Web --> Redis
-  Web --> Proxy[Server GIS proxy]
-  Proxy --> GIS[NestJS GIS :4000]
-  Consumer[External API-key consumer] --> GIS
-  GIS --> DB
 ```
 
-GIS keys remain server-side. Enumerators and reviewers use sessions; public submission has its own anonymous online boundary.
+Enumerators and reviewers use sessions; public submission has its own anonymous online boundary.
 
 ## Structure and layers
 
@@ -38,27 +34,32 @@ GIS keys remain server-side. Enumerators and reviewers use sessions; public subm
 - `src/infrastructure/database/repositories/spatial` contains PostGIS adapters, including Wilkerstat, area detection, submission points and attachments. Parameterized non-spatial SQL may live in other repository adapters when Prisma is insufficient; SQL never belongs in pages, components, controllers or business modules.
 - `src/interface-adapters/http` maps domain errors to responses; `src/shared/contracts/gis` holds area endpoint contracts and parsers.
 - `src/modules`, `src/components`, `src/hooks` and `src/lib` contain active legacy UI and feature code; presentation is still a target, not the principal UI directory.
-- `services/gis/src` contains Nest modules, controllers, auth and Prisma; `prisma`, `scripts`, `tests/architecture` and `tests/contracts` hold schema, operations and contract checks.
+- `prisma`, `scripts`, `tests/architecture` and `tests/contracts` hold schema, operations and contract checks.
 
 ### Domain patterns
 
-Use the existing pattern for the domain; do not create Nest modules for Next features.
+Use the existing pattern for the domain. Every domain below uses Next composition.
 
 | Domain | Entry and persistence |
 |---|---|
-| Area reads | Static Next routes and Nest `AreasController` use the shared area use cases and `PrismaAreaRepository` |
-| Wilkerstat changes and release | Nest via GIS proxy and `PrismaWilkerstatRepository` |
+| Area reads | Static Next routes `src/app/api/gis/areas*` use `areas()` and `PrismaAreaRepository` |
+| Wilkerstat version lifecycle (list, create, readiness, cancel, release, rollback) | `GET /api/gis/versions` and `src/app/api/gis/wilkerstat/versions/**` use `wilkerstat()` and `PrismaWilkerstatRepository` on the GIS pool; release takes an advisory lock |
+| Wilkerstat master import (upload, rows, batches, source download) | `src/app/api/gis/wilkerstat/versions/[code]/masters/**` and `src/app/api/gis/wilkerstat/batches/[batchId]/files/[fileId]` use `wilkerstat()`; XLSX parsing lives in infrastructure; bodies over 20 MB are rejected before `formData()`; the file hash marks batches already applied |
+| Wilkerstat polygon import | POST/GET `/api/gis/wilkerstat/versions/:code/polygon/:kabCode` and GET `.../preview` use `wilkerstat()`; ADMIN multipart is capped at 20 MB per request |
 | Projects | Next actions and activity pages use `projects()` and `PrismaProjectRepository` |
 | Forms, versions and assignments | Next actions and builder/assignment/field pages use `forms()` and `PrismaFormRepository` |
 | Submission review and query | Next actions, pages and export use `submissions()` and `PrismaSubmissionRepository` |
 | Submit and sync | `/api/submissions` and `/api/submissions/sync` use `createWithStatusLog` in one transaction with spatial adapter |
 | Users | Admin routes and NextAuth use `users()` and `PrismaUserRepository`; registration is retired with 410 |
 | Export, search and field pages | `projects()`, `submissions()` and `forms().forEnumerator()` |
-| Thematic | Nest `ThematicService`; dataset listing delegates to core, while import, commit, choropleth and map dry-run remain in service |
+| Thematic reads (dataset list, template, rows, dataset and master choropleth) | `src/app/api/gis/thematic/**` uses `thematic()` and `PrismaThematicRepository` on the GIS pool; XLSX rendering lives in `src/infrastructure/import/thematic` |
+| Thematic mutations and dry-run | `POST /api/gis/thematic/import`, `POST .../import/[id]/commit` and `PATCH`/`DELETE .../datasets/[id]` use `thematic()`; the dry-run is an in-memory Map per process with a 30-minute TTL |
 
-Live composition entries include `areas()`, `projects()`, `forms()`, `submissions()`, `users()`, `currentActor()` and `currentActorOrNull()`; Wilkerstat HTTP is in Nest, not a `wilkerstat()` web entry. Projects demonstrate the migration pattern: aggregate entity/port and actor-authorized use cases in core, Prisma repository in infrastructure, composition entry, boundary validation and error mapping. Test use cases with fake ports, actions with mocked composition and adapters on disposable databases.
+Dataset listing uses the use case `src/core/use-cases/thematic/list-datasets`. Thematic and Wilkerstat share a Prisma pool of up to five connections that prefers `DIRECT_DATABASE_URL` and falls back to `DATABASE_URL`.
 
-Submit/sync use a `SubmitResult` union (`status`, `code`, `retryable`, `details`) rather than `AppError`; offline replay relies on that contract. Browser code must never hold `GIS_API_KEY`; the server proxy supplies session Bearer and optional API key. GIS JWT and API-key guards do not fall back to one another.
+Live composition entries include `areas()`, `thematic()`, `wilkerstat()`, `projects()`, `forms()`, `submissions()`, `users()`, `currentActor()`, `currentActorOrNull()` and `requireGisSession()`. Projects demonstrate the migration pattern: aggregate entity/port and actor-authorized use cases in core, Prisma repository in infrastructure, composition entry, boundary validation and error mapping. Test use cases with fake ports, actions with mocked composition and adapters on disposable databases.
+
+Submit/sync use a `SubmitResult` union (`status`, `code`, `retryable`, `details`) rather than `AppError`; offline replay relies on that contract.
 
 ## Request flow
 
@@ -77,15 +78,15 @@ sequenceDiagram
   N-->>B: HTTP response / revalidation
 ```
 
-The three static area routes (`/api/gis/areas`, `/list`, `/geojson`) call composition directly. Other GIS paths are rewritten after file matching to `/api/gis-proxy/[...path]`, which forwards session Bearer and optional server API key to Nest. Nest has no global prefix. Public submissions and enumerator sync validate answers against the pinned `FormVersion`; server assigns metadata, geometry and status. Review and activity operations also use Server Actions.
+GIS routes are served from `src/app/api/gis/`. The browser takes its URLs from `src/lib/gis-client.ts`. Handlers check the session and role before parsing uploads or JSON. Public submissions and enumerator sync validate answers against the pinned `FormVersion`; server assigns metadata, geometry and status. Review and activity operations also use Server Actions.
 
 ## Security model
 
-NextAuth uses HTTP-only cookies. Internal GIS reads require an ADMIN, SUPERVISOR or ENUMERATOR actor; Nest GIS mutations require an ADMIN JWT. `ApiKeyGuard` matches SHA-256 `X-API-Key` against an active `ApiClient`; guards are independent. Project membership defines project RBAC and assignment binds user, form and area. See [agent invariants](../AGENTS.md#invariants-and-flows).
+NextAuth uses HTTP-only cookies. Internal GIS reads require an ADMIN, SUPERVISOR or ENUMERATOR actor. Thematic reads use `requireGisSession()` (401 without a valid session or configured secret); area reads use `currentActor()`. Thematic mutations and Wilkerstat master and polygon routes use `requireGisAdmin()` (403 for non-admins) before reading uploads or JSON. No HTTP route accepts API keys; the `ApiClient` table remains in the schema unused. Project membership defines project RBAC and assignment binds user, form and area. See [agent invariants](../AGENTS.md#invariants-and-flows).
 
 ## External integrations
 
-GIS, Redis, PostgreSQL, uploads and browser cache have separate boundaries. The proxy preserves upstream status, content type and cache control. It has no dedicated network-failure mapping; do not treat upstream failure as successful empty data. Release readiness rejects the absence of an ACTIVE Wilkerstat version with areas.
+Redis, PostgreSQL, uploads and browser cache have separate boundaries. Release readiness rejects the absence of an ACTIVE Wilkerstat version with areas.
 
 ## Lint contract
 
@@ -96,7 +97,7 @@ GIS, Redis, PostgreSQL, uploads and browser cache have separate boundaries. The 
 - Version pinning keeps historic responses readable and valid against their original schemas.
 - Operational area snapshots are distinct from import registry batches for release auditability.
 - Raw SQL supports unsupported Prisma geometry, GIST indexes and spatial transactions.
-- GIS remains a separate process while the web refactor proceeds.
+- GIS moved into the Next app (#54–#60) so one process, one auth model and one composition root serve every route.
 - Per-user outbox and client UUIDs protect replays across session changes.
 
 No immutable ADR exists in this revision. Future decisions follow the workspace ADR convention.

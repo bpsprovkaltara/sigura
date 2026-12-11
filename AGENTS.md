@@ -2,7 +2,7 @@
 
 ## Project identity
 
-SIGURA collects geospatial survey submissions through a Next.js application and a separate NestJS GIS service backed by Prisma and PostgreSQL/PostGIS.
+SIGURA collects geospatial survey submissions through one Next.js application, GIS routes included, backed by Prisma and PostgreSQL/PostGIS.
 
 ## Stack
 
@@ -13,8 +13,6 @@ See `docs/architecture.md` and the package manifests and lockfile for versions.
 ```sh
 bun install --frozen-lockfile
 bun run dev
-bun run dev:gis
-bun run dev:all
 bun run lint
 bun run type-check
 bun run test
@@ -22,7 +20,7 @@ bun run test:coverage
 bun run build
 ```
 
-See `docs/development.md` and `docs/testing.md` for GIS, integration and database scripts. `db:push` is for a deliberately selected development database only; production uses controlled migrations. The V1 retirement script is read-only without flags; its destructive apply mode requires an authorized operator, maintenance window, validated backup and restore test, and must not run in agent or CI workflows.
+See `docs/development.md` and `docs/testing.md` for integration and database scripts. `db:push` is for a deliberately selected development database only; production uses controlled migrations. The V1 retirement script is read-only without flags; its destructive apply mode requires an authorized operator, maintenance window, validated backup and restore test, and must not run in agent or CI workflows.
 
 ## Source of truth
 
@@ -30,7 +28,7 @@ The working tree, manifests, lockfile, schema/migrations, implementation and tes
 
 ## Structure / Layers
 
-See `docs/architecture.md`: app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`, and Nest GIS remains a separate process.
+See `docs/architecture.md`: app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`, and GIS HTTP lives in `src/app/api/gis/` with browser URLs in `src/lib/gis-client.ts`; follow the [domain patterns](docs/architecture.md#domain-patterns).
 
 ## Invariants and flows
 
@@ -43,7 +41,7 @@ See `docs/architecture.md`: app/presentation → application/composition → cor
 
 ## Security
 
-Validate boundary input and enforce session plus project/form/assignment authorization in Next. GIS validates input with `ValidationPipe`; admin operations require JWT and ADMIN role, while external consumers require an active hashed API key. Neither mechanism is a fallback for the other. Empty secrets fail closed. Never expose secrets or sensitive data in logs. Rate-limit public endpoints and bound request bodies, uploads, filenames, archive entries, coordinates, geometries and content types. Public, enumerator, admin and GIS consumers have separate trust boundaries. Never expose `GIS_API_KEY` to browser bundles or connect browser clients directly to GIS; use the server proxy. Nest controllers, guards, pipes and `class-validator` belong only in the GIS service, not Next routes, actions or components.
+Validate boundary input and enforce session plus project/form/assignment authorization in Next. GIS routes check the session first: reads need an internal actor, mutations and Wilkerstat imports need ADMIN via `requireGisAdmin()`. Empty secrets fail closed. Never expose secrets or sensitive data in logs. Rate-limit public endpoints and bound request bodies, uploads, filenames, archive entries, coordinates, geometries and content types. Public, enumerator, admin and GIS consumers have separate trust boundaries. Never expose `GIS_API_KEY` to browser bundles or connect browser clients directly to GIS; use the server proxy. Nest controllers, guards, pipes and `class-validator` belong only in the GIS service, not Next routes, actions or components.
 
 ## How to work
 

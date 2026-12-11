@@ -10,7 +10,7 @@ Workspace rules are in `TESTING.md` (§2–§5); this document records SIGURA-sp
 | `TEST_DATABASE_DISPOSABLE` | Must be `1` before helpers mutate a schema |
 | `TEST_DB_SLUG` | Optional worktree slug override |
 
-`services/gis/test/integration-database.ts` derives `sigura_<slug>_test` and `sigura_<slug>_migration_test`, creating missing databases through the server's `postgres` database. Names match `^[a-z0-9_]+_test$` and are at most 53 characters. A URL containing a database name is used as supplied; the application `DATABASE_URL` is never a fallback. Setup runs Prisma schema push and registry SQL on every run; no `_tmpl_test` template exists.
+`tests/support/integration-database.ts` derives `sigura_<slug>_test` and `sigura_<slug>_migration_test`, creating missing databases through the server's `postgres` database. Names match `^[a-z0-9_]+_test$` and are at most 53 characters. A URL containing a database name is used as supplied; the application `DATABASE_URL` is never a fallback. Setup runs Prisma schema push and registry SQL on every run; no `_tmpl_test` template exists.
 
 ```sh
 cp .env.test.example .env.test   # set USER
@@ -45,7 +45,7 @@ bun run test:e2e:web
 E2E_SKIP_BUILD=1 bun run test:e2e:web
 ```
 
-`playwright.config.ts` starts Next on a free port without reusing an existing server. Setup creates and seeds a separate `sigura_<slug>_e2e_test` database, then builds unless `E2E_SKIP_BUILD=1`. Each run uses a random `NEXTAUTH_SECRET`; Redis and the PWA service worker are disabled. GIS is not started, so connection errors from GIS-dependent pages are expected.
+`playwright.config.ts` starts Next on a free port without reusing an existing server. Setup creates and seeds a separate `sigura_<slug>_e2e_test` database, then builds unless `E2E_SKIP_BUILD=1`. Each run uses a random `NEXTAUTH_SECRET`; Redis and the PWA service worker are disabled. GIS routes run inside the same Next server.
 
 `e2e/auth.setup.ts` logs in active accounts and stores ignored auth state. `e2e/role-matrix.spec.ts` checks each role home and an unauthorized role page: admin uses `/kegiatan`; supervisor uses `/peta-tematik` and is rejected from `/kegiatan`; enumerators use `/lapangan` and are rejected from `/wilkerstat`. The inactive account is denied login. Chromium runs headless; CI uploads traces, screenshots and reports on failure.
 

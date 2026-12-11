@@ -12,7 +12,6 @@ Admin membuat kegiatan, form JSON Schema berversi dan assignment wilayah.
 Enumerator mengisi di lapangan melalui PWA pada HP, sering dengan sinyal
 lemah atau cahaya terik. Responden publik mengisi online tanpa login.
 Reviewer memeriksa submission dan status log sebelum data dipakai.
-Konsumen eksternal GIS menggunakan API key terdaftar, terpisah dari pengguna web.
 
 ## Product Purpose
 

@@ -31,13 +31,13 @@ describe("dokumen pola domain thematic", () => {
 
   test.skipIf(!existsSync(listDatasets))("development.md menunjuk pola per domain", () => {
     const development = readFileSync(developmentDoc, "utf8");
-    expect(development).toContain("architecture.md#pola-per-domain");
+    expect(development).toContain("architecture.md#domain-patterns");
   });
 
   test("AGENTS.md menunjuk pindah HTTP GIS ke gis-client dan pola per domain", () => {
     const agents = readFileSync(agentsDoc, "utf8");
     expect(agents).toContain("src/lib/gis-client.ts");
-    expect(agents).toContain("architecture.md#pola-per-domain");
+    expect(agents).toContain("architecture.md#domain-patterns");
   });
 
   test("architecture.md menyebut gis-client sebagai sumber URL GIS", () => {
