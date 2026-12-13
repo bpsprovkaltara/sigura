@@ -2,7 +2,7 @@
 
 ## Overview
 
-PostgreSQL/PostGIS and Prisma/client 5.22.0 back the application. Compose uses `imresamu/postgis:14-3.5-alpine`; integration CI uses `postgis/postgis:16-3.5`. Contracts are [schema.prisma](../prisma/schema.prisma), [migrations](../prisma/migrations/), [setup-postgis](../scripts/setup-postgis.ts) and spatial adapters. The schema defines 20 models; Prisma Json uses PostgreSQL JSONB.
+PostgreSQL/PostGIS and Prisma/client 5.22.0 back the application. Compose uses `imresamu/postgis:16-3.5-alpine`; integration CI uses `postgis/postgis:16-3.5`. Contracts are [schema.prisma](../prisma/schema.prisma), [migrations](../prisma/migrations/), [setup-postgis](../scripts/setup-postgis.ts) and spatial adapters. The schema defines 20 models; Prisma Json uses PostgreSQL JSONB.
 
 Geometry is Prisma `Unsupported`: Area/AreaStage/PolygonFeature are MultiPolygon SRID 4326; Submission/Attachment are Point SRID 4326. Prisma tracks these columns without typed geometry read/write APIs, so PostGIS SQL remains necessary.
 
@@ -49,7 +49,7 @@ All models use String CUID primary keys and Prisma model table names.
 | AreaCorrespondence | Code/version pair and CorrespondenceType |
 | ThematicDataset | Name, versionId, level and JSONB columns |
 | ThematicRow | JSONB data; unique datasetId+areaCode |
-| ApiClient | Unique SHA-256 keyHash, isActive; no plaintext key |
+| ApiClient | Stores unique key hashes and active state. The GIS endpoints described here check the user session. |
 | Project | Unique slug, status, period and settings |
 | ProjectMember | ProjectRole; unique userId+projectId |
 | Form | JSONB geoConfig/modes; unique projectId+slug, isActive |
@@ -99,7 +99,7 @@ Partial unique and GIST indexes come from migration/setup SQL and are runtime co
 | `20260725000000_wilkerstat_master_registry/migration.sql` | Registry, source/master/polygon/staging, legacy version and current-slot index |
 | `fix_category_enum.sql`, `migrate_to_kbli_category.sql` | Historical V1 category SQL, not V2 runtime sequence |
 
-The web entrypoint executes the two July SQL files through `prisma db execute --schema=prisma/schema.prisma --file=...`, preferring `DIRECT_DATABASE_URL` and falling back to `DATABASE_URL`. Existence checks permit controlled replay; registry SQL also replaces guarded legacy enums/indexes. This is not replaying all historic migrations and does not guarantee empty production bootstrap.
+The web entrypoint checks for the `Submission` table. If it is absent, the entrypoint applies [the V2 baseline](../prisma/bootstrap/baseline.sql) and runs PostGIS setup before executing the two July SQL files. It uses `prisma db execute --schema=prisma/schema.prisma --file=...`, preferring `DIRECT_DATABASE_URL` and falling back to `DATABASE_URL`. Existence checks permit controlled replay. Registry SQL also replaces guarded legacy enums and indexes. A new database still needs approved area master data to pass deployment readiness.
 
 For changes, review additive schema/SQL, generate client, validate on disposable PostGIS and update tests/runbooks. Never run `prisma db push` in production; `bun run db:push` is development-only schema synchronization.
 
@@ -115,4 +115,4 @@ Reimport creates a batch and supersedes the old one, retaining audit metadata/ha
 
 ## Migration notes
 
-The web entrypoint runs 20260719 then 20260725 SQL; the GIS image does not copy or run migrations. Do not invent migration files. V1 retirement is a separate operator action requiring a restore-tested backup, maintenance window and explicit confirmation; see [operations](operations.md#rollback). Documentation changes do not run drops, seeds, backfills or migrations.
+The web entrypoint runs 20260719 then 20260725 SQL. Do not invent migration files. V1 retirement is a separate operator action requiring a restore-tested backup, maintenance window and explicit confirmation; see [operations](operations.md#rollback). Documentation changes do not run drops, seeds, backfills or migrations.
