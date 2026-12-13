@@ -28,7 +28,7 @@ The working tree, manifests, lockfile, schema/migrations, implementation and tes
 
 ## Structure / Layers
 
-See `docs/architecture.md`: app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`.
+See `docs/architecture.md` and [domain patterns](docs/architecture.md#domain-patterns): app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`.
 
 ## Invariants and flows
 
@@ -47,7 +47,7 @@ Validate boundary input and enforce session plus project, form and assignment au
 
 Follow the workspace rules in `../../WORKFLOW.md` when available. For linked worktrees, resolve the workspace from the main checkout using `git rev-parse --path-format=absolute --git-common-dir`. A standalone clone needs only this repository.
 
-Preserve concurrent work and validate claims against the working tree. For bugs and features, reproduce with a failing test before the minimal implementation; do not change tests to conceal a defect. Preserve caller-owned data immutability, report failures and skipped checks, and consult version-matched official documentation for library-sensitive behavior. Route GIS requests through the existing Next.js handlers and composition modules.
+Preserve concurrent work and validate claims against the working tree. For bugs and features, reproduce with a failing test before the minimal implementation; do not change tests to conceal a defect. Preserve caller-owned data immutability, report failures and skipped checks, and consult version-matched official documentation for library-sensitive behavior. Route browser GIS HTTP requests through `src/lib/gis-client.ts` and the existing Next.js handlers and composition modules.
 
 ## Verification
 

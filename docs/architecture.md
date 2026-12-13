@@ -54,7 +54,7 @@ Use the existing domain pattern and keep HTTP concerns in route handlers.
 | Submit and sync | `/api/submissions` and `/api/submissions/sync` use `createWithStatusLog` in one transaction with spatial adapter |
 | Users | Admin routes and NextAuth use `users()` and `PrismaUserRepository`; registration is retired with 410 |
 | Export, search and field pages | `projects()`, `submissions()` and `forms().forEnumerator()` |
-| Thematic | Next.js routes under `/api/gis/thematic` and `thematic()` composition |
+| Thematic | Next.js routes under `/api/gis/thematic`, `thematic()` composition and core use cases such as `src/core/use-cases/thematic/list-datasets.ts` |
 
 Live composition entries include `areas()`, `projects()`, `forms()`, `submissions()`, `users()`, `currentActor()` and `currentActorOrNull()`. Projects demonstrate the migration pattern: aggregate entity/port and actor-authorized use cases in core, Prisma repository in infrastructure, composition entry, boundary validation and error mapping. Test use cases with fake ports, actions with mocked composition and adapters on disposable databases.
 
@@ -77,7 +77,7 @@ sequenceDiagram
   N-->>B: HTTP response / revalidation
 ```
 
-Next.js resolves GIS paths directly under `src/app/api/gis`. Public submissions and enumerator sync validate answers against the pinned `FormVersion`; server assigns metadata, geometry and status. Review and activity operations also use Server Actions.
+Browser GIS requests use `src/lib/gis-client.ts`, and Next.js resolves GIS paths directly under `src/app/api/gis`. Public submissions and enumerator sync validate answers against the pinned `FormVersion`; server assigns metadata, geometry and status. Review and activity operations also use Server Actions.
 
 ## Security model
 
