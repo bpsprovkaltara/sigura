@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../support/bun-compat";
 import * as XLSX from "xlsx";
 import { REQUIRED_KABUPATEN_CODES } from "@/core/entities/wilkerstat/levels";
 import {
@@ -9,7 +10,7 @@ import {
 } from "@/shared/contracts/gis/endpoint-manifest";
 import { useWebIntegrationDatabase } from "./web-database";
 
-const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
+const { getServerSession } = hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 
@@ -104,7 +105,7 @@ async function cleanup() {
 
 beforeAll(async () => {
   prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
-  vi.stubEnv("NEXTAUTH_SECRET", "wilkerstat-master-integration-test");
+  stubEnv("NEXTAUTH_SECRET", "wilkerstat-master-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ POST: importPost, GET: listGet } = await import(
     "@/app/api/gis/wilkerstat/versions/[code]/masters/[dataset]/route"
@@ -126,7 +127,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  vi.unstubAllEnvs();
+  unstubAllEnvs();
   try {
     if (prisma) await cleanup();
   } finally {

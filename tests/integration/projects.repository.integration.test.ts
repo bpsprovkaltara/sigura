@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { PrismaClient } from "@prisma/client";
 import { PrismaProjectRepository } from "@/infrastructure/database/repositories/projects/prisma-project-repository";
 import { integrationDatabaseUrl } from "../support/integration-database";

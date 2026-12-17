@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import * as allowlist from "../../eslint.legacy-allowlist.mjs";
 
 describe("legacy architecture allowlist", () => {

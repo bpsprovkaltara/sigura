@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { ThematicDryRunState } from "@/core/entities/thematic";
 import type { ThematicImportStore, ThematicRepository } from "@/core/repositories/thematic-repository";
 import { dryRunThematicImport } from "./dry-run-import";

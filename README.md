@@ -21,7 +21,7 @@ Resolved versions are in [bun.lock](bun.lock); `package.json` and the Dockerfile
 | Web | Next.js 16.3.3; React/React DOM 19.2.8 |
 | GIS | Next.js routes under `src/app/api/gis` |
 | Persistence | Prisma/client 5.22.0; PostgreSQL and PostGIS |
-| Language and testing | TypeScript 5.9.3; Vitest 4.1.8 |
+| Language and testing | TypeScript 5.9.3; `bun test` |
 | UI | Tailwind CSS 4.3.3, shadcn/Radix, Figtree and MapLibre GL 5 |
 | Forms and state | rjsf 6/AJV 8, Zod, React Hook Form, TanStack Query 5 and Zustand |
 | Auth and offline | NextAuth 4, bcrypt, Dexie 4, next-pwa and ioredis |

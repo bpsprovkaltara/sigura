@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted } from "../../../../../tests/support/bun-compat";
 
-const { getServerSession, list } = vi.hoisted(() => ({ getServerSession: vi.fn(), list: vi.fn() }));
+const { getServerSession, list } = hoisted(() => ({ getServerSession: vi.fn(), list: vi.fn() }));
 
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "@/lib/password";
 import { useWebIntegrationDatabase } from "./web-database";

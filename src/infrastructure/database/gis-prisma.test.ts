@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../tests/support/bun-compat";
 
-const { constructed } = vi.hoisted(() => ({ constructed: [] as unknown[] }));
+const { constructed } = hoisted(() => ({ constructed: [] as unknown[] }));
 
 vi.mock("@prisma/client", () => ({
   PrismaClient: class {
@@ -18,13 +19,13 @@ const POOLED = "postgresql://sigura:pw@pgbouncer:6432/sigura_production";
 describe("GIS database client", () => {
   beforeEach(() => {
     constructed.length = 0;
-    vi.stubEnv("DATABASE_URL", POOLED);
+    stubEnv("DATABASE_URL", POOLED);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("memakai DIRECT_DATABASE_URL (bypass pooler) dengan pool kecil", () => {
-    vi.stubEnv("DIRECT_DATABASE_URL", DIRECT);
+    stubEnv("DIRECT_DATABASE_URL", DIRECT);
 
     const url = new URL(gisDatabaseUrl());
 
@@ -36,15 +37,15 @@ describe("GIS database client", () => {
   });
 
   test("fallback ke DATABASE_URL bila DIRECT_DATABASE_URL tidak ada atau kosong", () => {
-    vi.stubEnv("DIRECT_DATABASE_URL", undefined);
+    stubEnv("DIRECT_DATABASE_URL", undefined);
     expect(new URL(gisDatabaseUrl()).host).toBe("pgbouncer:6432");
 
-    vi.stubEnv("DIRECT_DATABASE_URL", "   ");
+    stubEnv("DIRECT_DATABASE_URL", "   ");
     expect(new URL(gisDatabaseUrl()).host).toBe("pgbouncer:6432");
   });
 
   test("pool kecil menimpa connection_limit/pool_timeout yang sudah ada di URL", () => {
-    vi.stubEnv("DIRECT_DATABASE_URL", `${DIRECT}?connection_limit=30&pool_timeout=5&schema=public`);
+    stubEnv("DIRECT_DATABASE_URL", `${DIRECT}?connection_limit=30&pool_timeout=5&schema=public`);
 
     const url = new URL(gisDatabaseUrl());
 
@@ -55,14 +56,14 @@ describe("GIS database client", () => {
   });
 
   test("tanpa DIRECT_DATABASE_URL maupun DATABASE_URL → error eksplisit, bukan URL kosong", () => {
-    vi.stubEnv("DIRECT_DATABASE_URL", undefined);
-    vi.stubEnv("DATABASE_URL", undefined);
+    stubEnv("DIRECT_DATABASE_URL", undefined);
+    stubEnv("DATABASE_URL", undefined);
 
     expect(() => gisDatabaseUrl()).toThrow("DIRECT_DATABASE_URL");
   });
 
   test("client dibuat dengan URL GIS dan dipakai ulang sebagai singleton", () => {
-    vi.stubEnv("DIRECT_DATABASE_URL", DIRECT);
+    stubEnv("DIRECT_DATABASE_URL", DIRECT);
 
     const first = gisPrisma();
     const second = gisPrisma();

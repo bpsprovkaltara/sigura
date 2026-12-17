@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../tests/support/bun-compat";
 
-const { getServerSession, listVersions } = vi.hoisted(() => ({
+const { getServerSession, listVersions } = hoisted(() => ({
   getServerSession: vi.fn(),
   listVersions: vi.fn(),
 }));
@@ -32,13 +33,13 @@ function request() {
 describe("GET /api/gis/versions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     listVersions.mockResolvedValue(versions);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, use case tidak dipanggil", async () => {
     getServerSession.mockResolvedValue(null);
@@ -51,7 +52,7 @@ describe("GET /api/gis/versions", () => {
   });
 
   test("secret kosong → 401, session tidak dibaca", async () => {
-    vi.stubEnv("NEXTAUTH_SECRET", "");
+    stubEnv("NEXTAUTH_SECRET", "");
 
     const response = await GET(request());
 

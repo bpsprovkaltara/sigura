@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { Actor } from "@/core/entities/actor";
 import { REVIEW_DECISIONS, type SubmissionStatus } from "@/core/entities/submission";
 import type { SubmissionRepository } from "@/core/repositories/submission-repository";

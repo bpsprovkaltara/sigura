@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { renderTemplateWorkbook, TEMPLATE_CONTENT_TYPE, TEMPLATE_SHEET_NAME } from "./template-workbook";
 
 const rows = [

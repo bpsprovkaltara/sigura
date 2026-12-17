@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { SubmissionGeometryRepository } from "@/core/repositories/submission-geometry-repository";
 import { detectArea } from "./detect-area";
 

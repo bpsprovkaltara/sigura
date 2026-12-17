@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../tests/support/bun-compat";
 
-const { getServerSession, updateDataset, deleteDataset } = vi.hoisted(() => ({
+const { getServerSession, updateDataset, deleteDataset } = hoisted(() => ({
   getServerSession: vi.fn(),
   updateDataset: vi.fn(),
   deleteDataset: vi.fn(),
@@ -31,13 +32,13 @@ function deleteRequest() {
 describe("PATCH /api/gis/thematic/datasets/:id", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     updateDataset.mockResolvedValue({ id: "dataset-1", name: "Baru" });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);
@@ -73,13 +74,13 @@ describe("PATCH /api/gis/thematic/datasets/:id", () => {
 describe("DELETE /api/gis/thematic/datasets/:id", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     deleteDataset.mockResolvedValue({ ok: true });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);

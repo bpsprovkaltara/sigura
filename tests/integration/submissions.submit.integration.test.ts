@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "../support/bun-compat";
 import { PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { useWebIntegrationDatabase } from "./web-database";
@@ -7,7 +8,7 @@ import { useWebIntegrationDatabase } from "./web-database";
 // Characterization test: mengunci perilaku submit/sync yang ADA SEKARANG sebelum
 // submit dipindah ke core (T6). Handler asli, session di-mock, DB disposable.
 
-const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
+const { getServerSession } = hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 

@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { AppError } from "@/core/errors/app-error";
 import { conflictOnUnique, conflictOnWilkerstatSlot } from "./unique-violation";
 

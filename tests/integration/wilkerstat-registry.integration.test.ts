@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import * as XLSX from "xlsx";
 import { PrismaClient } from "@prisma/client";
 import { wilkerstat } from "@/application/composition/wilkerstat";

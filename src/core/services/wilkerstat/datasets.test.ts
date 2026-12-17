@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { AppError } from "@/core/errors/app-error";
 import { hashCodeSet, masterSpec, POLYGON_LAYERS, resolveMasterDataset } from "./datasets";
 import { parseVersionCode } from "./version-code";

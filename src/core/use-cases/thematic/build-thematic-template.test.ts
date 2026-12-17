@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { buildThematicTemplate, TEMPLATE_MAX_ROWS } from "./build-thematic-template";
 
 function fakeRepository(input: { version?: { id: string } | null; areas?: Array<{ code: string; name: string }> }) {

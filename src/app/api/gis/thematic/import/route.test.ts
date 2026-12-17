@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../tests/support/bun-compat";
 
-const { getServerSession, dryRun } = vi.hoisted(() => ({
+const { getServerSession, dryRun } = hoisted(() => ({
   getServerSession: vi.fn(),
   dryRun: vi.fn(),
 }));
@@ -31,8 +32,8 @@ function multipartRequest(version = "2026.1") {
 describe("POST /api/gis/thematic/import", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     dryRun.mockResolvedValue({
       importId: "import-1",
@@ -44,7 +45,7 @@ describe("POST /api/gis/thematic/import", () => {
     });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, badan dan use case tidak dibaca", async () => {
     getServerSession.mockResolvedValue(null);
@@ -63,7 +64,7 @@ describe("POST /api/gis/thematic/import", () => {
   });
 
   test("secret kosong → 401, session tidak dibaca", async () => {
-    vi.stubEnv("NEXTAUTH_SECRET", "");
+    stubEnv("NEXTAUTH_SECRET", "");
     const request = headersRequest({ "content-type": "multipart/form-data; boundary=x" });
     const formData = vi.spyOn(request, "formData");
 

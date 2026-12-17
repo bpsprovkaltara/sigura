@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "../support/bun-compat";
 import { PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { useWebIntegrationDatabase } from "./web-database";
@@ -6,7 +7,7 @@ import { useWebIntegrationDatabase } from "./web-database";
 // Characterization test: mengunci perilaku ekspor, search, register, dan halaman lapangan
 // yang ADA SEKARANG sebelum keempatnya dipindah ke core (T7). Handler asli, session di-mock.
 
-const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
+const { getServerSession } = hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 vi.mock("next/navigation", () => ({

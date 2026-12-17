@@ -1,9 +1,10 @@
 import { PrismaClient } from "@prisma/client";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../support/bun-compat";
 import { GIS_ENDPOINTS } from "@/shared/contracts/gis/endpoint-manifest";
 import { useWebIntegrationDatabase } from "./web-database";
 
-const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
+const { getServerSession } = hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 
@@ -65,7 +66,7 @@ async function seedDraft() {
 
 beforeAll(async () => {
   prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
-  vi.stubEnv("NEXTAUTH_SECRET", "wilkerstat-lifecycle-integration-test");
+  stubEnv("NEXTAUTH_SECRET", "wilkerstat-lifecycle-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ GET: listGet } = await import("@/app/api/gis/versions/route"));
   ({ POST: createPost } = await import("@/app/api/gis/wilkerstat/versions/route"));
@@ -83,7 +84,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  vi.unstubAllEnvs();
+  unstubAllEnvs();
   try {
     if (prisma) await cleanup();
   } finally {

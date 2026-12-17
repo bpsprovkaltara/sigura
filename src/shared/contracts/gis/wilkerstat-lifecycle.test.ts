@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+import { fail } from "../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 import { GIS_ENDPOINTS } from "./endpoint-manifest";
 import { parseCreateVersionBody } from "./wilkerstat-lifecycle";
@@ -11,7 +12,7 @@ function expectValidation(run: () => unknown, message?: string) {
     expect(error).toMatchObject({ code: "VALIDATION", ...(message ? { message } : {}) });
     return;
   }
-  expect.fail("expected VALIDATION AppError");
+  fail("expected VALIDATION AppError");
 }
 
 describe("parseCreateVersionBody", () => {

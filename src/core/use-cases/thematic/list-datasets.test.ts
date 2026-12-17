@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { AreaLevel } from "@/core/entities/area";
 import type { ThematicDatasetRecord, ThematicRepository } from "@/core/repositories/thematic-repository";
 import { listDatasets } from "./list-datasets";

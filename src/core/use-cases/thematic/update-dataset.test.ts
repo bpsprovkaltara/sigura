@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { ThematicDatasetMutationRecord, ThematicRepository } from "@/core/repositories/thematic-repository";
 import { deleteThematicDataset } from "./delete-dataset";
 import { updateThematicDataset } from "./update-dataset";

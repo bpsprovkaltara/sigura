@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+import { fail } from "../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 import {
   GIS_ENDPOINTS,
@@ -32,7 +33,7 @@ function expectValidation(run: () => unknown) {
     expect(error).toMatchObject({ code: "VALIDATION" });
     return;
   }
-  expect.fail("expected VALIDATION AppError");
+  fail("expected VALIDATION AppError");
 }
 
 describe("parseAreaPageQuery", () => {
@@ -121,7 +122,7 @@ function expectValidationMessage(run: () => unknown, message: string) {
     expect(error).toMatchObject({ code: "VALIDATION", message });
     return;
   }
-  expect.fail("expected VALIDATION AppError");
+  fail("expected VALIDATION AppError");
 }
 
 describe("parser query baca tematik (nilai mentah seperti @Query Nest)", () => {
@@ -222,7 +223,7 @@ describe("parser query baca tematik (nilai mentah seperti @Query Nest)", () => {
         expect(error).toMatchObject({ code: "NOT_FOUND", message: "Dataset tidak ditemukan" });
         continue;
       }
-      expect.fail("expected NOT_FOUND AppError");
+      fail("expected NOT_FOUND AppError");
     }
   });
 });

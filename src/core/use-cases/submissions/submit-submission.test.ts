@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { SubmissionFormVersion } from "@/core/entities/form";
 import type { NewSubmission, SubmissionRef } from "@/core/entities/submission";
 import { submitEnumerator, submitPublic, type SubmitDeps } from "./submit-submission";

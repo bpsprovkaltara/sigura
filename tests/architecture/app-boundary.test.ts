@@ -1,5 +1,5 @@
 import { ESLint } from "eslint";
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "bun:test";
 
 const eslint = new ESLint();
 
