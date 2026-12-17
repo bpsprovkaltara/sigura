@@ -71,9 +71,9 @@ afterAll(async () => {
 describe("GET /api/users", () => {
   it("tanpa session 401, ENUMERATOR 403", async () => {
     as(null);
-    await expect(read(await listGet())).resolves.toEqual(unauthorized);
+    await expect(Promise.resolve(read(await listGet()))).resolves.toEqual(unauthorized);
     as(targetId, "ENUMERATOR");
-    await expect(read(await listGet())).resolves.toEqual(forbidden);
+    await expect(Promise.resolve(read(await listGet()))).resolves.toEqual(forbidden);
   });
 
   it("ADMIN dan SUPERVISOR mendapat daftar tanpa password, terbaru dulu", async () => {
@@ -94,28 +94,28 @@ describe("POST /api/users", () => {
 
   it("tanpa session 401, SUPERVISOR 403 sebelum validasi", async () => {
     as(null);
-    await expect(create(valid)).resolves.toEqual(unauthorized);
+    await expect(Promise.resolve(create(valid))).resolves.toEqual(unauthorized);
     as(supervisorId, "SUPERVISOR");
-    await expect(create({})).resolves.toEqual(forbidden);
+    await expect(Promise.resolve(create({}))).resolves.toEqual(forbidden);
   });
 
   it("validasi dan konflik dengan pesan bahasa Inggris, berurutan", async () => {
     asAdmin();
     const required = { status: 400, body: { error: "Name, email, and password are required" } };
-    await expect(create({ ...valid, name: "" })).resolves.toEqual(required);
-    await expect(create({ email: valid.email })).resolves.toEqual(required);
-    await expect(create({ ...valid, email: "bukan-email" })).resolves.toEqual({ status: 400, body: { error: "Invalid email format" } });
-    await expect(create({ ...valid, password: "12345" })).resolves.toEqual({ status: 400, body: { error: "Password must be at least 6 characters" } });
-    await expect(create({ ...valid, email: `${slug}-admin@example.test` })).resolves.toEqual({ status: 400, body: { error: "Email already exists" } });
-    await expect(create({ ...valid, nip: `${slug}-nip-admin` })).resolves.toEqual({ status: 400, body: { error: "NIP already exists" } });
+    await expect(Promise.resolve(create({ ...valid, name: "" }))).resolves.toEqual(required);
+    await expect(Promise.resolve(create({ email: valid.email }))).resolves.toEqual(required);
+    await expect(Promise.resolve(create({ ...valid, email: "bukan-email" }))).resolves.toEqual({ status: 400, body: { error: "Invalid email format" } });
+    await expect(Promise.resolve(create({ ...valid, password: "12345" }))).resolves.toEqual({ status: 400, body: { error: "Password must be at least 6 characters" } });
+    await expect(Promise.resolve(create({ ...valid, email: `${slug}-admin@example.test` }))).resolves.toEqual({ status: 400, body: { error: "Email already exists" } });
+    await expect(Promise.resolve(create({ ...valid, nip: `${slug}-nip-admin` }))).resolves.toEqual({ status: 400, body: { error: "NIP already exists" } });
   });
 
   it("role di luar enum → 400 'Invalid role' tanpa membuat user", async () => {
     asAdmin();
     for (const role of ["SUPERADMIN", 123]) {
-      await expect(create({ ...valid, role })).resolves.toEqual({ status: 400, body: { error: "Invalid role" } });
+      await expect(Promise.resolve(create({ ...valid, role }))).resolves.toEqual({ status: 400, body: { error: "Invalid role" } });
     }
-    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
+    await expect(Promise.resolve(prisma.user.count({ where: { email: valid.email } }))).resolves.toBe(0);
   });
 
   it("201: default ENUMERATOR aktif, password di-hash bcrypt, isActive bisa diset", async () => {
@@ -126,7 +126,7 @@ describe("POST /api/users", () => {
     expect(Object.keys(body).sort()).toEqual(["createdAt", "email", "id", "isActive", "name", "nip", "phone", "role"]);
     const stored = await prisma.user.findUniqueOrThrow({ where: { email: valid.email } });
     expect(stored.password).toMatch(/^\$2[aby]\$\d{2}\$/);
-    await expect(verifyPassword("rahasia", stored.password)).resolves.toBe(true);
+    await expect(Promise.resolve(verifyPassword("rahasia", stored.password))).resolves.toBe(true);
 
     const inactive = await create({ ...valid, email: `${slug}-nonaktif@example.test`, role: "SUPERVISOR", isActive: false });
     expect(inactive.body).toMatchObject({ role: "SUPERVISOR", isActive: false });
@@ -134,7 +134,7 @@ describe("POST /api/users", () => {
 
   it("JSON rusak → 500", async () => {
     asAdmin();
-    await expect(create("{")).resolves.toEqual(serverError);
+    await expect(Promise.resolve(create("{"))).resolves.toEqual(serverError);
   });
 });
 
@@ -143,11 +143,11 @@ describe("GET /api/users/[id]", () => {
 
   it("tanpa session 401, SUPERVISOR 403, tidak ada 404", async () => {
     as(null);
-    await expect(detail(targetId)).resolves.toEqual(unauthorized);
+    await expect(Promise.resolve(detail(targetId))).resolves.toEqual(unauthorized);
     as(supervisorId, "SUPERVISOR");
-    await expect(detail(targetId)).resolves.toEqual(forbidden);
+    await expect(Promise.resolve(detail(targetId))).resolves.toEqual(forbidden);
     asAdmin();
-    await expect(detail("tidak-ada")).resolves.toEqual({ status: 404, body: { error: "User not found" } });
+    await expect(Promise.resolve(detail("tidak-ada"))).resolves.toEqual({ status: 404, body: { error: "User not found" } });
   });
 
   it("ADMIN mendapat detail termasuk updatedAt, tanpa password", async () => {
@@ -164,17 +164,17 @@ describe("PATCH /api/users/[id]", () => {
 
   it("tanpa session 401, SUPERVISOR 403, tidak ada 404 sebelum cek konflik", async () => {
     as(null);
-    await expect(patch(targetId, {})).resolves.toEqual(unauthorized);
+    await expect(Promise.resolve(patch(targetId, {}))).resolves.toEqual(unauthorized);
     as(supervisorId, "SUPERVISOR");
-    await expect(patch(targetId, { name: "x" })).resolves.toEqual(forbidden);
+    await expect(Promise.resolve(patch(targetId, { name: "x" }))).resolves.toEqual(forbidden);
     asAdmin();
-    await expect(patch("tidak-ada", { email: `${slug}-admin@example.test` })).resolves.toEqual({ status: 404, body: { error: "User not found" } });
+    await expect(Promise.resolve(patch("tidak-ada", { email: `${slug}-admin@example.test` }))).resolves.toEqual({ status: 404, body: { error: "User not found" } });
   });
 
   it("email/NIP milik user lain → 400; milik sendiri boleh", async () => {
     asAdmin();
-    await expect(patch(targetId, { email: `${slug}-admin@example.test` })).resolves.toEqual({ status: 400, body: { error: "Email already exists" } });
-    await expect(patch(targetId, { nip: `${slug}-nip-admin` })).resolves.toEqual({ status: 400, body: { error: "NIP already exists" } });
+    await expect(Promise.resolve(patch(targetId, { email: `${slug}-admin@example.test` }))).resolves.toEqual({ status: 400, body: { error: "Email already exists" } });
+    await expect(Promise.resolve(patch(targetId, { nip: `${slug}-nip-admin` }))).resolves.toEqual({ status: 400, body: { error: "NIP already exists" } });
     const same = await patch(targetId, { email: `${slug}-target@example.test`, nip: `${slug}-nip-target` });
     expect(same.status).toBe(200);
   });
@@ -191,13 +191,13 @@ describe("PATCH /api/users/[id]", () => {
   it("role di luar enum → 400 'Invalid role' tanpa mengubah user", async () => {
     asAdmin();
     const before = await prisma.user.findUniqueOrThrow({ where: { id: targetId } });
-    await expect(patch(targetId, { role: "SUPERADMIN", name: "Tidak Jadi" })).resolves.toEqual({ status: 400, body: { error: "Invalid role" } });
-    await expect(prisma.user.findUniqueOrThrow({ where: { id: targetId } })).resolves.toMatchObject({ role: before.role, name: before.name });
+    await expect(Promise.resolve(patch(targetId, { role: "SUPERADMIN", name: "Tidak Jadi" }))).resolves.toEqual({ status: 400, body: { error: "Invalid role" } });
+    await expect(Promise.resolve(prisma.user.findUniqueOrThrow({ where: { id: targetId } }))).resolves.toMatchObject({ role: before.role, name: before.name });
   });
 
   it("JSON rusak → 500", async () => {
     asAdmin();
-    await expect(patch(targetId, "{")).resolves.toEqual(serverError);
+    await expect(Promise.resolve(patch(targetId, "{"))).resolves.toEqual(serverError);
   });
 });
 

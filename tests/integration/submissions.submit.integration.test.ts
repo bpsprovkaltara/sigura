@@ -124,32 +124,32 @@ describe("POST /api/submissions (publik)", () => {
 
   it("jawaban divalidasi terhadap versi yang dipin", async () => {
     // field milik v2 ditolak oleh v1; v2 menolak jawaban yang cukup untuk v1
-    await expect(submitPublic(envelope("a1", "form-a", { nama: "Budi", umur: 30 }))).resolves.toMatchObject({
+    await expect(Promise.resolve(submitPublic(envelope("a1", "form-a", { nama: "Budi", umur: 30 })))).resolves.toMatchObject({
       status: 400,
       body: { error: "Jawaban tidak valid" },
     });
-    await expect(submitPublic(envelope("a2", "form-a", { nama: "Budi" }))).resolves.toMatchObject({
+    await expect(Promise.resolve(submitPublic(envelope("a2", "form-a", { nama: "Budi" })))).resolves.toMatchObject({
       status: 400,
       body: { error: "Jawaban tidak valid" },
     });
   });
 
   it("metadata tidak bisa diselundupkan lewat envelope maupun jawaban", async () => {
-    await expect(
+    await expect(Promise.resolve(
       submitPublic(envelope("a1", "form-a", { nama: "Budi" }, { status: "APPROVED", projectId: "lain", submittedById: enumeratorId })),
-    ).resolves.toMatchObject({ status: 400, body: { error: "Envelope tidak valid" } });
-    await expect(submitPublic(envelope("a1", "form-a", { nama: "Budi", status: "APPROVED" }))).resolves.toMatchObject({
+    )).resolves.toMatchObject({ status: 400, body: { error: "Envelope tidak valid" } });
+    await expect(Promise.resolve(submitPublic(envelope("a1", "form-a", { nama: "Budi", status: "APPROVED" })))).resolves.toMatchObject({
       status: 400,
       body: { error: "Jawaban tidak valid" },
     });
   });
 
   it("menolak mode nonaktif dan versi yang tidak cocok dengan form", async () => {
-    await expect(submitPublic(envelope("b1", "form-b", { nama: "Budi" }))).resolves.toEqual({
+    await expect(Promise.resolve(submitPublic(envelope("b1", "form-b", { nama: "Budi" })))).resolves.toEqual({
       status: 403,
       body: { error: "Form ini tidak menerima submission publik" },
     });
-    await expect(submitPublic(envelope("a1", "form-b", { nama: "Budi" }))).resolves.toEqual({
+    await expect(Promise.resolve(submitPublic(envelope("a1", "form-b", { nama: "Budi" })))).resolves.toEqual({
       status: 409,
       body: { error: "Versi form tidak cocok dengan kegiatan/form" },
     });
@@ -159,7 +159,7 @@ describe("POST /api/submissions (publik)", () => {
 describe("POST /api/submissions/sync (enumerator)", () => {
   it("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);
-    await expect(sync(envelope("a1", "form-a", { nama: "Budi" }, { clientSubmissionId: randomUUID() }))).resolves.toEqual({
+    await expect(Promise.resolve(sync(envelope("a1", "form-a", { nama: "Budi" }, { clientSubmissionId: randomUUID() })))).resolves.toEqual({
       status: 401,
       body: { error: "Tidak diizinkan" },
     });
@@ -172,11 +172,11 @@ describe("POST /api/submissions/sync (enumerator)", () => {
 
     const first = await sync(body);
     expect(first).toEqual({ status: 201, body: { submissionId: expect.any(String), areaCode: null, duplicate: undefined } });
-    await expect(sync(body)).resolves.toEqual({
+    await expect(Promise.resolve(sync(body))).resolves.toEqual({
       status: 200,
       body: { submissionId: first.body.submissionId, areaCode: null, duplicate: true },
     });
-    await expect(sync(envelope("a2", "form-a", { nama: "Sari", umur: 30 }, { clientSubmissionId }))).resolves.toEqual({
+    await expect(Promise.resolve(sync(envelope("a2", "form-a", { nama: "Sari", umur: 30 }, { clientSubmissionId })))).resolves.toEqual({
       status: 409,
       body: {
         error: "ID submission sudah dipakai untuk versi form lain",
@@ -213,7 +213,7 @@ describe("POST /api/submissions/sync (enumerator)", () => {
         code: "IDEMPOTENCY_CONFLICT",
         retryable: false,
       });
-      await expect(prisma.submission.count({ where: { clientSubmissionId } })).resolves.toBe(1);
+      await expect(Promise.resolve(prisma.submission.count({ where: { clientSubmissionId } }))).resolves.toBe(1);
     }
   });
 
@@ -223,7 +223,7 @@ describe("POST /api/submissions/sync (enumerator)", () => {
     const mine = await sync(envelope("a1", "form-a", { nama: "Andi" }, { clientSubmissionId }));
     // user lain tidak punya assignment: ditolak, bukan dianggap replay milik user pertama
     asUser(otherEnumeratorId);
-    await expect(sync(envelope("a1", "form-a", { nama: "Andi" }, { clientSubmissionId }))).resolves.toMatchObject({
+    await expect(Promise.resolve(sync(envelope("a1", "form-a", { nama: "Andi" }, { clientSubmissionId })))).resolves.toMatchObject({
       status: 403,
       body: { code: "ASSIGNMENT_REQUIRED" },
     });
@@ -232,11 +232,11 @@ describe("POST /api/submissions/sync (enumerator)", () => {
 
   it("menolak mode nonaktif dan enumerator tanpa assignment", async () => {
     asUser(enumeratorId);
-    await expect(sync(envelope("b1", "form-b", { nama: "Budi" }, { clientSubmissionId: randomUUID() }))).resolves.toEqual({
+    await expect(Promise.resolve(sync(envelope("b1", "form-b", { nama: "Budi" }, { clientSubmissionId: randomUUID() })))).resolves.toEqual({
       status: 403,
       body: { error: "Form ini tidak menerima submission enumerator", code: "MODE_DISABLED", retryable: true },
     });
-    await expect(sync(envelope("e1", "form-e", { nama: "Budi" }, { clientSubmissionId: randomUUID() }))).resolves.toEqual({
+    await expect(Promise.resolve(sync(envelope("e1", "form-e", { nama: "Budi" }, { clientSubmissionId: randomUUID() })))).resolves.toEqual({
       status: 403,
       body: { error: "Anda tidak ditugaskan untuk form ini", code: "ASSIGNMENT_REQUIRED", retryable: true },
     });
@@ -244,13 +244,13 @@ describe("POST /api/submissions/sync (enumerator)", () => {
 
   it("lokasi wajib, lalu titik di luar wilayah assignment ditolak", async () => {
     asUser(enumeratorId);
-    await expect(sync(envelope("c1", "form-c", { nama: "Budi" }, { clientSubmissionId: randomUUID() }))).resolves.toEqual({
+    await expect(Promise.resolve(sync(envelope("c1", "form-c", { nama: "Budi" }, { clientSubmissionId: randomUUID() })))).resolves.toEqual({
       status: 400,
       body: { error: "Lokasi wajib diisi untuk form ini", code: "LOCATION_REQUIRED", retryable: false },
     });
-    await expect(
+    await expect(Promise.resolve(
       sync(envelope("c1", "form-c", { nama: "Budi" }, { clientSubmissionId: randomUUID(), ...FAR_POINT })),
-    ).resolves.toEqual({
+    )).resolves.toEqual({
       status: 403,
       body: { error: "Titik di luar wilayah yang ditugaskan ke Anda", code: "OUTSIDE_ASSIGNMENT", retryable: true },
     });
@@ -259,7 +259,7 @@ describe("POST /api/submissions/sync (enumerator)", () => {
   it("jawaban wilayah butuh versi master dan kode yang ada pada versi itu", async () => {
     asUser(enumeratorId);
     const answers = { wilayah: "6501010001001" };
-    await expect(sync(envelope("d1", "form-d", answers, { clientSubmissionId: randomUUID() }))).resolves.toEqual({
+    await expect(Promise.resolve(sync(envelope("d1", "form-d", answers, { clientSubmissionId: randomUUID() })))).resolves.toEqual({
       status: 400,
       body: {
         error: "Jawaban wilayah tidak valid",
@@ -268,9 +268,9 @@ describe("POST /api/submissions/sync (enumerator)", () => {
         details: [{ path: "areaVersionCode", message: "Versi master wilayah wajib dikirim" }],
       },
     });
-    await expect(
+    await expect(Promise.resolve(
       sync(envelope("d1", "form-d", answers, { clientSubmissionId: randomUUID(), areaVersionCode: "1999.1" })),
-    ).resolves.toMatchObject({
+    )).resolves.toMatchObject({
       status: 400,
       body: { code: "INVALID_AREA_ANSWER", details: [{ path: "wilayah" }] },
     });

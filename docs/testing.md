@@ -2,7 +2,7 @@
 
 Run `bun run test` for unit tests and `bun run test:coverage` for coverage. Use the disposable databases below for integration and browser checks.
 
-Unit and integration tests run on `bun test`, as in Menara (workspace ADR 0003), through `scripts/test.ts`. The wrapper splits the lanes and kills a run after `SIGURA_TEST_TIMEOUT_MS` (default 10 minutes), because `bun test` can hang without an error when a mock factory is async. `--isolate` is required (also set in `bunfig.toml`), since `mock.module` otherwise leaks between files. Import test APIs from `bun:test`. Bun 1.3.x lacks `vi.hoisted`, `vi.mocked`, `vi.stubEnv` and `expect.fail`, so use `hoisted`, `mocked`, `stubEnv`, `unstubAllEnvs` and `fail` from `tests/support/bun-compat.ts`. Coverage reports lines and functions only.
+Unit and integration tests run on `bun test`, as in Menara (workspace ADR 0003), through `scripts/test.ts`. The wrapper splits the lanes and kills a run after `SIGURA_TEST_TIMEOUT_MS` (default 10 minutes), because `bun test` can hang without an error when a mock factory is async. `--isolate` is required (also set in `bunfig.toml`), since `mock.module` otherwise leaks between files. Import test APIs from `bun:test`. Bun 1.3.x lacks `vi.hoisted`, `vi.mocked`, `vi.stubEnv` and `expect.fail`, so use `hoisted`, `mocked`, `stubEnv`, `unstubAllEnvs` and `fail` from `tests/support/bun-compat.ts`. Coverage reports lines and functions only. Bun's `.resolves`/`.rejects` need a real Promise, so wrap Prisma calls as `expect(Promise.resolve(prisma.x.count()))`, and use `spyOnProxy` instead of `vi.spyOn` on the Prisma client or its model delegates, where Bun's spy doesn't attach.
 
 ## Test database
 

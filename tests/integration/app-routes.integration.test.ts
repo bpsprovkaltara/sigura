@@ -201,12 +201,12 @@ describe("GET /api/search", () => {
 
   it("q kosong atau < 2 karakter → kosong; non-admin dan tanpa session 403", async () => {
     asAdmin();
-    await expect(search()).resolves.toEqual({ status: 200, body: { results: [] } });
-    await expect(search(" z ")).resolves.toEqual({ status: 200, body: { results: [] } });
+    await expect(Promise.resolve(search())).resolves.toEqual({ status: 200, body: { results: [] } });
+    await expect(Promise.resolve(search(" z "))).resolves.toEqual({ status: 200, body: { results: [] } });
     asEnumerator();
-    await expect(search(token)).resolves.toEqual({ status: 403, body: { error: "Tidak diizinkan" } });
+    await expect(Promise.resolve(search(token))).resolves.toEqual({ status: 403, body: { error: "Tidak diizinkan" } });
     getServerSession.mockResolvedValue(null);
-    await expect(search(token)).resolves.toEqual({ status: 403, body: { error: "Tidak diizinkan" } });
+    await expect(Promise.resolve(search(token))).resolves.toEqual({ status: 403, body: { error: "Tidak diizinkan" } });
   });
 });
 
@@ -225,11 +225,11 @@ describe("POST /api/users/register (dipensiunkan, #32)", () => {
       if (session === null) getServerSession.mockResolvedValue(null);
       else if (session === "enumerator") asEnumerator();
       else asAdmin();
-      await expect(register(valid)).resolves.toEqual(gone);
+      await expect(Promise.resolve(register(valid))).resolves.toEqual(gone);
     }
     const malformed = await registerPost(new NextRequest("http://localhost/api/users/register", { method: "POST", body: "{" }));
     expect([malformed.status, await malformed.json()]).toEqual([gone.status, gone.body]);
-    await expect(prisma.user.count({ where: { email: valid.email } })).resolves.toBe(0);
+    await expect(Promise.resolve(prisma.user.count({ where: { email: valid.email } }))).resolves.toBe(0);
   });
 });
 
@@ -254,13 +254,13 @@ describe("halaman lapangan /lapangan/[projectSlug]/[formSlug]", () => {
 
   it("urutan penolakan: login, form tidak ada, mode mati, belum di-assign, belum ada versi", async () => {
     getServerSession.mockResolvedValue(null);
-    await expect(render("form-a")).rejects.toThrow("REDIRECT:/login");
+    await expect(Promise.resolve(render("form-a"))).rejects.toThrow("REDIRECT:/login");
     asEnumerator();
-    await expect(render("tidak-ada")).rejects.toThrow("NOT_FOUND");
-    await expect(render("form-off")).rejects.toThrow("NOT_FOUND");
-    await expect(render("form-unassigned")).rejects.toThrow("REDIRECT:/lapangan");
-    await expect(render("form-nover")).rejects.toThrow("NOT_FOUND");
+    await expect(Promise.resolve(render("tidak-ada"))).rejects.toThrow("NOT_FOUND");
+    await expect(Promise.resolve(render("form-off"))).rejects.toThrow("NOT_FOUND");
+    await expect(Promise.resolve(render("form-unassigned"))).rejects.toThrow("REDIRECT:/lapangan");
+    await expect(Promise.resolve(render("form-nover"))).rejects.toThrow("NOT_FOUND");
     getServerSession.mockResolvedValue({ user: { id: adminId, role: "ADMIN" } });
-    await expect(render("form-nover")).rejects.toThrow("REDIRECT:/lapangan");
+    await expect(Promise.resolve(render("form-nover"))).rejects.toThrow("REDIRECT:/lapangan");
   });
 });

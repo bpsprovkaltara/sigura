@@ -70,10 +70,10 @@ describe("PrismaSubmissionRepository.createWithStatusLog", () => {
 
   it("constraint (submittedById, clientSubmissionId) → duplicate, tanpa baris kedua", async () => {
     const key = "22222222-2222-4222-8222-222222222222";
-    await expect(repository.createWithStatusLog({ ...base, clientSubmissionId: key })).resolves.toMatchObject({ status: "created" });
-    await expect(repository.createWithStatusLog({ ...base, clientSubmissionId: key })).resolves.toEqual({ status: "duplicate" });
-    await expect(prisma.submission.count({ where: { clientSubmissionId: key } })).resolves.toBe(1);
-    await expect(repository.findByClientId(base.submittedById!, key)).resolves.toMatchObject({ formVersionId: base.formVersionId });
+    await expect(Promise.resolve(repository.createWithStatusLog({ ...base, clientSubmissionId: key }))).resolves.toMatchObject({ status: "created" });
+    await expect(Promise.resolve(repository.createWithStatusLog({ ...base, clientSubmissionId: key }))).resolves.toEqual({ status: "duplicate" });
+    await expect(Promise.resolve(prisma.submission.count({ where: { clientSubmissionId: key } }))).resolves.toBe(1);
+    await expect(Promise.resolve(repository.findByClientId(base.submittedById!, key))).resolves.toMatchObject({ formVersionId: base.formVersionId });
   });
 
   it("kegagalan di tengah transaksi me-rollback Submission, Attachment, dan StatusLog", async () => {
@@ -85,8 +85,8 @@ describe("PrismaSubmissionRepository.createWithStatusLog", () => {
     const key = "33333333-3333-4333-8333-333333333333";
     const scope = { submission: { project: { slug } } };
     const before = [await prisma.attachment.count({ where: scope }), await prisma.statusLog.count({ where: scope })];
-    await expect(failing.createWithStatusLog({ ...base, clientSubmissionId: key })).rejects.toThrow("geom gagal");
-    await expect(prisma.submission.count({ where: { clientSubmissionId: key } })).resolves.toBe(0);
+    await expect(Promise.resolve(failing.createWithStatusLog({ ...base, clientSubmissionId: key }))).rejects.toThrow("geom gagal");
+    await expect(Promise.resolve(prisma.submission.count({ where: { clientSubmissionId: key } }))).resolves.toBe(0);
     expect([await prisma.attachment.count({ where: scope }), await prisma.statusLog.count({ where: scope })]).toEqual(before);
   });
 });

@@ -37,11 +37,11 @@ describe("PrismaProjectRepository", () => {
     expect(project).toMatchObject({ slug, status: "ACTIVE", createdById: userId, description: null });
     const members = await prisma.projectMember.findMany({ where: { projectId: project.id } });
     expect(members).toMatchObject([{ userId, role: "MANAGER" }]);
-    await expect(repository.slugExists(slug)).resolves.toBe(true);
+    await expect(Promise.resolve(repository.slugExists(slug))).resolves.toBe(true);
   });
 
   it("slug ganda yang lolos pre-check → CONFLICT, bukan error Prisma", async () => {
-    await expect(repository.create({ name: "Ganda", slug, status: "ACTIVE", createdById: userId })).rejects.toMatchObject({
+    await expect(Promise.resolve(repository.create({ name: "Ganda", slug, status: "ACTIVE", createdById: userId }))).rejects.toMatchObject({
       code: "CONFLICT",
       message: "Slug sudah dipakai",
     });
@@ -53,10 +53,10 @@ describe("PrismaProjectRepository", () => {
       _count: { forms: 0, submissions: 0 },
       createdBy: { name: "Admin IT" },
     });
-    await expect(repository.list({ search: "it proj", status: "CLOSED" })).resolves.not.toContainEqual(
+    await expect(Promise.resolve(repository.list({ search: "it proj", status: "CLOSED" }))).resolves.not.toContainEqual(
       expect.objectContaining({ slug }),
     );
-    await expect(repository.findBySlug(slug)).resolves.toMatchObject({ slug, forms: [], _count: { submissions: 0 } });
-    await expect(repository.findBySlug("tidak-ada")).resolves.toBeNull();
+    await expect(Promise.resolve(repository.findBySlug(slug))).resolves.toMatchObject({ slug, forms: [], _count: { submissions: 0 } });
+    await expect(Promise.resolve(repository.findBySlug("tidak-ada"))).resolves.toBeNull();
   });
 });
