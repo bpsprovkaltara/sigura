@@ -49,7 +49,8 @@ Root scripts from [package.json](../package.json):
 | `start` | `bun --bun next start` |
 | `lint` | `eslint` |
 | `type-check` | `tsc --noEmit` |
-| `test` | `bun scripts/test.ts unit` |
+| `test` | `bun run test:unit && bun run test:integration` |
+| `test:unit` | `bun scripts/test.ts unit` |
 | `test:watch` | `bun test --watch --isolate --path-ignore-patterns 'tests/integration/**' src/ tests/` |
 | `test:coverage` | `bun scripts/test.ts unit --coverage` |
 | `test:integration:setup` | `prisma generate && bun tests/support/setup-integration-db.ts` |
@@ -89,7 +90,7 @@ Use TypeScript and the existing Next.js App Router patterns. Keep core independe
 ## Testing
 
 ```sh
-bun run test
+bun run test:unit
 bun run lint
 bun run type-check
 bun run test:coverage

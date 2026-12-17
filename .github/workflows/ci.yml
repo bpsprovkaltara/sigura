@@ -63,7 +63,7 @@ jobs:
       - name: Typecheck web
         run: bun run type-check
       - name: Run unit tests
-        run: bun run test
+        run: bun run test:unit
       - name: Build web
         run: bun run build
 
