@@ -46,7 +46,7 @@ bun run test:e2e:web
 E2E_SKIP_BUILD=1 bun run test:e2e:web
 ```
 
-`playwright.config.ts` starts Next on a free port without reusing an existing server. Setup creates and seeds a separate `sigura_<slug>_e2e_test` database, then builds unless `E2E_SKIP_BUILD=1`. Each run uses a random `NEXTAUTH_SECRET`; Redis and the PWA service worker are disabled.
+`playwright.config.ts` starts Next on a free port without reusing an existing server. Setup creates and seeds a separate `sigura_<slug>_e2e_test` database, then builds unless `E2E_SKIP_BUILD=1`. CI builds Next in a separate step and runs Playwright with `E2E_SKIP_BUILD=1`, so `Collecting build traces` cannot consume the `webServer` timeout. Each run uses a random `NEXTAUTH_SECRET`; Redis and the PWA service worker are disabled.
 
 `e2e/auth.setup.ts` logs in active accounts and stores ignored auth state. `e2e/role-matrix.spec.ts` checks each role home and an unauthorized role page: admin uses `/kegiatan`; supervisor uses `/peta-tematik` and is rejected from `/kegiatan`; enumerators use `/lapangan` and are rejected from `/wilkerstat`. The inactive account is denied login. Chromium runs headless; CI uploads traces, screenshots and reports on failure.
 

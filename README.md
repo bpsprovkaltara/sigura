@@ -17,8 +17,8 @@ Resolved versions are in [bun.lock](bun.lock); `package.json` and the Dockerfile
 
 | Area | Version / contract |
 |---|---|
-| Runtime and packages | Bun 1.3.14 |
-| Web | Next.js 16.3.3; React/React DOM 19.2.8 |
+| Runtime and packages | Bun 1.4.5 |
+| Web | Next.js 16.5.0; React/React DOM 19.2.8 |
 | GIS | Next.js routes under `src/app/api/gis` |
 | Persistence | Prisma/client 5.22.0; PostgreSQL and PostGIS |
 | Language and testing | TypeScript 5.9.3; `bun test` |

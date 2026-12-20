@@ -27,7 +27,7 @@ Configure deployment credentials through workflow secrets. Keep database passwor
 
 ## Build and image
 
-The web Dockerfile uses Bun 1.3.14 Alpine, a frozen lockfile, Prisma generation, a webpack Next build and a non-root standalone runner with static assets, dependencies and operational scripts. Volumes hold uploads, PostgreSQL and Redis. Compose checks the app at `/api/auth/providers` and also checks PostgreSQL and Redis. The deployment workflow probes the application path separately.
+The web Dockerfile uses Bun 1.4.5 Alpine, a frozen lockfile, Prisma generation, a webpack Next build and a non-root standalone runner with static assets, dependencies and operational scripts. Volumes hold uploads, PostgreSQL and Redis. Compose checks the app at `/api/auth/providers` and also checks PostgreSQL and Redis. The deployment workflow probes the application path separately.
 
 
 ## Deploy procedure

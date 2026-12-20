@@ -200,7 +200,15 @@ jobs:
           cache_dir="$(mktemp -d /tmp/bun-install.XXXXXX)"
           trap 'rm -rf "$cache_dir"' EXIT
           BUN_INSTALL_CACHE_DIR="$cache_dir" bun install --frozen-lockfile --network-concurrency 8
+      - name: Build web
+        env:
+          DATABASE_URL: postgresql://sigura:sigura_ci@127.0.0.1:1/sigura_ci
+          NEXTAUTH_SECRET: ci-nextauth-secret
+          NEXTAUTH_URL: http://localhost:3000
+        run: bun run build
       - name: Run web E2E role matrix
+        env:
+          E2E_SKIP_BUILD: "1"
         run: bun run test:e2e:web
       - name: Upload failure trace
         if: failure()
