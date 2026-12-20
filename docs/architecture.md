@@ -13,7 +13,7 @@ Next.js serves both the web interface and GIS endpoints. Application composition
 
 ## Tech stack
 
-Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, and Bun 1.3.14 are recorded in `bun.lock` and manifests. PostgreSQL/PostGIS stores JSONB and geometry, Redis supports cache/rate limiting, and Dexie stores the browser outbox.
+Next 16.5.0, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, and Bun 1.4.5 are recorded in `bun.lock` and manifests. PostgreSQL/PostGIS stores JSONB and geometry, Redis supports cache/rate limiting, and Dexie stores the browser outbox.
 
 ## System context
 
