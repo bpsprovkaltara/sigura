@@ -2,7 +2,7 @@
 
 ## Project identity
 
-SIGURA collects geospatial survey submissions through a Next.js application and a separate NestJS GIS service backed by Prisma and PostgreSQL/PostGIS.
+SIGURA collects geospatial survey submissions through Next.js route handlers and server actions backed by Prisma and PostgreSQL/PostGIS.
 
 ## Stack
 
@@ -13,8 +13,6 @@ See `docs/architecture.md` and the package manifests and lockfile for versions.
 ```sh
 bun install --frozen-lockfile
 bun run dev
-bun run dev:gis
-bun run dev:all
 bun run lint
 bun run type-check
 bun run test
@@ -22,7 +20,7 @@ bun run test:coverage
 bun run build
 ```
 
-See `docs/development.md` and `docs/testing.md` for GIS, integration and database scripts. `db:push` is for a deliberately selected development database only; production uses controlled migrations. The V1 retirement script is read-only without flags; its destructive apply mode requires an authorized operator, maintenance window, validated backup and restore test, and must not run in agent or CI workflows.
+See `docs/development.md` and `docs/testing.md` for GIS routes, integration tests and database scripts. `db:push` is for a deliberately selected development database only; production uses controlled migrations. The V1 retirement script is read-only without flags; its destructive apply mode requires an authorized operator, maintenance window, validated backup and restore test, and must not run in agent or CI workflows.
 
 ## Source of truth
 
@@ -30,7 +28,7 @@ The working tree, manifests, lockfile, schema/migrations, implementation and tes
 
 ## Structure / Layers
 
-See `docs/architecture.md`: app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`, and Nest GIS remains a separate process.
+See `docs/architecture.md` and [domain patterns](docs/architecture.md#domain-patterns): app/presentation → application/composition → core; infrastructure depends on core. Keep core independent of frameworks and storage. No new dependency exceptions; web spatial SQL belongs in `src/infrastructure/database/repositories/spatial/`.
 
 ## Invariants and flows
 
@@ -43,11 +41,13 @@ See `docs/architecture.md`: app/presentation → application/composition → cor
 
 ## Security
 
-Validate boundary input and enforce session plus project/form/assignment authorization in Next. GIS validates input with `ValidationPipe`; admin operations require JWT and ADMIN role, while external consumers require an active hashed API key. Neither mechanism is a fallback for the other. Empty secrets fail closed. Never expose secrets or sensitive data in logs. Rate-limit public endpoints and bound request bodies, uploads, filenames, archive entries, coordinates, geometries and content types. Public, enumerator, admin and GIS consumers have separate trust boundaries. Never expose `GIS_API_KEY` to browser bundles or connect browser clients directly to GIS; use the server proxy. Nest controllers, guards, pipes and `class-validator` belong only in the GIS service, not Next routes, actions or components.
+Validate boundary input and enforce session plus project, form and assignment authorization. Use the GIS access policies for internal reads and require ADMIN for privileged operations. Keep secrets and sensitive data out of client bundles and logs. Rate-limit public endpoints. Bound request bodies, uploads, filenames, archive entries, coordinates, geometries and content types. Public, enumerator and admin requests have separate trust boundaries.
 
 ## How to work
 
-If `../../WORKFLOW.md` exists, this repo lives in the owner's workspace: read and follow the relevant workspace rules as an addition. If it does not exist, the instructions in this repo are enough; the absence of workspace docs or tools is not a blocker to developing the project. Preserve concurrent work and validate claims against the working tree. For bugs and features reproduce with a failing test before the minimal implementation; do not change tests to conceal a defect. Preserve caller-owned data immutability, report failures and skipped checks, and consult version-matched official documentation for library-sensitive behavior. Keep Nest controllers and validation in the GIS service, not Next `src/`.
+Follow the workspace rules in `../../WORKFLOW.md` when available. For linked worktrees, resolve the workspace from the main checkout using `git rev-parse --path-format=absolute --git-common-dir`. A standalone clone needs only this repository.
+
+Preserve concurrent work and validate claims against the working tree. For bugs and features, reproduce with a failing test before the minimal implementation; do not change tests to conceal a defect. Preserve caller-owned data immutability, report failures and skipped checks, and consult version-matched official documentation for library-sensitive behavior. Route browser GIS HTTP requests through `src/lib/gis-client.ts` and the existing Next.js handlers and composition modules.
 
 ## Verification
 

@@ -83,7 +83,7 @@ jobs:
 
       - name: Apply additive runtime migration
         run: |
-          docker compose exec -T app ./node_modules/.bin/prisma db execute \
+          docker compose exec -T app bun ./node_modules/prisma/build/index.js db execute \
             --schema=prisma/schema.prisma \
             --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 
