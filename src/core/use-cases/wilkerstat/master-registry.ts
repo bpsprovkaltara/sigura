@@ -19,6 +19,7 @@ export type MasterRegistryRepository = Pick<
     WilkerstatRepository,
     | "transaction"
     | "findVersionByCode"
+    | "findCurrentBatch"
     | "supersedeCurrentBatch"
     | "createMasterBatch"
     | "saveMasterRows"
@@ -44,6 +45,7 @@ export interface ImportMasterResult {
     dataset: ImportBatch["dataset"];
     rowCount: number;
     stats: JsonObject;
+    alreadyApplied?: true;
 }
 
 export async function importMaster(repository: MasterRegistryRepository, input: ImportMasterInput): Promise<ImportMasterResult> {
@@ -60,6 +62,28 @@ export async function importMaster(repository: MasterRegistryRepository, input: 
         }
 
         const slot = { versionId: record.id, dataset: spec.dataset, scopeCode: PROVINCE_SCOPE } as const;
+        const current = await repository.findCurrentBatch(slot, tx);
+        if (current) {
+            const hashes = (current.files ?? [])
+                .map((file) => file.sha256)
+                .filter((hash) => hash.length > 0);
+            if (hashes.length === 0) {
+                throw new AppError(
+                    "CONFLICT",
+                    "Batch master aktif tidak memiliki hash file sumber — impor dihentikan",
+                );
+            }
+            if (hashes.includes(input.sourceFile.sha256)) {
+                return {
+                    alreadyApplied: true,
+                    batchId: current.id,
+                    versionCode: record.code,
+                    dataset: spec.dataset,
+                    rowCount: current.rowCount,
+                    stats: current.stats,
+                };
+            }
+        }
         await repository.supersedeCurrentBatch(slot, tx);
         const batch = await repository.createMasterBatch(
             {

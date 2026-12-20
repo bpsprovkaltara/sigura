@@ -1,7 +1,6 @@
+import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GIS_ENDPOINTS } from "@/shared/contracts/gis/endpoint-manifest";
-import { PrismaService } from "../../services/gis/src/prisma/prisma.service";
-import { ThematicService } from "../../services/gis/src/thematic/thematic.service";
 import { useWebIntegrationDatabase } from "./web-database";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
@@ -12,10 +11,9 @@ const code = "2098.1";
 const otherCode = "2098.2";
 const codes = [code, otherCode];
 const columns = [{ key: "jumlah", label: "Jumlah", type: "number" }];
-let prisma: PrismaService;
+let prisma: PrismaClient;
 let gisPrisma: typeof import("@/infrastructure/database/gis-prisma").gisPrisma;
 let get: typeof import("@/app/api/gis/thematic/datasets/route").GET;
-let legacy: ThematicService;
 let desaId: string;
 let kabupatenId: string;
 
@@ -29,11 +27,10 @@ async function cleanup() {
 }
 
 beforeAll(async () => {
-  prisma = new PrismaService({ datasources: { db: { url: useWebIntegrationDatabase() } } });
+  prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
   vi.stubEnv("NEXTAUTH_SECRET", "thematic-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ GET: get } = await import("@/app/api/gis/thematic/datasets/route"));
-  legacy = new ThematicService(prisma);
   await cleanup();
 
   const first = await prisma.wilkerstatVersion.create({ data: { code, year: 2098, semester: 1, status: "ARCHIVED" } });
@@ -73,10 +70,10 @@ describe("GET /api/gis/thematic/datasets", () => {
     getServerSession.mockResolvedValue({ user: { id: "thematic-integration-user", role: "ENUMERATOR" } });
     const response = await get(request(`?version=${code}&level=DESA&level=KABUPATEN`));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(JSON.parse(JSON.stringify(await legacy.listDatasets(code))));
+    expect((await response.json()).map((dataset: { id: string }) => dataset.id)).toEqual(expect.arrayContaining([desaId, kabupatenId]));
   });
 
-  it("preserves the Nest list payload and filters for a signed-in non-admin", async () => {
+  it("lists dataset metadata and filters for a signed-in non-admin", async () => {
     getServerSession.mockResolvedValue({ user: { id: "thematic-integration-user", role: "ENUMERATOR" } });
     for (const [level, expectedIds] of [
       [undefined, [kabupatenId, desaId]],
@@ -89,7 +86,6 @@ describe("GET /api/gis/thematic/datasets", () => {
       const response = await get(request(`?${query}`));
       expect(response.status).toBe(200);
       const data = await response.json();
-      expect(data).toEqual(JSON.parse(JSON.stringify(await legacy.listDatasets(code, level))));
       expect(data.map((dataset: { id: string }) => dataset.id)).toEqual(expectedIds);
       expect(data).toContainEqual(expect.objectContaining({
         id: desaId, columns, version: { code, status: "ARCHIVED" }, _count: { rows: 1 },

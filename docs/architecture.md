@@ -1,121 +1,106 @@
-# Arsitektur SIGURA
+# SIGURA architecture
 
-## Prinsip
+## Principles
 
-SIGURA memisahkan proses Next.js dan NestJS GIS, dengan database bersama. Refactor menuju core bebas framework sudah berjalan pada sebagian fitur; struktur target tidak berarti seluruh UI/modul lama sudah dipindahkan.
+Next.js serves both the web interface and GIS endpoints. Application composition connects the domain to infrastructure. Some legacy modules still access older adapters.
 
-| Lapisan | Arah dependensi |
+| Layer | Dependency direction |
 |---|---|
-| `src/core` | Entity, port repository, use case dan AppError; bebas Next/React/Prisma |
-| `src/application/composition` | Merakit use case core dan adapter |
-| `src/infrastructure` | Implementasi persistence, auth, parser impor; bergantung core |
-| `src/app` dan presentation target | Auth, validasi, rendering dan pemetaan HTTP melalui composition |
+| `src/core` | Entities, repository ports, use cases and AppError, independent of Next/React/Prisma |
+| `src/application/composition` | Assembles core use cases and adapters |
+| `src/infrastructure` | Persistence, auth and import adapters depend on core |
+| `src/app` and target presentation | Auth, validation, rendering and HTTP mapping use composition |
 
 ## Tech stack
 
-Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, Bun 1.3.14 (package manager dan runtime) dan NestJS 10. Lockfile root `bun.lock`; [README](../README.md#teknologi) merangkum stack. PostgreSQL/PostGIS menyimpan JSONB dan geometri; Redis dipakai cache/rate limit; Dexie menyimpan outbox di browser.
+Next 16.3.3, React 19.2.8, Prisma 5.22.0, TypeScript 5.9.3, Vitest 4.1.8, and Bun 1.3.14 are recorded in `bun.lock` and manifests. PostgreSQL/PostGIS stores JSONB and geometry, Redis supports cache/rate limiting, and Dexie stores the browser outbox.
 
 ## System context
 
 ```mermaid
 flowchart LR
-  Admin["Admin / reviewer"] --> Web["Next.js: kegiatan, form, review"]
-  Petugas["Enumerator PWA / publik online"] --> Web
-  Web --> DB["PostgreSQL + PostGIS"]
-  Web --> Redis["Redis"]
-  Web --> Proxy["Proxy GIS server"]
-  Proxy --> GIS["NestJS GIS :4000"]
-  Konsumen["Konsumen eksternal: API key"] --> GIS
-  GIS --> DB
+  Admin[Admin / reviewer] --> Web[Next.js web]
+  Enumerator[Enumerator PWA / online public] --> Web
+  Web --> DB[(PostgreSQL / PostGIS)]
+  Web --> Redis
+  Web --> GIS[Next.js GIS routes]
+  GIS --> Policy[Session and role checks]
+  Policy --> UseCases[Composed use cases]
+  UseCases --> DB
 ```
 
-Browser tidak menyimpan key GIS. Enumerator dan reviewer/admin menggunakan session; pengisian publik memiliki boundary anonim dan online tersendiri.
+Enumerators and reviewers use sessions. Public submissions have separate form-mode, schema and rate-limit checks.
 
-## Struktur dan lapisan
+## Structure and layers
 
-- `src/app`: route/page kelompok admin, lapangan dan publik, HTTP API, login, pengguna, peta.
-- `src/core`: kontrak area/Wilkerstat, entity, repository port dan use case.
-- `src/application/composition` dan `policies`: perakitan dependency dan policy akses GIS.
-- `src/infrastructure/database/repositories/spatial`: adapter SQL PostGIS yang sudah dipindahkan, termasuk Wilkerstat.
-- `src/interface-adapters/http`: pemetaan AppError menjadi response.
-- `src/shared/contracts/gis`: manifest endpoint area dan parser query; `shared-kernel`/shared menampung kontrak bersama.
-- `src/modules`, `src/components`, `src/hooks`, `src/lib`: implementasi fitur/UI yang masih aktif; presentation tetap target, belum folder UI utama.
-- `services/gis/src`: module/controller Nest untuk wilayah, thematic, auth dan Prisma; beberapa parser menjadi adapter atas implementasi root.
-- `prisma`, `scripts`, `tests/architecture`, `tests/contracts`: data, operasi dan pemeriksaan kontrak.
+- `src/app` contains admin, field and public pages, HTTP routes, login and maps.
+- `src/core` contains area/Wilkerstat contracts, entities, repository ports and use cases; `src/application/composition` assembles them and GIS access policies.
+- `src/infrastructure/database/repositories/spatial` contains PostGIS adapters, including Wilkerstat, area detection, submission points and attachments. Parameterized non-spatial SQL may live in other repository adapters when Prisma is insufficient; SQL never belongs in pages, components, controllers or business modules.
+- `src/interface-adapters/http` maps domain errors to responses; `src/shared/contracts/gis` holds area endpoint contracts and parsers.
+- `src/modules`, `src/components`, `src/hooks` and `src/lib` contain active legacy UI and feature code; presentation is still a target, not the principal UI directory.
+- `src/app/api/gis` contains HTTP handlers. `prisma`, `scripts`, `tests/architecture` and `tests/contracts` hold schema, operational tools and contract checks.
 
-Raw SQL spasial berada di adapter `src/infrastructure/database/repositories/spatial/`, termasuk deteksi wilayah dan titik Submission serta Attachment. Rilis Wilkerstat dijalankan use case core lewat adapter itu; service Nest hanya meneruskan. SQL non-spasial berparameter boleh berada di adapter repository lain di `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup, misalnya filter dan pencarian JSONB submission. Jangan menaruh SQL pada page, komponen, controller, atau modul bisnis lain.
+### Domain patterns
 
-## Pola per domain
+Use the existing domain pattern and keep HTTP concerns in route handlers.
 
-Proses Next.js dan NestJS tetap berjalan selama migrasi GIS bertahap. Route yang sudah dipindah memakai session NextAuth; endpoint Nest yang tersisa tetap memakai JWT atau API key. Core hexagonal wajib untuk jalur Wilkerstat, Areas, dan SQL spasial. Tiga pola hidup hari ini. Salin pola domain yang sama; jangan membuat module Nest untuk fitur kegiatan Next.
+| Domain | Entry and persistence |
+|---|---|
+| Area reads | Next.js handlers use area policies and the `areas()` composition entry |
+| Wilkerstat changes and release | Privileged Next.js routes use `wilkerstat()` and a repository adapter |
+| Projects | Next actions and activity pages use `projects()` and `PrismaProjectRepository` |
+| Forms, versions and assignments | Next actions and builder/assignment/field pages use `forms()` and `PrismaFormRepository` |
+| Submission review and query | Next actions, pages and export use `submissions()` and `PrismaSubmissionRepository` |
+| Submit and sync | `/api/submissions` and `/api/submissions/sync` use `createWithStatusLog` in one transaction with spatial adapter |
+| Users | Admin routes and NextAuth use `users()` and `PrismaUserRepository`; registration is retired with 410 |
+| Export, search and field pages | `projects()`, `submissions()` and `forms().forEnumerator()` |
+| Thematic | Next.js routes under `/api/gis/thematic`, `thematic()` composition and core use cases such as `src/core/use-cases/thematic/list-datasets.ts` |
 
-| Domain | Pola hari ini | Entry | Persistence |
-|---|---|---|---|
-| Areas, baca session | composition | Route statis Next `src/app/api/gis/areas*` | `PrismaAreaRepository` lewat `areas()` |
-| Areas, API key | adapter Nest → core | `AreasController` | use case dan repository yang sama |
-| Mutasi dan rilis Wilkerstat | adapter Nest → core | Nest lewat `gis-proxy` | `PrismaWilkerstatRepository` |
-| Projects | composition (acuan) | Server Action `src/modules/projects` dan halaman `kegiatan` | `PrismaProjectRepository` lewat `projects()` |
-| Forms, FormVersion, Assignment | composition | Server Action `src/modules/forms`, halaman builder/assignments/isi/lapangan | `PrismaFormRepository` lewat `forms()` |
-| Review dan query submission | composition | Server Action `src/modules/submissions/actions.ts`, halaman data/review/peta, route export | `PrismaSubmissionRepository` lewat `submissions()` |
-| Submit dan sync submission | composition | Route `POST /api/submissions` dan `/api/submissions/sync` | `PrismaSubmissionRepository.createWithStatusLog` (satu transaksi; titik lewat adapter spasial) |
-| Users, CRUD admin dan login kredensial | composition | Route `/api/users`, `/api/users/[id]`, `authorize` NextAuth (`POST /api/users/register` dipensiunkan, 410) | `PrismaUserRepository` lewat `users()`; hash bcrypt diinjeksi |
-| Ekspor, search, halaman lapangan | composition | Route ekspor dan `/api/search`, halaman `lapangan/[projectSlug]/[formSlug]` | `projects()`, `submissions()`, `forms().forEnumerator()` |
-| Bacaan tematik (daftar dataset, template, rows, choropleth dataset dan master) | composition Next | Route Next `src/app/api/gis/thematic/**` (statis dan `[id]`) | `PrismaThematicRepository` lewat `thematic()` dan pool khusus GIS; XLSX dirender di `src/infrastructure/import/thematic` |
-| Mutasi dan dry-run tematik | service Nest | Nest lewat proxy | `this.prisma` di `ThematicService` |
+Live composition entries include `areas()`, `projects()`, `forms()`, `submissions()`, `users()`, `currentActor()` and `currentActorOrNull()`. Projects demonstrate the migration pattern: aggregate entity/port and actor-authorized use cases in core, Prisma repository in infrastructure, composition entry, boundary validation and error mapping. Test use cases with fake ports, actions with mocked composition and adapters on disposable databases.
 
-- Composition Next yang hidup: `areas()`, `thematic()`, `projects()`, `forms()`, `submissions()`, `users()`, `currentActor()` (session → `Actor`), `currentActorOrNull()`, dan `requireGisSession()`. HTTP Wilkerstat hanya di Nest. Jangan dokumentasikan `wilkerstat()` sebagai entry.
-- **Acuan migrasi modul (projects):** entity dan port per agregat di `src/core/entities` dan `src/core/repositories`; use case di `src/core/use-cases/<agregat>` menerima `Actor` dan memutuskan otorisasi (aturan bersama di `src/core/services`, misalnya `requireProjectAdmin`); adapter Prisma di `src/infrastructure/database/repositories/<agregat>`; satu entry composition. Server Action tetap memvalidasi Zod di boundary, mengambil actor lewat `currentActor()`, memanggil composition, dan memetakan `AppError` ke bentuk hasil lama. Halaman memanggil composition langsung. Test: use case dengan fake port, action dengan composition di-mock, adapter terhadap DB disposable. Use case baca submission (daftar, ekspor, pending, statistik) dan users juga menerima `Actor`; halaman tetap memeriksa actor dulu hanya untuk memilih redirect. Route yang perlu menolak sebelum membaca body (CRUD users) memeriksa role lebih dulu, lalu core memeriksa ulang.
-- **Pengecualian submit:** use case submit/sync mengembalikan union `SubmitResult` (`status`, `code`, `retryable`, `details`), bukan melempar `AppError`. Outbox offline bergantung pada kode dan `retryable` tersebut, dan `ErrorCode` tidak memuatnya. Route hanya meneruskan hasilnya.
-- Tidak ada lagi modul datar: `src/app`, `src/modules`, dan Server Action hanya memakai composition. Jangan membuat module Nest untuk fitur Next.
-- Kedua runtime memakai `src/core/use-cases/thematic/list-datasets` untuk daftar dataset; bacaan tematik lain di Next (rows, choropleth dataset, kolom dan choropleth master, template) memakai use case lain di `src/core/use-cases/thematic/`. `MASTER_COLUMNS` di `src/core/entities/thematic.ts` adalah cermin `ThematicService` selama keduanya hidup berdampingan — uji paritas integrasi menjaga isinya sama. Next memakai pool Prisma terpisah dengan maksimal lima koneksi; `DIRECT_DATABASE_URL` diutamakan, dengan `DATABASE_URL` sebagai fallback. Import, commit, dan dry-run dalam memori tetap di `ThematicService`.
-- Browser tidak memegang `GIS_API_KEY`. Proxy menambah Bearer session dan API key hanya di server. `JwtGuard` (ADMIN) dan `ApiKeyGuard` bukan fallback satu sama lain.
-- ESLint menolak `@/lib/prisma` di `src/app`, `src/modules`, `src/lib`, dan Server Action, baik import statis (`no-restricted-imports`) maupun `import()` dinamis (`no-restricted-syntax`); `import()` `@/infrastructure/**` juga ditolak di `src/app` dan `src/presentation`. Prisma hanya dipakai adapter infrastruktur dan composition; login kredensial NextAuth (`src/lib/auth.ts`) memanggil `users().authenticate`. `src/infrastructure` hanya bergantung ke core: ESLint menolak import `@/application/**`, `@/app/**`, `@/presentation/**`, `@/modules/**`, `@/components/**`, dan `@/lib/auth` dari sana; `requireInternalUser` menerima `authOptions` yang disuntikkan composition.
+Submit/sync use a `SubmitResult` union (`status`, `code`, `retryable`, `details`) rather than `AppError`; offline replay relies on that contract.
 
-## Aliran request
+## Request flow
 
 ```mermaid
 sequenceDiagram
   participant B as Browser
   participant N as Next route / action
   participant C as Composition / use case
-  participant D as PostgreSQL/PostGIS
-  B->>N: Session + query / envelope submission
-  N->>N: Auth, validasi dan scope
-  N->>C: Operasi domain dengan actor / versi pin
-  C->>D: Adapter parameterized / transaksi
-  D-->>C: Data dan hasil geometri
-  C-->>N: Hasil atau error domain
-  N-->>B: Response HTTP / revalidasi
+  participant D as PostgreSQL / PostGIS
+  B->>N: Session and query or submission
+  N->>N: Authenticate, validate and scope
+  N->>C: Domain operation with actor / pinned version
+  C->>D: Parameterized adapter / transaction
+  D-->>C: Data and geometry
+  C-->>N: Result or domain error
+  N-->>B: HTTP response / revalidation
 ```
 
-Route Next `/api/gis/areas`, `/api/gis/areas/list`, `/api/gis/areas/geojson`, dan seluruh `/api/gis/thematic/**` (termasuk rute dinamis `datasets/[id]/rows` dan `datasets/[id]/choropleth`) dicocokkan lebih dulu; rewrite `fallback` pada [next.config.ts](../next.config.ts) baru meneruskan URL GIS lain ke `/api/gis-proxy/[...path]`. Rewrite tidak boleh dipindah ke `afterFiles`: Next mengevaluasi `afterFiles` sebelum rute dinamis, sehingga `/api/gis/thematic/datasets/[id]/...` tidak akan pernah tercapai. Proxy menyalurkan Bearer token session dan API key server opsional ke Nest. Service Nest tidak mempunyai global prefix.
+Browser GIS requests use `src/lib/gis-client.ts`, and Next.js resolves GIS paths directly under `src/app/api/gis`. Public submissions and enumerator sync validate answers against the pinned `FormVersion`; server assigns metadata, geometry and status. Review and activity operations also use Server Actions.
 
-Submission publik melalui `POST /api/submissions`; outbox enumerator melalui `POST /api/submissions/sync`. Validasi jawaban selalu menggunakan FormVersion yang dipin. Metadata, geometri dan status ditentukan server. Review/audit dan fitur kegiatan juga menggunakan Server Action; [API](api.md) tidak menganggap setiap aksi sebagai route HTTP terpisah.
+## Security model
 
-## Model keamanan
+NextAuth uses HTTP-only cookies. GIS reads need an authenticated actor. Wilkerstat administration and thematic mutations use `requireGisAdmin`. Project membership defines access to each project, and assignment binds a user, form and area. See [agent invariants](../AGENTS.md#invariants-and-flows).
 
-NextAuth cookie httpOnly untuk web. Read GIS internal menerima actor valid ADMIN/SUPERVISOR/ENUMERATOR. Bacaan tematik (daftar dataset, template, rows, choropleth dataset dan master) memakai `requireGisSession()` (401 tanpa session valid atau secret terkonfigurasi); route baca area tetap memakai `currentActor()`. Mutasi Next GIS nantinya dapat memakai `requireGisAdmin()` (403 untuk non-admin). Mutasi GIS Nest tetap memakai JwtGuard yang mensyaratkan ADMIN. ApiKeyGuard membandingkan SHA-256 `X-API-Key` dengan ApiClient aktif. Keduanya tidak saling fallback. RBAC kegiatan berasal dari ProjectMember, assignment dari user × form × wilayah. [AGENTS](../AGENTS.md#invariant-dan-alur) menyimpan larangan melemahkan invariant.
+## External integrations
 
-## Integrasi eksternal
+Redis, PostgreSQL, uploads and the browser cache have separate failure modes. Surface errors explicitly. Release readiness requires an ACTIVE Wilkerstat version with areas.
 
-GIS, Redis, PostgreSQL, unggahan dan cache browser merupakan boundary berbeda. Proxy mempertahankan status/content-type/cache-control upstream. Jalur proxy saat ini tidak memiliki pemetaan kegagalan jaringan khusus; jangan menganggap kegagalan upstream menjadi data kosong yang berhasil. Readiness deployment menolak ketiadaan wilayah ACTIVE ber-Area.
+## Lint contract
 
-## Kontrak lint
-
-[eslint.config.mjs](../eslint.config.mjs) membatasi import core, app, presentation target dan Server Action. App tidak mengimpor `@/infrastructure/**` apa pun (termasuk auth) atau menjalankan use case secara langsung; actor session diambil lewat `currentActor()` di composition; use case dirakit melalui composition. Aturan yang sama berlaku untuk `import()` dinamis.
-
-[allowlist](../eslint.legacy-allowlist.mjs): semua daftar kosong dan setiap `*_MAX` terkunci di 0, sehingga tidak ada pengecualian legacy. Batas umum file 600 baris, kecuali komponen UI/generated. Menambah pengecualian membuat lint dan test arsitektur gagal. Pemeriksaan arsitektur berada di `tests/architecture`.
+`eslint.config.mjs` enforces import boundaries, including dynamic imports: app and presentation do not access infrastructure directly, Server Actions do not import Prisma, and infrastructure does not depend on application, app, presentation, modules, components or auth. Composition injects `authOptions` and actors. `eslint.legacy-allowlist.mjs` has empty lists and zero maximums; new exceptions fail lint and architecture tests. The normal file limit is 600 lines except generated/UI components. See `tests/architecture`.
 
 ## Design decisions
 
-- Version pin menjaga jawaban historis dapat dibaca dan divalidasi terhadap schema asal.
-- Snapshot Area operasional dipisahkan dari registry batch impor agar audit dan release wilayah tidak tercampur.
-- Raw SQL diperlukan untuk Unsupported geometry Prisma, index GIST dan transaksi spasial.
-- Proses GIS tetap terpisah saat refactor web berlangsung; jangan mendokumentasikan endpoint eksternal Next yang belum ada.
-- Offline outbox per pengguna dan UUID client menjaga replay serta perpindahan session aman.
+- Version pinning keeps historic responses readable and valid against their original schemas.
+- Operational area snapshots are distinct from import registry batches for release auditability.
+- Raw SQL supports unsupported Prisma geometry, GIST indexes and spatial transactions.
+- GIS endpoints share the application session and database adapters.
+- Per-user outbox and client UUIDs protect replays across session changes.
 
-Belum ada ADR immutable dalam repo. Penambahan keputusan permanen berikutnya mengikuti `docs/decisions/NNNN-kebab-title.md` pada standar workspace.
+No immutable ADR exists in this revision. Future decisions follow the workspace ADR convention.
 
-## Pengecualian
+## Exceptions
 
-Route V1 tetap ada sebagai tombstone HTTP 410. Folder/source/spec untracked adalah WIP yang harus dijaga. Build GIS saat ini merujuk file migrasi yang hilang; lihat [operations](operations.md#build-dan-image). Pembaruan dokumentasi tidak memperbaiki runtime atau menyatakan target refactor selesai.
+Retired V1 handlers return HTTP 410. Preserve these responses when updating adjacent routes.

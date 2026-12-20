@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { PrismaFormRepository } from "@/infrastructure/database/repositories/forms/prisma-form-repository";
-import { integrationDatabaseUrl } from "../../services/gis/test/integration-database";
+import { integrationDatabaseUrl } from "../support/integration-database";
 
 const slug = "it-form-repository";
 let prisma: PrismaClient;

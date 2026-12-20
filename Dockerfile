@@ -5,9 +5,7 @@ FROM oven/bun:1.3.14-alpine AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
-# Copy package files (termasuk workspace member - wajib untuk frozen lockfile)
 COPY package.json bun.lock ./
-COPY services/gis/package.json services/gis/package.json
 
 # Use cache mount for bun's install cache
 RUN --mount=type=cache,target=/root/.bun/install/cache \

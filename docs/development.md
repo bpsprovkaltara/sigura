@@ -1,149 +1,126 @@
-# Development SIGURA
+# SIGURA development
 
-## Prasyarat
+## Prerequisites
 
-Bun 1.3.14 (`packageManager`; pnpm/npm ditolak `preinstall`), PostgreSQL dengan PostGIS, Redis dan environment lokal. `bun --version` harus cocok dengan manifest. Lockfile `bun.lock`.
+Install Bun 1.3.14 or later, PostgreSQL with PostGIS and Redis. `packageManager` and `engines` in `package.json` specify Bun; `bun.lock` records dependencies.
 
-## Setup lokal
+## Local setup
 
-```bash
+```sh
 bun install --frozen-lockfile
 cp .env.production.example .env
 ```
 
-Development memakai PostgreSQL/PostGIS native di mesin lokal, tanpa Docker. Contoh macOS:
+Prepare a local PostGIS development database. For example on macOS:
 
-```bash
+```sh
 brew install postgresql@16 postgis
 brew services start postgresql@16
 createdb sigura_dev
 ```
 
-Isi DATABASE_URL ke database development tersebut (mis. `postgresql://localhost:5432/sigura_dev`), REDIS_URL lokal, NEXTAUTH_URL=http://localhost:3000 dan NEXTAUTH_SECRET yang dibuat lewat `openssl rand -base64 32`. Isi ADMIN_EMAIL/PASSWORD/NAME untuk akun pertama; contoh file tidak berisi credential siap pakai.
+Set `NODE_ENV=development`. Set `DATABASE_URL` to the local database without a query string, since the application adds pool settings to the URL. Configure local `REDIS_URL`, `NEXTAUTH_URL=http://localhost:3000`, and an auth secret from `openssl rand -base64 32` as `NEXTAUTH_SECRET`. Set the initial `ADMIN_EMAIL`, `ADMIN_PASSWORD` of at least 12 characters and, optionally, `ADMIN_NAME`.
 
-```bash
-bunx prisma generate
+```sh
+bun --bun prisma generate
 bun run db:push
 bun run setup:postgis
+# New email only. An existing account causes this script to log ADMIN_PASSWORD.
 bun run create:admin
-bun run dev:all
+bun run dev
 ```
 
-Web :3000, GIS :4000. db:push hanya database development yang sengaja dipilih. Impor master nyata lewat UI/alur GIS, cek readiness lalu release versi; jangan membuat area sintetis. Docker tidak dipakai untuk development maupun test. Dockerfile dan Compose hanya untuk deployment.
+Web and GIS endpoints share port 3000. Use `db:push` only with a new local development database. Import approved area master data, verify readiness and release the version before collecting area-scoped data.
 
 ## Environment
 
-[operations](operations.md#environment-variables) memetakan environment. GIS_URL default http://localhost:4000; GIS_API_KEY hanya server dan harus cocok dengan ApiClient aktif untuk endpoint konsumen. Browser tidak membaca key tersebut. HTTPS lokal ada di [setup](setup/https-setup.md).
+[Operations](operations.md#environment-variables) lists the server environment. See [local HTTPS](setup/https-setup.md) for development certificates.
 
 ## Scripts
 
-Sumber [package.json](../package.json); semua script root:
+Root scripts from [package.json](../package.json):
 
-| Script | Perintah manifest / makna |
+| Script | Manifest command |
 |---|---|
-| dev | `bun --bun next dev` |
-| dev:gis | `bun --filter sigura-gis dev` |
-| dev:all | `concurrently -k -n web,gis -c blue,green "bun --bun next dev" "bun --filter sigura-gis dev"` |
-| dev:https | `concurrently -k -n web,https -c blue,green "bun --bun next dev" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
-| build | `prisma generate && bun --bun next build --webpack` |
-| start | `bun --bun next start` |
-| lint | `eslint` |
-| type-check | `tsc --noEmit` |
-| test | `bun node_modules/vitest/vitest.mjs run`, vitest dipanggil sebagai file agar selalu berjalan di Bun |
-| test:watch | `bun node_modules/vitest/vitest.mjs` |
-| test:coverage | `bun node_modules/vitest/vitest.mjs run --coverage` |
-| test:integration:setup | `bun services/gis/test/setup-integration-db.ts` |
-| test:integration | `bun run test:integration:setup && bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts` |
-| test:e2e | `bun run test:integration:setup && bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts services/gis/src/wilkerstat/wilkerstat.controller.e2e.spec.ts` |
-| db:seed | `bun prisma/seed.ts` |
-| db:push | `prisma db push`, development saja |
-| db:studio | `prisma studio` |
-| setup:postgis | `bun scripts/setup-postgis.ts` |
-| test:e2e:web | `playwright test`, smoke matriks peran di Chromium headless |
-| test:gis:integration | `bun --filter sigura-gis test:integration` |
-| test:detect | `bun scripts/test-detect-area.ts`, diagnostik DB |
-| retire:v1 | `bun scripts/retire-v1.ts`, audit read-only tanpa flag |
-| test:db | `bun scripts/test-db.ts`, diagnostik DB |
-| create:admin | `bun scripts/create-admin.ts` |
-| create:api-client | `bun scripts/create-api-client.ts` |
-| seed:bps-users | `bun scripts/seed-bps-users.ts` |
+| `preinstall` | `bunx only-allow bun` |
+| `dev` | `bun --bun next dev` |
+| `dev:https` | `concurrently -k -n web,https -c blue,green "bun --bun next dev" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
+| `build` | `prisma generate && bun --bun next build --webpack` |
+| `start` | `bun --bun next start` |
+| `lint` | `eslint` |
+| `type-check` | `tsc --noEmit` |
+| `test` | `bun node_modules/vitest/vitest.mjs run` |
+| `test:watch` | `bun node_modules/vitest/vitest.mjs` |
+| `test:coverage` | `bun node_modules/vitest/vitest.mjs run --coverage` |
+| `test:integration:setup` | `prisma generate && bun tests/support/setup-integration-db.ts` |
+| `test:integration` | `bun run test:integration:setup && bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts` |
+| `db:seed` | `bun prisma/seed.ts` |
+| `db:push` | `prisma db push` |
+| `db:studio` | `prisma studio` |
+| `setup:postgis` | `bun scripts/setup-postgis.ts` |
+| `test:e2e:web` | `scripts/browser-slot.sh playwright test` |
+| `test:detect` | `bun scripts/test-detect-area.ts` |
+| `retire:v1` | `bun scripts/retire-v1.ts` |
+| `test:db` | `bun scripts/test-db.ts` |
+| `create:admin` | `bun scripts/create-admin.ts` |
+| `seed:bps-users` | `bun scripts/seed-bps-users.ts` |
 
-Package GIS: dev `bun --watch --env-file=../../.env run src/main.ts`, start `bun --env-file=../../.env run src/main.ts`, typecheck/type-check `tsc --noEmit`, prisma:generate `prisma generate --schema=../../prisma/schema.prisma`. Scripts test, test:coverage, test:integration:setup, test:integration, test:e2e meneruskan ke script root dengan `bun run --cwd ../..`; mereka bukan `bun test` atau suite unit khusus GIS yang terisolasi.
+## Branching and commits
 
-## Branching dan commit
+CI runs on pull requests and pushes to main; deployment is triggered by main or manually. Branch naming and commit conventions are operator-maintained and not set here. Do not commit, push or merge without instruction or overwrite another worktree's changes.
 
-Workflow deployment dipicu push main/manual; CI pada pull request dan push main. Konvensi nama branch dan commit belum dipelihara — diisi operator. Jangan commit/push/merge tanpa instruksi. Jangan menimpa working tree orang lain.
+## Adding a feature
 
-## Alur menambah fitur
+1. Inspect current code, schema and tests; identify ownership and invariants.
+2. Add a failing behavior/contract test, then core entity, port and use case as needed.
+3. Review additive SQL and validate schema changes on disposable PostGIS.
+4. Implement adapter and composition; authenticate, validate and map results at route/action boundaries.
+5. Verify pinned versions, project scope, offline idempotency and auth boundaries; update durable docs.
+6. Run relevant gates and review the diff. The architecture allowlist is empty and locked at zero.
 
-Langkah 1–6 di bawah berlaku untuk pola hexagonal: Wilkerstat, Areas, SQL spasial, serta projects, forms, review/query dan submit submission, users, ekspor, search, dan halaman lapangan. Tidak ada modul datar yang tersisa.
+### New feature patterns
 
-1. Baca working tree, schema dan kontrak test terbaru; tentukan invariant serta ownership.
-2. Tambahkan test kontrak/perilaku yang gagal; core entity/port/use case mendahului adapter dan composition.
-3. Bila perlu data baru, review SQL aditif dan schema; validasi pada PostGIS disposable.
-4. Tambahkan adapter/composition; route/action melakukan auth, validasi dan pemetaan hasil; UI menerima data/endpoint.
-5. Verifikasi versi pin, scope kegiatan, offline/idempotensi dan boundary auth; perbarui dokumen durabel.
-6. Jalankan quality gate relevan dan review diff. Allowlist arsitektur kosong dan terkunci; jangan menambah pengecualian.
+Use the [domain patterns](architecture.md#domain-patterns). In Wilkerstat and thematic GIS handlers, enforce session and role checks before calling composition. These modules use a separate Prisma pool with up to five connections. It prefers `DIRECT_DATABASE_URL` and falls back to `DATABASE_URL`. Area reads through `areas()` use the web pool. Projects, forms and review use server actions. The submission spatial adapter writes geometry in the same transaction as the status log.
 
-## Fitur baru — pilih pola
+## Code conventions
 
-Tiga pola hidup hari ini. Salin pola domain yang sama; jangan meratakan semua fitur ke composition Next atau ke module Nest. Matriks lengkap ada di [Pola per domain](architecture.md#pola-per-domain).
-
-- Wilkerstat dan Areas: Nest + use case `src/core`. HTTP Wilkerstat hanya di Nest. Jangan menambah composition Next untuk Wilkerstat.
-- Projects, forms, review: Server Action `src/modules` (Zod) → composition → use case core → adapter Prisma, mengikuti [acuan migrasi](architecture.md#pola-per-domain). Jangan membuat module Nest.
-- Submission yang menulis geometri: use case submit di core; titik PostGIS ditulis adapter spasial di dalam transaksi `createWithStatusLog`.
-- Bacaan tematik (dataset, template, rows, choropleth): route Next di `src/app/api/gis/thematic/**`; mutasi (import, commit, update, hapus) tetap service Nest lewat proxy + hook di `src/lib/gis-client.ts`; status saat ini ada di [Pola per domain](architecture.md#pola-per-domain).
-
-Composition Next yang hidup: `areas()`, `thematic()`, `projects()`, `forms()`, `submissions()`, `users()`, dan `currentActor()`. ESLint menolak `@/lib/prisma` (import statis maupun `import()`) di `src/app`, `src/modules`, dan Server Action; allowlist di `eslint.legacy-allowlist.mjs` kosong dan terkunci di 0.
-
-## Konvensi kode
-
-TypeScript, React App Router dan NestJS per package. Core bebas framework/Prisma. App/presentation, `src/modules`, `src/lib`, dan Server Action tidak mengakses database konkret; `@/lib/prisma` hanya dipakai infrastruktur dan composition. Raw SQL spasial hanya di adapter spasial; SQL non-spasial berparameter boleh di adapter repository `src/infrastructure/database/repositories/` bila Prisma Client tidak cukup (mis. pencarian `data::text ILIKE` submission). Pertahankan function kecil, error eksplisit dan input immutable. Nama identifier runtime tidak diterjemahkan untuk dokumentasi. Komponen shadcn/Radix menggunakan token semantik [DESIGN](../DESIGN.md), bukan warna baru untuk menyesuaikan dokumen.
+Use TypeScript and the existing Next.js App Router patterns. Keep core independent of frameworks and Prisma. App, presentation, modules, lib and actions do not access concrete databases; spatial SQL belongs in spatial adapters. Parameterized non-spatial SQL may live in repository adapters when Prisma is insufficient. Keep functions small, errors explicit and caller input immutable. Use semantic design tokens from [DESIGN](../DESIGN.md).
 
 ## Testing
 
-```bash
+```sh
 bun run test
 bun run lint
 bun run type-check
-bun --filter sigura-gis type-check
 bun run test:coverage
 bun run build
 ```
 
-Pilih checks sesuai perubahan. Untuk perubahan dokumentasi saja, periksa tautan relatif, heading yang sudah ada di file, kecocokan perintah dengan `package.json`, dan `git diff --check`. Full test atau build aplikasi tidak wajib. Unit Vitest menggunakan config root; integrasi memakai config terpisah.
+Choose checks according to scope. Documentation changes require claims, links, headings, command checks and `git diff --check`. Integration/E2E requires a local disposable `TEST_DATABASE_URL` without query/fragment and `TEST_DATABASE_DISPOSABLE=1`; helpers derive worktree-specific `sigura_<slug>_test` and `_migration_test`. Application `DATABASE_URL` is never a fallback. See [testing](testing.md).
 
-Integration/E2E memerlukan TEST_DATABASE_URL PostgreSQL lokal tanpa query parameter/fragment dan TEST_DATABASE_DISPOSABLE=1. URL cukup menunjuk server; helper menurunkan `sigura_<slug>_test` dan `sigura_<slug>_migration_test` dari slug worktree lalu membuatnya bila belum ada, jadi worktree paralel tidak berbagi DB. DATABASE_URL aplikasi tidak pernah fallback. Rincian dan akun uji ada di [testing](testing.md).
-
-```bash
-cp .env.test.example .env.test   # isi USER
+```sh
+cp .env.test.example .env.test   # set USER
 set -a; . ./.env.test; set +a
 bun run test:integration
-bun run test:e2e
 ```
 
-Test integrasi web (`tests/integration/`) memanggil route handler dan adapter Next asli. `useWebIntegrationDatabase()` di `tests/integration/web-database.ts` menimpa `DATABASE_URL` dan `DIRECT_DATABASE_URL` dengan `TEST_DATABASE_URL` yang lolos aturan di atas dan mematikan Redis, sebelum handler di-import dinamis. Session di-mock. Characterization test submit dan sync (`POST /api/submissions`, `/api/submissions/sync`) menjaga idempotensi, versi pin, mode, lokasi, wilayah, dan assignment pada use case submit di core:
+Web integration tests use actual Next handlers and adapters, a disposable database and mocked session. Submit/sync tests protect idempotency, pinned version, mode, location, area and assignment. For example:
 
-```bash
+```sh
 bun run test:integration:setup
-bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
+bun --bun vitest run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
 ```
 
-Ganti contoh credential sesuai DB disposable. Test memodifikasi schema/data; jangan menunjuk DB development bersama/produksi. Kontrak mencakup release/readiness, transaksi/lock, batch superseded, migrasi dan auth HTTP GIS. Root test:e2e adalah HTTP Nest, bukan browser web.
-
-Target coverage >=80% untuk lines/functions/statements kode baru/berubah; config Vitest saat ini tidak mengaktifkan gate global. bunfig.toml GIS tidak dipakai Vitest. E2E web Playwright (`bun run test:e2e:web`) baru mencakup smoke matriks peran; lihat [testing](testing.md#e2e-web). Smoke eksplisit untuk publish, lapangan offline→online/cold relaunch, review, ekspor dan peta; jangan menyatakan test browser lulus tanpa menjalankannya.
+[Web E2E](testing.md#web-e2e) is a role-matrix smoke, so explicitly verify affected publish, offline, review, export and map journeys rather than claiming unrun browser tests.
 
 ## Debugging
 
-- Session GIS 401: cek session internal; key eksternal tidak menggantikan login.
-- GIS key ditolak: cocokkan hash ApiClient aktif, bukan memasukkan key ke klien.
-- Form lama ditolak setelah publish: periksa snapshot/ID versi pin; jangan retarget submission.
-- Sync conflict: periksa clientSubmissionId dan formVersionId; konflik non-retryable bukan network retry.
-- Publish/kegiatan/form CONFLICT ("Versi baru saja dipublish, muat ulang", "Slug sudah dipakai…"): request lain menulis lebih dulu; constraint unik DB dipetakan ke pesan domain, bukan 500.
-- Review CONFLICT "Submission ini sudah direview": update status bersyarat `fromStatus`; reviewer kedua yang bersamaan ditolak tanpa StatusLog ganda.
-- Registry belum ready: periksa slot master/polygon/hash versi yang sama; jangan bypass gate.
-- GIS start tetapi request ber-API-key → 500 `reading 'apiClient'`: GIS dijalankan dengan `tsx`. Pakai `bun` dari `services/gis/`. `tests/integration/gis-runtime.integration.test.ts` menjaga ini. GIS tidak menjalankan migrasi.
+- GIS 401 or 403 responses indicate an absent session or unavailable role. Verify the local fixture and route policy.
+- Old form rejected: inspect the pinned snapshot/version; do not retarget submissions.
+- Sync conflict: inspect `clientSubmissionId` and `formVersionId`; non-retryable conflicts are not network retries.
+- Publish or slug conflicts can result from concurrent writes; unique constraints map to domain errors. A second concurrent review is rejected using conditional status updates, without duplicate status logs.
+- Registry not ready: inspect matching master, polygon and version hash; never bypass readiness.
 
-## Kontribusi
+## Contributing
 
-PR menjelaskan trigger, hasil, checks aktual dan keterbatasan. Jaga perubahan orang lain, immutable form/wilayah, owner outbox dan trust boundary. Reviu independen sebelum serah terima; bila sesi berjalan di herdr, reviu lewat annotator dan tangani `request_changes` atau `reject` sebelum melanjutkan. [AGENTS](../AGENTS.md#verifikasi) merinci matriks minimum.
+Describe the trigger, result, checks performed and limitations in the PR. Preserve other work, immutable form/area versions, outbox ownership and trust boundaries. Obtain independent review and address requested changes. [AGENTS](../AGENTS.md#verification) lists the minimum matrix.

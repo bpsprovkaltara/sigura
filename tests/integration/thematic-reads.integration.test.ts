@@ -1,7 +1,7 @@
+import * as XLSX from "xlsx";
+import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GIS_ENDPOINTS } from "@/shared/contracts/gis/endpoint-manifest";
-import { PrismaService } from "../../services/gis/src/prisma/prisma.service";
-import { ThematicService } from "../../services/gis/src/thematic/thematic.service";
 import { useWebIntegrationDatabase } from "./web-database";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
@@ -11,27 +11,15 @@ vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 const code = "2097.3";
 const enumerator = { user: { id: "thematic-reads-integration-user", role: "ENUMERATOR" } };
 const columns = [{ key: "jumlah", label: "Jumlah", type: "number" }];
-let prisma: PrismaService;
+let prisma: PrismaClient;
 let gisPrisma: typeof import("@/infrastructure/database/gis-prisma").gisPrisma;
 let template: typeof import("@/app/api/gis/thematic/template/route").GET;
 let rows: typeof import("@/app/api/gis/thematic/datasets/[id]/rows/route").GET;
 let choropleth: typeof import("@/app/api/gis/thematic/datasets/[id]/choropleth/route").GET;
 let masterColumns: typeof import("@/app/api/gis/thematic/master/columns/route").GET;
 let masterChoropleth: typeof import("@/app/api/gis/thematic/master/choropleth/route").GET;
-let legacy: ThematicService;
 let desaDatasetId: string;
 
-const json = <T>(value: T) => JSON.parse(JSON.stringify(value)) as T;
-
-async function expectLegacyError(run: () => Promise<unknown> | unknown, status: number, message: string) {
-  try {
-    await run();
-  } catch (error) {
-    expect(error).toMatchObject({ status, response: { message } });
-    return;
-  }
-  expect.fail(`expected Nest HttpException ${status}`);
-}
 
 async function cleanup() {
   await prisma.thematicDataset.deleteMany({ where: { version: { code } } });
@@ -45,7 +33,7 @@ async function expectHttpError(response: Response, status: number, code: string,
 }
 
 beforeAll(async () => {
-  prisma = new PrismaService({ datasources: { db: { url: useWebIntegrationDatabase() } } });
+  prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
   vi.stubEnv("NEXTAUTH_SECRET", "thematic-reads-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ GET: template } = await import("@/app/api/gis/thematic/template/route"));
@@ -53,7 +41,6 @@ beforeAll(async () => {
   ({ GET: choropleth } = await import("@/app/api/gis/thematic/datasets/[id]/choropleth/route"));
   ({ GET: masterColumns } = await import("@/app/api/gis/thematic/master/columns/route"));
   ({ GET: masterChoropleth } = await import("@/app/api/gis/thematic/master/choropleth/route"));
-  legacy = new ThematicService(prisma);
   getServerSession.mockResolvedValue(enumerator);
   await cleanup();
 
@@ -108,35 +95,35 @@ describe("GET /api/gis/thematic/template", () => {
     expect(await response.json()).toMatchObject({ error: "UNAUTHORIZED" });
   });
 
-  it("serves the byte-identical workbook and Nest download headers for a signed-in non-admin", async () => {
+  it("serves a scoped workbook and download headers for a signed-in non-admin", async () => {
     for (const parent of [undefined, "6502000"]) {
       const query = new URLSearchParams({ version: code, level: "DESA", ...(parent ? { parent } : {}) });
       const response = await template(request(`?${query}`));
-      const expected = await legacy.buildTemplate(code, "DESA", parent);
 
       expect(response.status).toBe(200);
       expect(response.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      expect(response.headers.get("Content-Disposition")).toBe(`attachment; filename="${expected.filename}"`);
-      expect(Buffer.from(await response.arrayBuffer()).equals(expected.buffer)).toBe(true);
+      expect(response.headers.get("Content-Disposition")).toBe(`attachment; filename="template-tematik-desa${parent ? `-${parent}` : ""}.xlsx"`);
+      const workbook = XLSX.read(await response.arrayBuffer());
+      expect(workbook.SheetNames).toEqual(["Template"]);
+      expect(XLSX.utils.sheet_to_json(workbook.Sheets.Template, { header: 1 })).toEqual([
+        ["kode", "nama_wilayah", "indikator_1"],
+        ...(parent ? [["6502000001", "Desa D"]] : [
+          ["6501000001", "Desa A"], ["6501000002", "Desa B"],
+          ["6501000003", "Desa C"], ["6502000001", "Desa D"],
+        ]),
+      ]);
     }
   });
 
-  it("keeps the Nest error status and message for an unknown version, an invalid level, and an empty scope", async () => {
+  it("returns error status and message for an unknown version, an invalid level, and an empty scope", async () => {
     await expectHttpError(await template(request(`?version=2097.9&level=DESA`)), 404, "NOT_FOUND", "Versi 2097.9 tidak ditemukan");
-    await expectLegacyError(() => legacy.buildTemplate("2097.9", "DESA"), 404, "Versi 2097.9 tidak ditemukan");
 
     await expectHttpError(await template(request(`?version=${code}&level=kampung`)), 400, "VALIDATION", "Level tidak valid: kampung");
-    await expectLegacyError(() => legacy.buildTemplate(code, "kampung"), 400, "Level tidak valid: kampung");
 
     await expectHttpError(
       await template(request(`?version=${code}&level=DESA&parent=0000`)),
       400,
       "VALIDATION",
-      "Tidak ada wilayah yang cocok dengan versi/level/cakupan ini",
-    );
-    await expectLegacyError(
-      () => legacy.buildTemplate(code, "DESA", "0000"),
-      400,
       "Tidak ada wilayah yang cocok dengan versi/level/cakupan ini",
     );
   });
@@ -152,19 +139,26 @@ describe("GET /api/gis/thematic/datasets/:id/rows", () => {
     expect(response.status).toBe(401);
   });
 
-  it("preserves the Nest rows payload, with and without ?parent=", async () => {
+  it("lists area names and stored values, with and without ?parent=", async () => {
     for (const parent of [undefined, "6501000"]) {
       const query = parent ? `?parent=${parent}` : "";
       const response = await rows(request(query), context());
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(json(await legacy.datasetRows(desaDatasetId, parent)));
+      const expected = [
+        { areaCode: "6501000001", name: "Desa A", data: { jumlah: 10, keterangan: "-" } },
+        { areaCode: "6501000002", name: "Desa B", data: { jumlah: "20" } },
+        { areaCode: "6501000003", name: "Desa C", data: { jumlah: null } },
+      ];
+      expect(await response.json()).toEqual(parent ? expected : [
+        ...expected, { areaCode: "9999999999", name: "9999999999", data: { jumlah: 5 } },
+      ]);
     }
     const all = await (await rows(request(), context())).json();
     expect(all.find((row: { areaCode: string }) => row.areaCode === "9999999999")).toMatchObject({ name: "9999999999" });
     expect(await (await rows(request("?parent=6501000"), context())).json()).toHaveLength(3);
   });
 
-  it("keeps the Nest 404 for an unknown dataset", async () => {
+  it("returns 404 for an unknown dataset", async () => {
     const missing = { params: Promise.resolve({ id: "unknown-dataset" }) };
     await expectHttpError(
       await rows(new Request("http://localhost/api/gis/thematic/datasets/unknown-dataset/rows"), missing),
@@ -172,7 +166,6 @@ describe("GET /api/gis/thematic/datasets/:id/rows", () => {
       "NOT_FOUND",
       "Dataset tidak ditemukan",
     );
-    await expectLegacyError(() => legacy.datasetRows("unknown-dataset"), 404, "Dataset tidak ditemukan");
   });
 });
 
@@ -180,21 +173,22 @@ describe("GET /api/gis/thematic/datasets/:id/choropleth", () => {
   const request = (query: string) => new Request(`http://localhost${GIS_ENDPOINTS.thematicDatasets}/${desaDatasetId}/choropleth${query}`);
   const context = () => ({ params: Promise.resolve({ id: desaDatasetId }) });
 
-  it("preserves the Nest values and quantile breaks", async () => {
+  it("returns values and quantile breaks", async () => {
     const response = await choropleth(request("?column=jumlah"), context());
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(json(await legacy.choropleth(desaDatasetId, "jumlah")));
+    expect(await response.json()).toEqual({
+      column: "jumlah", values: { "6501000001": 10, "6501000002": 20, "9999999999": 5 },
+      breaks: [5, 5, 10, 10, 20, 20],
+    });
   });
 
-  it("keeps the Nest 400 for a missing column and for a column without numeric values", async () => {
+  it("returns 400 for a missing column and for a column without numeric values", async () => {
     await expectHttpError(await choropleth(request(""), context()), 400, "VALIDATION", "Query param 'column' wajib diisi");
-    await expectLegacyError(() => legacy.choropleth(desaDatasetId, ""), 400, "Query param 'column' wajib diisi");
 
     await expectHttpError(await choropleth(request("?column=keterangan"), context()), 400, "VALIDATION", "Tidak ada nilai numerik untuk kolom ini");
-    await expectLegacyError(() => legacy.choropleth(desaDatasetId, "keterangan"), 400, "Tidak ada nilai numerik untuk kolom ini");
   });
 
-  it("keeps the Nest 404 for an unknown dataset", async () => {
+  it("returns 404 for an unknown dataset", async () => {
     const missing = { params: Promise.resolve({ id: "unknown-dataset" }) };
     await expectHttpError(
       await choropleth(
@@ -205,53 +199,61 @@ describe("GET /api/gis/thematic/datasets/:id/choropleth", () => {
       "NOT_FOUND",
       "Dataset tidak ditemukan",
     );
-    await expectLegacyError(() => legacy.choropleth("unknown-dataset", "jumlah"), 404, "Dataset tidak ditemukan");
   });
 });
 
 describe("GET /api/gis/thematic/master/columns", () => {
   const request = (level: string) => new Request(`http://localhost${GIS_ENDPOINTS.thematicMasterColumns}?level=${level}`);
 
-  it("mirrors MASTER_COLUMNS from the Nest service for every level", async () => {
-    for (const level of ["DESA", "SLS", "SUB_SLS", "PROVINSI"]) {
+  it("returns supported master columns by level", async () => {
+    for (const [level, keys] of [
+      ["DESA", ["klas", "status_desa", "status_pem"]],
+      ["SLS", ["muatan", "luas", "kk", "jumlah_kk", "bstt", "jenis", "dominan"]],
+      ["SUB_SLS", ["muatan", "luas", "kk"]],
+      ["PROVINSI", []],
+    ] as const) {
       const response = await masterColumns(request(level));
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(json(legacy.masterColumns(level)));
+      expect((await response.json()).map((column: { key: string }) => column.key)).toEqual(keys);
     }
   });
 
-  it("keeps the Nest 400 for an invalid level", async () => {
+  it("returns 400 for an invalid level", async () => {
     await expectHttpError(await masterColumns(request("kampung")), 400, "VALIDATION", "Level tidak valid: kampung");
-    await expectLegacyError(() => legacy.masterColumns("kampung"), 400, "Level tidak valid: kampung");
   });
 });
 
 describe("GET /api/gis/thematic/master/choropleth", () => {
   const request = (query: string) => new Request(`http://localhost${GIS_ENDPOINTS.thematicMasterChoropleth}${query}`);
 
-  it("preserves the Nest numeric and categorical payloads, with and without ?parent=", async () => {
+  it("returns numeric and categorical values, with and without ?parent=", async () => {
     const cases = [
       { level: "SLS", column: "luas", parent: undefined },
       { level: "SLS", column: "luas", parent: "6501000001" },
       { level: "DESA", column: "klas", parent: undefined },
       { level: "DESA", column: "status_desa", parent: "6501000" },
     ] as const;
-    for (const { level, column, parent } of cases) {
+    const expected = [
+      { kind: "numeric", values: { "6501000001001": 12.5, "6501000001002": 30 }, breaks: [12.5, 12.5, 12.5, 30, 30, 30] },
+      { kind: "numeric", values: { "6501000001001": 12.5, "6501000001002": 30 }, breaks: [12.5, 12.5, 12.5, 30, 30, 30] },
+      { kind: "categorical", values: { "6501000001": "Swadaya", "6501000002": "Swasembada", "6501000003": "Swadaya" }, categories: ["Swadaya", "Swasembada"] },
+      { kind: "categorical", values: { "6501000001": "Perkotaan" }, categories: ["Perkotaan"] },
+    ];
+    for (const [index, { level, column, parent }] of cases.entries()) {
       const query = new URLSearchParams({ version: code, level, column, ...(parent ? { parent } : {}) });
       const response = await masterChoropleth(request(`?${query}`));
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(json(await legacy.masterChoropleth(code, level, column, parent)));
+      expect(await response.json()).toEqual({ column, ...expected[index] });
     }
   });
 
-  it("keeps the Nest 404 for an unknown version and the Nest 400 for an unavailable column", async () => {
+  it("returns 404 for an unknown version and 400 for an unavailable column", async () => {
     await expectHttpError(
       await masterChoropleth(request(`?version=2097.9&level=DESA&column=klas`)),
       404,
       "NOT_FOUND",
       "Versi 2097.9 tidak ditemukan",
     );
-    await expectLegacyError(() => legacy.masterChoropleth("2097.9", "DESA", "klas"), 404, "Versi 2097.9 tidak ditemukan");
 
     await expectHttpError(
       await masterChoropleth(request(`?version=${code}&level=DESA&column=luas`)),
@@ -259,6 +261,5 @@ describe("GET /api/gis/thematic/master/choropleth", () => {
       "VALIDATION",
       "Kolom luas tidak tersedia untuk level DESA",
     );
-    await expectLegacyError(() => legacy.masterChoropleth(code, "DESA", "luas"), 400, "Kolom luas tidak tersedia untuk level DESA");
   });
 });

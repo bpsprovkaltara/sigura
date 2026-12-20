@@ -5,11 +5,26 @@ export const GIS_ENDPOINTS = {
   areas: "/api/gis/areas",
   areasList: "/api/gis/areas/list",
   areasGeojson: "/api/gis/areas/geojson",
+  versions: "/api/gis/versions",
+  wilkerstatVersions: "/api/gis/wilkerstat/versions",
   thematicDatasets: "/api/gis/thematic/datasets",
   thematicTemplate: "/api/gis/thematic/template",
   thematicMasterColumns: "/api/gis/thematic/master/columns",
   thematicMasterChoropleth: "/api/gis/thematic/master/choropleth",
+  thematicImport: "/api/gis/thematic/import",
 } as const;
+
+export function wilkerstatMasterPath(code: string, dataset: string) {
+  return `${GIS_ENDPOINTS.wilkerstatVersions}/${encodeURIComponent(code)}/masters/${encodeURIComponent(dataset)}`;
+}
+
+export function wilkerstatMasterBatchesPath(code: string, dataset: string) {
+  return `${wilkerstatMasterPath(code, dataset)}/batches`;
+}
+
+export function wilkerstatSourceFilePath(batchId: string, fileId: string) {
+  return `/api/gis/wilkerstat/batches/${encodeURIComponent(batchId)}/files/${encodeURIComponent(fileId)}`;
+}
 
 /** Nest `@Query()` values → `URLSearchParams`. Skips `undefined`; keeps `""` so `required()` still fails. */
 export function toSearchParams(record: Record<string, string | undefined>): URLSearchParams {
@@ -187,4 +202,20 @@ export function parseThematicDatasetId(id: string | undefined): string {
     throw new AppError("NOT_FOUND", "Dataset tidak ditemukan");
   }
   return id;
+}
+
+function emptyToUndefined(value: string | null): string | undefined {
+  return value || undefined;
+}
+
+/** `GET .../masters/:dataset?page=&pageSize=&q=&kdkab=&kdkec=&kddesa=` — angka dinormalisasi di use case seperti Nest. */
+export function parseMasterRowsQuery(params: URLSearchParams) {
+  return {
+    page: Number(params.get("page") ?? "") || undefined,
+    pageSize: Number(params.get("pageSize") ?? "") || undefined,
+    q: emptyToUndefined(params.get("q")),
+    kdkab: emptyToUndefined(params.get("kdkab")),
+    kdkec: emptyToUndefined(params.get("kdkec")),
+    kddesa: emptyToUndefined(params.get("kddesa")),
+  };
 }

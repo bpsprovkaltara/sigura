@@ -6,8 +6,7 @@ export const TEMPLATE_CONTENT_TYPE = "application/vnd.openxmlformats-officedocum
 
 /**
  * Serialisasi template ke workbook xlsx satu sheet "Template" (header dari kunci baris,
- * sel `indikator_1` kosong). Byte deterministik untuk baris yang sama — uji paritas
- * integrasi membandingkannya langsung dengan hasil Nest `buildTemplate`.
+ * sel `indikator_1` kosong). Byte deterministik untuk baris yang sama.
  */
 export function renderTemplateWorkbook(rows: readonly ThematicTemplateRow[]): Buffer {
   const sheet = XLSX.utils.json_to_sheet([...rows]);

@@ -2,7 +2,6 @@ import { AppError } from "@/core/errors/app-error";
 import { GeoJsonGeometry } from "@/core/entities/wilkerstat/types";
 
 export const MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024;
-export const MAX_PACKAGE_TOTAL_BYTES = 50 * 1024 * 1024;
 export const MAX_GEOJSON_FEATURES = 20_000;
 export const MAX_XLSX_ROWS = 50_000;
 export const MAX_COORDINATE_POSITIONS_PER_FEATURE = 250_000;
@@ -14,21 +13,6 @@ const MAX_ARCHIVE_ENTRY_BYTES = 64 * 1024 * 1024;
 const MAX_COMPRESSION_RATIO = 200;
 const END_OF_CENTRAL_DIRECTORY = 0x06054b50;
 const CENTRAL_DIRECTORY_ENTRY = 0x02014b50;
-
-export function assertPackageBufferLimits(files: Record<string, Buffer | undefined>): void {
-    const entries = Object.entries(files).filter(
-        (entry): entry is [string, Buffer] => Buffer.isBuffer(entry[1])
-    );
-    for (const [label, buffer] of entries) {
-        if (buffer.length > MAX_IMPORT_FILE_BYTES) {
-            throw validationError(`File "${label}" melebihi batas 20MB`);
-        }
-    }
-    const totalBytes = entries.reduce((total, [, buffer]) => total + buffer.length, 0);
-    if (totalBytes > MAX_PACKAGE_TOTAL_BYTES) {
-        throw validationError("Total ukuran paket melebihi 50MB");
-    }
-}
 
 export function assertSpreadsheetArchiveLimits(buffer: Buffer, label: string): void {
     if (buffer.length < 4 || buffer.readUInt32LE(0) !== 0x04034b50) return;
@@ -52,7 +36,7 @@ export function assertSpreadsheetArchiveLimits(buffer: Buffer, label: string): v
 export function countGeometryPositions(geometry: GeoJsonGeometry, label: string, code: string): number {
     const polygons: unknown[] =
         geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-    if (polygons.length === 0) throw invalidCoordinates(label, code);
+    if (!Array.isArray(polygons) || polygons.length === 0) throw invalidCoordinates(label, code);
 
     let positions = 0;
     for (const polygonValue of polygons) {

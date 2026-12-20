@@ -11,6 +11,9 @@ import {
   parseThematicMasterColumnsQuery,
   parseThematicTemplateQuery,
   toSearchParams,
+  wilkerstatMasterBatchesPath,
+  wilkerstatMasterPath,
+  wilkerstatSourceFilePath,
 } from "./endpoint-manifest";
 
 function parsePage(record: Record<string, string | undefined>) {
@@ -92,6 +95,21 @@ describe("parseThematicDatasetsQuery", () => {
     expect(GIS_ENDPOINTS.thematicTemplate).toBe("/api/gis/thematic/template");
     expect(GIS_ENDPOINTS.thematicMasterColumns).toBe("/api/gis/thematic/master/columns");
     expect(GIS_ENDPOINTS.thematicMasterChoropleth).toBe("/api/gis/thematic/master/choropleth");
+    expect(GIS_ENDPOINTS.thematicImport).toBe("/api/gis/thematic/import");
+    expect(GIS_ENDPOINTS.versions).toBe("/api/gis/versions");
+    expect(GIS_ENDPOINTS.wilkerstatVersions).toBe("/api/gis/wilkerstat/versions");
+  });
+});
+
+describe("path impor master Wilkerstat", () => {
+  it("membangun path master, batches, dan unduhan file sumber", () => {
+    expect(wilkerstatMasterPath("2098.1", "mbs-bs2020")).toBe(
+      "/api/gis/wilkerstat/versions/2098.1/masters/mbs-bs2020",
+    );
+    expect(wilkerstatMasterBatchesPath("2098.1", "mfd")).toBe(
+      "/api/gis/wilkerstat/versions/2098.1/masters/mfd/batches",
+    );
+    expect(wilkerstatSourceFilePath("batch-1", "file-1")).toBe("/api/gis/wilkerstat/batches/batch-1/files/file-1");
   });
 });
 

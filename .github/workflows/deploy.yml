@@ -20,7 +20,6 @@ jobs:
           POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
           NEXTAUTH_URL=${{ secrets.NEXTAUTH_URL }}
           NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
-          GIS_API_KEY=${{ secrets.GIS_API_KEY }}
           ADMIN_EMAIL=${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
           ADMIN_NAME=${{ vars.ADMIN_NAME }}
@@ -84,7 +83,7 @@ jobs:
 
       - name: Apply additive runtime migration
         run: |
-          docker compose exec -T app ./node_modules/.bin/prisma db execute \
+          docker compose exec -T app bun ./node_modules/prisma/build/index.js db execute \
             --schema=prisma/schema.prisma \
             --file=prisma/migrations/20260719000000_submission_idempotency_v1_retirement/migration.sql
 
