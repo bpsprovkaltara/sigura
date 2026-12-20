@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { REQUIRED_KABUPATEN_CODES } from "@/core/entities/wilkerstat/levels";
 import { hashCodeSet } from "./datasets";
 import { type BatchFacts, evaluateReadiness } from "./evaluate-readiness";

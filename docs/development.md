@@ -49,11 +49,12 @@ Root scripts from [package.json](../package.json):
 | `start` | `bun --bun next start` |
 | `lint` | `eslint` |
 | `type-check` | `tsc --noEmit` |
-| `test` | `bun node_modules/vitest/vitest.mjs run` |
-| `test:watch` | `bun node_modules/vitest/vitest.mjs` |
-| `test:coverage` | `bun node_modules/vitest/vitest.mjs run --coverage` |
+| `test` | `bun run test:unit && bun run test:integration` |
+| `test:unit` | `bun scripts/test.ts unit` |
+| `test:watch` | `bun test --watch --isolate --path-ignore-patterns 'tests/integration/**' src/ tests/` |
+| `test:coverage` | `bun scripts/test.ts unit --coverage` |
 | `test:integration:setup` | `prisma generate && bun tests/support/setup-integration-db.ts` |
-| `test:integration` | `bun run test:integration:setup && bun node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts` |
+| `test:integration` | `bun run test:integration:setup && bun scripts/test.ts integration` |
 | `db:seed` | `bun prisma/seed.ts` |
 | `db:push` | `prisma db push` |
 | `db:studio` | `prisma studio` |
@@ -89,7 +90,7 @@ Use TypeScript and the existing Next.js App Router patterns. Keep core independe
 ## Testing
 
 ```sh
-bun run test
+bun run test:unit
 bun run lint
 bun run type-check
 bun run test:coverage
@@ -108,7 +109,7 @@ Web integration tests use actual Next handlers and adapters, a disposable databa
 
 ```sh
 bun run test:integration:setup
-bun --bun vitest run --config vitest.integration.config.ts tests/integration/submissions.submit.integration.test.ts
+bun scripts/test.ts integration -- ./tests/integration/submissions.submit.integration.test.ts
 ```
 
 [Web E2E](testing.md#web-e2e) is a role-matrix smoke, so explicitly verify affected publish, offline, review, export and map journeys rather than claiming unrun browser tests.

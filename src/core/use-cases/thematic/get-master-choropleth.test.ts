@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { getMasterChoropleth } from "./get-master-choropleth";
 import { listMasterColumns } from "./list-master-columns";
 

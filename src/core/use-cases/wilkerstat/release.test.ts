@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { AppError } from "@/core/errors/app-error";
 import type { WilkerstatDataset } from "@/core/entities/wilkerstat/types";
 import type { BatchFacts } from "@/core/services/wilkerstat/evaluate-readiness";

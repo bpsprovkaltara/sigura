@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted } from "../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { currentActorOrNull, review, revalidatePath } = vi.hoisted(() => ({
+const { currentActorOrNull, review, revalidatePath } = hoisted(() => ({
   currentActorOrNull: vi.fn(),
   review: vi.fn(),
   revalidatePath: vi.fn(),

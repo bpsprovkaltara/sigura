@@ -1,10 +1,11 @@
 import * as XLSX from "xlsx";
 import { PrismaClient } from "@prisma/client";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../support/bun-compat";
 import { GIS_ENDPOINTS } from "@/shared/contracts/gis/endpoint-manifest";
 import { useWebIntegrationDatabase } from "./web-database";
 
-const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
+const { getServerSession } = hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
 vi.mock("@/lib/auth", () => ({ authOptions: {} }));
 
@@ -34,7 +35,7 @@ async function expectHttpError(response: Response, status: number, code: string,
 
 beforeAll(async () => {
   prisma = new PrismaClient({ datasources: { db: { url: useWebIntegrationDatabase() } } });
-  vi.stubEnv("NEXTAUTH_SECRET", "thematic-reads-integration-test");
+  stubEnv("NEXTAUTH_SECRET", "thematic-reads-integration-test");
   ({ gisPrisma } = await import("@/infrastructure/database/gis-prisma"));
   ({ GET: template } = await import("@/app/api/gis/thematic/template/route"));
   ({ GET: rows } = await import("@/app/api/gis/thematic/datasets/[id]/rows/route"));
@@ -76,7 +77,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  vi.unstubAllEnvs();
+  unstubAllEnvs();
   try {
     if (prisma) await cleanup();
   } finally {

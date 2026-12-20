@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import * as XLSX from "xlsx";
 import { PrismaClient } from "@prisma/client";
 import { wilkerstat } from "@/application/composition/wilkerstat";
@@ -266,7 +266,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
         expect(download.bytes.length).toBeGreaterThan(0);
 
         await registry.importMaster(VERSION, "mfd", mfdFile(3), ACTOR);
-        await expect(registry.downloadSourceFile(first.batchId, oldFileId)).rejects.toThrow("dikosongkan");
+        await expect(Promise.resolve(registry.downloadSourceFile(first.batchId, oldFileId))).rejects.toThrow("dikosongkan");
 
         const batches = await registry.listMasterBatches(VERSION, "mfd");
         expect(batches).toHaveLength(2);
@@ -321,16 +321,16 @@ describe("Registry Wilkerstat (PostGIS)", () => {
 
     test("import master gagal tidak menyisakan batch maupun baris", async () => {
         const broken = xlsx([{ semester: "2094_2", iddesa: "6501010001" }]);
-        await expect(registry.importMaster(VERSION, "mfd", broken, ACTOR)).rejects.toThrow();
+        await expect(Promise.resolve(registry.importMaster(VERSION, "mfd", broken, ACTOR))).rejects.toThrow();
         expect(await currentBatches()).toHaveLength(0);
         expect(await prisma.wilkerstatMasterRow.count({ where: { batch: { version: { code: VERSION } } } })).toBe(0);
     });
 
     test("polygon terkunci sampai msubsls dan mbs2020 ada", async () => {
         await registry.importMaster(VERSION, "mfd", mfdFile(), ACTOR);
-        await expect(
+        await expect(Promise.resolve(
             registry.importPolygon(VERSION, KAB, polygonPackage(), ACTOR)
-        ).rejects.toThrow("MSUBSLS");
+        )).rejects.toThrow("MSUBSLS");
     });
 
     test("paket polygon valid tersimpan dengan hash per layer", async () => {
@@ -359,9 +359,9 @@ describe("Registry Wilkerstat (PostGIS)", () => {
 
     test("geometri invalid menolak seluruh paket tanpa perbaikan otomatis", async () => {
         await importAllMasters();
-        await expect(
+        await expect(Promise.resolve(
             registry.importPolygon(VERSION, KAB, polygonPackage(KAB, { bowtie: true }), ACTOR)
-        ).rejects.toThrow("ditolak seluruhnya");
+        )).rejects.toThrow("ditolak seluruhnya");
 
         expect(await prisma.wilkerstatPolygonFeature.count()).toBe(0);
         const batches = await currentBatches();
@@ -454,7 +454,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
         await registry.importMaster(VERSION, "mbs-bs2020", mbs2020File(), ACTOR);
         await registry.importPolygon(VERSION, KAB, polygonPackage(), ACTOR);
 
-        await expect(registry.release(VERSION)).rejects.toThrow("Polygon 6502");
+        await expect(Promise.resolve(registry.release(VERSION))).rejects.toThrow("Polygon 6502");
         expect(await prisma.area.count({ where: { version: { code: VERSION } } })).toBe(0);
     });
 
@@ -515,7 +515,7 @@ describe("Registry Wilkerstat (PostGIS)", () => {
     });
 
     test("rollback menolak versi yang tidak pernah dirilis", async () => {
-        await expect(registry.rollback(VERSION)).rejects.toThrow("DRAFT");
+        await expect(Promise.resolve(registry.rollback(VERSION))).rejects.toThrow("DRAFT");
     });
 
     test("membatalkan versi menghapus seluruh batch registry", async () => {

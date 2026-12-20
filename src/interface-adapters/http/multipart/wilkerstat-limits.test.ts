@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import * as XLSX from "xlsx";
 import { AppError } from "@/core/errors/app-error";
 import {

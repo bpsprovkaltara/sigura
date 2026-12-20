@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { AreaFeatureCollection } from "@/lib/gis-client";
 import { CATEGORY_COLORS, COLORS, NO_DATA_COLOR, boundsOf, buildCategoricalFillColor, buildNumericFillColor } from "./map-style";
 import { computeStats } from "./ThematicStats";

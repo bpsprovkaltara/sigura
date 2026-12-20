@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted } from "../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { currentActor, create } = vi.hoisted(() => ({ currentActor: vi.fn(), create: vi.fn() }));
+const { currentActor, create } = hoisted(() => ({ currentActor: vi.fn(), create: vi.fn() }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/application/composition/auth", () => ({ currentActor }));

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../tests/support/bun-compat";
 
-const { getServerSession, masterColumns } = vi.hoisted(() => ({
+const { getServerSession, masterColumns } = hoisted(() => ({
   getServerSession: vi.fn(),
   masterColumns: vi.fn(),
 }));
@@ -25,13 +26,13 @@ function request(search = "") {
 describe("GET /api/gis/thematic/master/columns", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     masterColumns.mockReturnValue(desaColumns);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, use case tidak dipanggil", async () => {
     getServerSession.mockResolvedValue(null);

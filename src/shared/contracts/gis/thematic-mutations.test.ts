@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+import { fail } from "../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 import { parseThematicCommitBody, parseThematicImportId, parseThematicUpdateBody } from "./thematic-mutations";
 
@@ -65,7 +66,7 @@ describe("parseThematicImportId", () => {
         });
         continue;
       }
-      expect.fail("expected NOT_FOUND");
+      fail("expected NOT_FOUND");
     }
   });
 });

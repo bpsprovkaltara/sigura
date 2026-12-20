@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { getServerSession, buildTemplate } = vi.hoisted(() => ({
+const { getServerSession, buildTemplate } = hoisted(() => ({
   getServerSession: vi.fn(),
   buildTemplate: vi.fn(),
 }));
@@ -28,13 +29,13 @@ function request(search = "") {
 describe("GET /api/gis/thematic/template", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     buildTemplate.mockResolvedValue(template);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, template tidak dibangun", async () => {
     getServerSession.mockResolvedValue(null);
@@ -47,7 +48,7 @@ describe("GET /api/gis/thematic/template", () => {
   });
 
   test("secret kosong → 401 lewat handler, session tidak dibaca", async () => {
-    vi.stubEnv("NEXTAUTH_SECRET", "");
+    stubEnv("NEXTAUTH_SECRET", "");
 
     const response = await GET(request("?version=2026.1&level=DESA"));
 

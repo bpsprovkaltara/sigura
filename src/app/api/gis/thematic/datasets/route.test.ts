@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../tests/support/bun-compat";
 
-const { getServerSession, listDatasets } = vi.hoisted(() => ({
+const { getServerSession, listDatasets } = hoisted(() => ({
   getServerSession: vi.fn(),
   listDatasets: vi.fn(),
 }));
@@ -34,13 +35,13 @@ function request(search = "") {
 describe("GET /api/gis/thematic/datasets", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     listDatasets.mockResolvedValue([datasetRecord]);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, use case tidak dipanggil", async () => {
     getServerSession.mockResolvedValue(null);
@@ -53,7 +54,7 @@ describe("GET /api/gis/thematic/datasets", () => {
   });
 
   test("secret kosong → 401 lewat handler, session tidak dibaca", async () => {
-    vi.stubEnv("NEXTAUTH_SECRET", "");
+    stubEnv("NEXTAUTH_SECRET", "");
 
     const response = await GET(request());
 

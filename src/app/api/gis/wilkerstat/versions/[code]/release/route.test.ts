@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { getServerSession, release } = vi.hoisted(() => ({
+const { getServerSession, release } = hoisted(() => ({
   getServerSession: vi.fn(),
   release: vi.fn(),
 }));
@@ -23,8 +24,8 @@ function request() {
 describe("POST /api/gis/wilkerstat/versions/:code/release", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     release.mockResolvedValue({
       versionCode: "2097.1",
@@ -35,7 +36,7 @@ describe("POST /api/gis/wilkerstat/versions/:code/release", () => {
     });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);

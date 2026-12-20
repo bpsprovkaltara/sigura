@@ -1,6 +1,6 @@
 import { existsSync } from "fs";
 import path from "path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { deleteSavedImage, saveDataUrlImage } from "./local-storage";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads", "photos");

@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { getServerSession, masterChoropleth } = vi.hoisted(() => ({
+const { getServerSession, masterChoropleth } = hoisted(() => ({
   getServerSession: vi.fn(),
   masterChoropleth: vi.fn(),
 }));
@@ -28,13 +29,13 @@ function request(search = "") {
 describe("GET /api/gis/thematic/master/choropleth", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     masterChoropleth.mockResolvedValue(categorical);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, use case tidak dipanggil", async () => {
     getServerSession.mockResolvedValue(null);

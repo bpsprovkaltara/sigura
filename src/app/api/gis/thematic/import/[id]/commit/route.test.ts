@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../../tests/support/bun-compat";
 
-const { getServerSession, commit } = vi.hoisted(() => ({
+const { getServerSession, commit } = hoisted(() => ({
   getServerSession: vi.fn(),
   commit: vi.fn(),
 }));
@@ -32,13 +33,13 @@ function jsonRequest(body: unknown = mapping) {
 describe("POST /api/gis/thematic/import/:id/commit", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     commit.mockResolvedValue({ datasetId: "dataset-1", rowCount: 2, unmatchedCodes: [], duplicateCodes: [], mode: "new" });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, use case tidak dipanggil", async () => {
     getServerSession.mockResolvedValue(null);

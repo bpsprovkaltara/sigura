@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { PrismaClient } from "@prisma/client";
 import { PrismaSubmissionGeometryRepository } from "@/infrastructure/database/repositories/spatial/prisma-submission-geometry";
 import { PrismaSubmissionRepository } from "@/infrastructure/database/repositories/submissions/prisma-submission-repository";
@@ -55,11 +55,11 @@ describe("PrismaSubmissionRepository", () => {
     const all = await repository.listPage(projectId, {}, { limit: 10, offset: 0 });
     expect(all).toHaveLength(3);
     expect(all.find((row) => row.id === pendingId)).toMatchObject({ formVersion: 1, formName: "Form IT", status: "PENDING" });
-    await expect(repository.count(projectId, { status: "APPROVED" })).resolves.toBe(2);
-    await expect(repository.count(projectId, { search: "sari" })).resolves.toBe(1);
-    await expect(repository.count(projectId, { formId })).resolves.toBe(3);
-    await expect(repository.listPage(projectId, {}, { limit: 2, offset: 2 })).resolves.toHaveLength(1);
-    await expect(repository.listForExport(projectId, { status: "APPROVED" }, 1)).resolves.toHaveLength(1);
+    await expect(Promise.resolve(repository.count(projectId, { status: "APPROVED" }))).resolves.toBe(2);
+    await expect(Promise.resolve(repository.count(projectId, { search: "sari" }))).resolves.toBe(1);
+    await expect(Promise.resolve(repository.count(projectId, { formId }))).resolves.toBe(3);
+    await expect(Promise.resolve(repository.listPage(projectId, {}, { limit: 2, offset: 2 }))).resolves.toHaveLength(1);
+    await expect(Promise.resolve(repository.listForExport(projectId, { status: "APPROVED" }, 1))).resolves.toHaveLength(1);
   });
 
   it("stats: per status dan per FormVersion dengan nama form", async () => {
@@ -89,14 +89,14 @@ describe("PrismaSubmissionRepository", () => {
     ]);
     // ReviewQueue tidak memakai schema versi; payload RSC tidak membawanya.
     expect(pending[0].formVersion).toStrictEqual({ version: 1, form: { name: "Form IT" } });
-    await expect(repository.memberRole(adminId, projectId)).resolves.toBe("REVIEWER");
-    await expect(repository.findReviewRef(pendingId)).resolves.toEqual({ id: pendingId, projectId, projectSlug: slug, status: "PENDING" });
+    await expect(Promise.resolve(repository.memberRole(adminId, projectId))).resolves.toBe("REVIEWER");
+    await expect(Promise.resolve(repository.findReviewRef(pendingId))).resolves.toEqual({ id: pendingId, projectId, projectSlug: slug, status: "PENDING" });
 
     await repository.recordReview({ submissionId: pendingId, fromStatus: "PENDING", toStatus: "REJECTED", changedById: adminId, note: "buram" });
-    await expect(repository.findReviewRef(pendingId)).resolves.toMatchObject({ status: "REJECTED" });
+    await expect(Promise.resolve(repository.findReviewRef(pendingId))).resolves.toMatchObject({ status: "REJECTED" });
     const logs = await prisma.statusLog.findMany({ where: { submissionId: pendingId } });
     expect(logs).toMatchObject([{ fromStatus: "PENDING", toStatus: "REJECTED", changedById: adminId, note: "buram" }]);
-    await expect(repository.listPending(projectId)).resolves.toEqual([]);
+    await expect(Promise.resolve(repository.listPending(projectId))).resolves.toEqual([]);
   });
 
   it("dua review bersamaan: hanya satu yang berlaku, satu StatusLog", async () => {
@@ -109,16 +109,16 @@ describe("PrismaSubmissionRepository", () => {
       expect([...applied].sort()).toEqual([false, true]);
       const logs = await prisma.statusLog.findMany({ where: { submissionId: id } });
       expect(logs).toHaveLength(1);
-      await expect(repository.findReviewRef(id)).resolves.toMatchObject({ status: logs[0].toStatus });
+      await expect(Promise.resolve(repository.findReviewRef(id))).resolves.toMatchObject({ status: logs[0].toStatus });
       await prisma.submission.delete({ where: { id } });
     }
   });
 
   it("recordReview gagal di tengah → tidak ada perubahan setengah jadi", async () => {
     const [target] = await repository.listPage(projectId, { status: "APPROVED" }, { limit: 1, offset: 0 });
-    await expect(
+    await expect(Promise.resolve(
       repository.recordReview({ submissionId: target.id, fromStatus: "APPROVED", toStatus: "REVISION", changedById: "user-tidak-ada" }),
-    ).rejects.toThrow();
-    await expect(repository.findReviewRef(target.id)).resolves.toMatchObject({ status: "APPROVED" });
+    )).rejects.toThrow();
+    await expect(Promise.resolve(repository.findReviewRef(target.id))).resolves.toMatchObject({ status: "APPROVED" });
   });
 });

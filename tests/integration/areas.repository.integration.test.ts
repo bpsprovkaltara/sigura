@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { PrismaClient } from "@prisma/client";
 import { PrismaAreaRepository } from "@/infrastructure/database/repositories/spatial/prisma-area-repository";
 import { integrationDatabaseUrl } from "../support/integration-database";
@@ -35,10 +35,10 @@ afterAll(async () => {
 
 describe("PrismaAreaRepository", () => {
   it("reads versioned rows, paginates, and returns PostGIS GeoJSON", async () => {
-    await expect(repository.findVersion(versionCode)).resolves.toMatchObject({ id: versionId, status: "ACTIVE" });
-    await expect(repository.list({ versionId, level: "KABUPATEN", parentCode: "65" })).resolves.toHaveLength(2);
-    await expect(repository.listPage({ versionId, page: 2, pageSize: 1 })).resolves.toMatchObject({ total: 2, rows: [{ code: "6502" }] });
-    await expect(repository.geojson({ versionId, level: "KABUPATEN" })).resolves.toMatchObject({
+    await expect(Promise.resolve(repository.findVersion(versionCode))).resolves.toMatchObject({ id: versionId, status: "ACTIVE" });
+    await expect(Promise.resolve(repository.list({ versionId, level: "KABUPATEN", parentCode: "65" }))).resolves.toHaveLength(2);
+    await expect(Promise.resolve(repository.listPage({ versionId, page: 2, pageSize: 1 }))).resolves.toMatchObject({ total: 2, rows: [{ code: "6502" }] });
+    await expect(Promise.resolve(repository.geojson({ versionId, level: "KABUPATEN" }))).resolves.toMatchObject({
       type: "FeatureCollection",
       features: [{ properties: { code: "6501", name: "Kabupaten A", level: "KABUPATEN" } }],
     });

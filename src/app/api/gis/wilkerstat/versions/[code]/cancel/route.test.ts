@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../../tests/support/bun-compat";
 
-const { getServerSession, cancelVersion } = vi.hoisted(() => ({
+const { getServerSession, cancelVersion } = hoisted(() => ({
   getServerSession: vi.fn(),
   cancelVersion: vi.fn(),
 }));
@@ -22,13 +23,13 @@ function request() {
 describe("POST /api/gis/wilkerstat/versions/:code/cancel", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     cancelVersion.mockResolvedValue({ code: "2097.1", status: "CANCELLED" });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);

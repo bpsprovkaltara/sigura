@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "../../support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { list, listPage, geojson, requireInternalUser, requireGisRead } = vi.hoisted(() => ({
+const { list, listPage, geojson, requireInternalUser, requireGisRead } = hoisted(() => ({
   list: vi.fn(),
   listPage: vi.fn(),
   geojson: vi.fn(),

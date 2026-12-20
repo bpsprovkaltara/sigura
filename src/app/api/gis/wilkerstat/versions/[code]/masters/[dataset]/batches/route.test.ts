@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../../../../tests/support/bun-compat";
 
-const { getServerSession, listMasterBatches } = vi.hoisted(() => ({
+const { getServerSession, listMasterBatches } = hoisted(() => ({
   getServerSession: vi.fn(),
   listMasterBatches: vi.fn(),
 }));
@@ -24,13 +25,13 @@ function request() {
 describe("GET /api/gis/wilkerstat/versions/:code/masters/:dataset/batches", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     listMasterBatches.mockResolvedValue([]);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);

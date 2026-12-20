@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted, stubEnv, unstubAllEnvs } from "../../../../../../../../../tests/support/bun-compat";
 import { AppError } from "@/core/errors/app-error";
 
-const { getServerSession, importMaster, listMasterRows } = vi.hoisted(() => ({
+const { getServerSession, importMaster, listMasterRows } = hoisted(() => ({
   getServerSession: vi.fn(),
   importMaster: vi.fn(),
   listMasterRows: vi.fn(),
@@ -38,13 +39,13 @@ function multipartRequest() {
 describe("POST /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     importMaster.mockResolvedValue(imported);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401, badan dan use case tidak dibaca", async () => {
     getServerSession.mockResolvedValue(null);
@@ -63,7 +64,7 @@ describe("POST /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
   });
 
   test("secret kosong → 401, session tidak dibaca", async () => {
-    vi.stubEnv("NEXTAUTH_SECRET", "");
+    stubEnv("NEXTAUTH_SECRET", "");
     const request = headersRequest({ "content-type": "multipart/form-data; boundary=x" });
     const formData = vi.spyOn(request, "formData");
 
@@ -194,13 +195,13 @@ describe("POST /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
 describe("GET /api/gis/wilkerstat/versions/:code/masters/:dataset", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
-    vi.stubEnv("AUTH_SECRET", undefined);
+    stubEnv("NEXTAUTH_SECRET", "test-secret");
+    stubEnv("AUTH_SECRET", undefined);
     getServerSession.mockResolvedValue(admin);
     listMasterRows.mockResolvedValue({ batchId: "batch-1", dataset: "MFD", page: 1, pageSize: 50, total: 0, rows: [] });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   test("tanpa session → 401", async () => {
     getServerSession.mockResolvedValue(null);

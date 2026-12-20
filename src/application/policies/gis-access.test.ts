@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "bun:test";
+import { hoisted } from "../../../tests/support/bun-compat";
 
-const { requireInternalUser } = vi.hoisted(() => ({ requireInternalUser: vi.fn() }));
+const { requireInternalUser } = hoisted(() => ({ requireInternalUser: vi.fn() }));
 
 vi.mock("@/infrastructure/auth/require-internal-user", () => ({ requireInternalUser }));
 

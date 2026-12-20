@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { Actor } from "@/core/entities/actor";
 import type { UserDetail } from "@/core/entities/user";
 import type { UserPatch, UserRepository } from "@/core/repositories/user-repository";

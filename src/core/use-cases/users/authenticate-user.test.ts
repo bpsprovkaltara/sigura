@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { UserCredentials } from "@/core/entities/user";
 import { authenticateUser, type AuthenticateUserDeps } from "./authenticate-user";
 

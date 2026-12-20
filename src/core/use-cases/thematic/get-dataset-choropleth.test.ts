@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { toCategoryValue, toNumericValue } from "./choropleth-values";
 import { getDatasetChoropleth } from "./get-dataset-choropleth";
 import { quantileBreaks } from "./quantile-breaks";

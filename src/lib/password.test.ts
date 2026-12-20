@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { hashPassword, verifyPassword } from "./password";
 
 // Dibuat dengan library `bcrypt` 6 (Node), cost 10, sebelum migrasi ke Bun.

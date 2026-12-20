@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { correspondenceEntries } from "./correspondence";
 
 const previous = "idsubsls_94_1";

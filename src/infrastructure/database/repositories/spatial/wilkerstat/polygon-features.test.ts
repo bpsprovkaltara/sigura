@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "bun:test";
 import { AppError } from "@/core/errors/app-error";
 import type { PolygonFeature } from "@/core/repositories/wilkerstat-repository";
 import { polygonPreview, savePolygonFeatures } from "./polygon-features";

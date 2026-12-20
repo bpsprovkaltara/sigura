@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import type { ThematicCommitMapping, ThematicDryRunState } from "@/core/entities/thematic";
 import type {
   ThematicDatasetMutationRecord,

@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { outboxDb as OutboxDb } from "@/lib/outbox-db";
 import type { loadAreasDexie as LoadAreasDexie } from "./areas";
 
