@@ -36,6 +36,8 @@ Web and GIS endpoints share port 3000. Use `db:push` only with a new local devel
 
 [Operations](operations.md#environment-variables) lists the server environment. See [local HTTPS](setup/https-setup.md) for development certificates.
 
+Reaching the dev server through another host, such as a Cloudflare tunnel, needs two settings: `DEV_ALLOWED_ORIGINS=<host>` so Next serves its dev resources to that host, and `NEXTAUTH_URL` set to the same public URL. `dev` uses `--webpack` because Turbopack externals such as `@prisma/client` fail to resolve under the Bun runtime.
+
 ## Scripts
 
 Root scripts from [package.json](../package.json):
@@ -43,8 +45,8 @@ Root scripts from [package.json](../package.json):
 | Script | Manifest command |
 |---|---|
 | `preinstall` | `bunx only-allow bun` |
-| `dev` | `bun --bun next dev` |
-| `dev:https` | `concurrently -k -n web,https -c blue,green "bun --bun next dev" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
+| `dev` | `bun --bun next dev --webpack` |
+| `dev:https` | `concurrently -k -n web,https -c blue,green "bun --bun next dev --webpack" "local-ssl-proxy --source 3001 --target 3000 --cert certs/localhost+3.pem --key certs/localhost+3-key.pem --hostname 0.0.0.0"` |
 | `build` | `prisma generate && bun --bun next build --webpack` |
 | `start` | `bun --bun next start` |
 | `lint` | `eslint` |

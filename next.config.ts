@@ -85,6 +85,9 @@ const withPWA = withPWAInit({
 const nextConfig: NextConfig = {
   output: 'standalone', // Required for Docker deployment
 
+  // Dev only: hosts (e.g. a Cloudflare tunnel) allowed to load /_next dev resources; comma-separated.
+  allowedDevOrigins: process.env.DEV_ALLOWED_ORIGINS?.split(",").map(host => host.trim()).filter(Boolean),
+
   // Pin the workspace root so Turbopack does not walk the parent multi-repo tree.
   turbopack: {
     root: path.resolve(__dirname),
