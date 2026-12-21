@@ -157,10 +157,6 @@ jobs:
     env:
       TEST_DATABASE_DISPOSABLE: "1"
     steps:
-      - name: Forward local PostgreSQL to isolated service
-        run: |
-          node -e 'const n=require("node:net"); n.createServer(c=>{const s=n.connect(5432,"postgres");c.pipe(s);s.pipe(c);c.on("error",()=>s.destroy());s.on("error",()=>c.destroy())}).listen(15432,"127.0.0.1")' >/dev/null 2>&1 &
-          echo "TEST_DATABASE_URL=postgresql://sigura:sigura_ci@127.0.0.1:15432/" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -206,6 +202,12 @@ jobs:
           NEXTAUTH_SECRET: ci-nextauth-secret
           NEXTAUTH_URL: http://localhost:3000
         run: bun run build
+      - name: Forward local PostgreSQL to isolated service
+        run: |
+          node -e 'const n=require("node:net"); n.createServer(c=>{const s=n.connect(5432,"postgres");c.pipe(s);s.pipe(c);c.on("error",()=>s.destroy());s.on("error",()=>c.destroy())}).listen(15432,"127.0.0.1")' >"$RUNNER_TEMP/pg-forward.log" 2>&1 &
+          echo "TEST_DATABASE_URL=postgresql://sigura:sigura_ci@127.0.0.1:15432/" >> "$GITHUB_ENV"
+          for _ in $(seq 1 20); do node -e 'require("node:net").connect(15432,"127.0.0.1").on("connect",function(){this.destroy()}).on("error",()=>process.exit(1))' && exit 0; sleep 1; done
+          echo "PostgreSQL forwarder not reachable on 127.0.0.1:15432"; cat "$RUNNER_TEMP/pg-forward.log"; exit 1
       - name: Run web E2E role matrix
         env:
           E2E_SKIP_BUILD: "1"
