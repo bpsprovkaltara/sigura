@@ -88,6 +88,9 @@ const nextConfig: NextConfig = {
   // Dev only: hosts (e.g. a Cloudflare tunnel) allowed to load /_next dev resources; comma-separated.
   allowedDevOrigins: process.env.DEV_ALLOWED_ORIGINS?.split(",").map(host => host.trim()).filter(Boolean),
 
+  // Stop `next dev` rewriting the tracked AGENTS.md on every start (see also experimental.agentUpgrade).
+  agentRules: false,
+
   // Pin the workspace root so Turbopack does not walk the parent multi-repo tree.
   turbopack: {
     root: path.resolve(__dirname),
@@ -106,6 +109,7 @@ const nextConfig: NextConfig = {
   // Reduce bundle size
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+    agentUpgrade: false,
   },
 };
 
