@@ -131,7 +131,7 @@ components:
 
 A workspace for statistical field staff: activity lists, forms and submissions presented as procedures, not as a product sales page. The name comes from the consolidated incumbent design context. The Next.js visual system lives in `src/app/globals.css` and `src/components`.
 
-Navy `#1F3347` carries the structure: sidebar, primary buttons and header. Amber `#FEBD26` is the only accent, reserved for the active navigation item, focus ring, logo mark and collapsed sidebar button. Other surfaces stay quiet: near-white background, dark text, and white cards with hairline borders. The incumbent design documents reject marketing clichés (gradient text, uniform card grids, hero metric tiles, uppercase eyebrows) and faded government-portal blue.
+Navy `#1F3347` carries the structure: sidebar, primary buttons and header. Amber `#FEBD26` is the only accent, reserved for the active navigation item, focus ring and collapsed sidebar button. The logo mark has its own palette: forest `#1F5B3F`, leaf `#4F9A5B` and gold `#F0B429` on light surfaces, and `#F3F6EC`, `#86C28D` and `#F0B429` on dark ones. Other surfaces stay quiet: near-white background, dark text, and white cards with hairline borders. The incumbent design documents reject marketing clichés (gradient text, uniform card grids, hero metric tiles, uppercase eyebrows) and faded government-portal blue.
 
 **Key traits:**
 - Navy for structure; amber draws attention without covering large areas.
@@ -161,7 +161,7 @@ The institutional palette uses one structural dark color, one amber and cool neu
 - **Field Slate** (`#5B6B7A`): `--secondary`. Secondary buttons; not for large surfaces.
 
 ### Accent
-- **Field Amber** (`#FEBD26`): `--accent`, `--ring` and `--sidebar-primary`. Active navigation (`bg-accent` with `#000000` text), focus ring, sidebar logo and hover on inactive navigation (`hover:bg-sidebar-primary` with white text). `--sidebar-accent` (`#2C4157`) exists in CSS but is unused by components.
+- **Field Amber** (`#FEBD26`): `--accent`, `--ring` and `--sidebar-primary`. Active navigation (`bg-accent` with `#000000` text), focus ring and hover on inactive navigation (`hover:bg-sidebar-primary` with white text). `--sidebar-accent` (`#2C4157`) exists in CSS but is unused by components.
 
 ### Neutrals
 - **Cool Paper** (`oklch(0.98 0.003 250)`): `--background`.
@@ -175,7 +175,7 @@ The institutional palette uses one structural dark color, one amber and cool neu
 The light-theme destructive color is `oklch(0.577 0.245 27.325)` with `#FFFFFF` text.
 
 ### Rules
-**One Amber rule.** `#FEBD26` does not fill pages or default buttons. Existing code uses it for active navigation, idle-navigation hover, focus rings, the logo and the collapsed sidebar button.
+**One Amber rule.** `#FEBD26` does not fill pages or default buttons. Existing code uses it for active navigation, idle-navigation hover, focus rings and the collapsed sidebar button.
 
 In `.dark`, the sidebar stays `#1F3347` / `#FEBD26` / `#2C4157` / `#34506B`. Only application surfaces change:
 
