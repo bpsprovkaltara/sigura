@@ -15,6 +15,9 @@ export default async function proxy(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
 
   if (!token) {
+    // Halaman depan publik; pengguna yang sudah masuk diarahkan oleh app/page.tsx.
+    if (pathname === "/") return NextResponse.next();
+
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
