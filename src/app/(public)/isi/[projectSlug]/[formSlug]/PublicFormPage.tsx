@@ -4,15 +4,17 @@ import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
-import { Loader2, MapPin, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Loader2, RefreshCw, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { SectionCard } from "@/components/patterns/section-card";
+import { FieldPage } from "@/components/layout/FieldPage";
 import { FormRenderer } from "@/modules/forms/components/FormRenderer";
 import { useGeolocation } from "@/hooks/useGeolocation";
 
 const LocationPicker = dynamic(
   () => import("@/modules/submissions/components/LocationPicker").then((m) => m.LocationPicker),
-  { ssr: false, loading: () => <div className="h-64 w-full animate-pulse rounded-md bg-muted" /> }
+  { ssr: false, loading: () => <div className="h-64 w-full animate-pulse bg-muted" /> }
 );
 
 interface PublicFormPageProps {
@@ -87,9 +89,9 @@ export function PublicFormPage({
   if (done) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <Card className="max-w-sm text-center">
+        <Card variant="surface" className="max-w-sm text-center">
           <CardContent className="flex flex-col items-center gap-3 pt-6">
-            <CheckCircle2 className="size-12 text-green-600" />
+            <CheckCircle2 className="size-10 text-success" />
             <p className="font-semibold">Terima kasih!</p>
             <p className="text-sm text-muted-foreground">Data Anda sudah kami terima dan akan diverifikasi.</p>
           </CardContent>
@@ -99,22 +101,10 @@ export function PublicFormPage({
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-background">
-      <div className="mx-auto flex max-w-lg flex-col gap-4 p-4 pb-24">
-        <div>
-          <p className="text-sm text-muted-foreground">{projectName}</p>
-          <h1 className="text-xl font-bold">{formName}</h1>
-        </div>
+    <FieldPage title={formName} description={projectName}>
 
         {locationMode !== "none" && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                <MapPin className="size-4" />
-                Lokasi
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+          <SectionCard title="Lokasi" contentClassName="flex flex-col gap-3">
               {geo.status === "loading" && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="size-4 animate-spin" />
@@ -128,7 +118,7 @@ export function PublicFormPage({
                     {locationMode === "optional" && "Anda tetap bisa lanjut mengisi form."}
                   </p>
                   <Button type="button" variant="outline" size="sm" className="w-fit" onClick={geo.request}>
-                    <RefreshCw className="size-4" />
+                    <RefreshCw />
                     Coba lagi
                   </Button>
                 </div>
@@ -140,11 +130,10 @@ export function PublicFormPage({
                   onChange={(newLat, newLng) => setManualCoords({ lat: newLat, lng: newLng })}
                 />
               )}
-            </CardContent>
-          </Card>
+            </SectionCard>
         )}
 
-        <Card>
+        <Card variant="surface">
           <CardContent className="pt-6">
             <FormRenderer
               schema={schema}
@@ -156,7 +145,6 @@ export function PublicFormPage({
             />
           </CardContent>
         </Card>
-      </div>
-    </div>
-  );
+        </FieldPage>
+    );
 }

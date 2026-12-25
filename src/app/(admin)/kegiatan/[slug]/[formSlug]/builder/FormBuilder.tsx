@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { SectionCard } from "@/components/patterns/section-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -85,7 +86,7 @@ function ConditionEditor({
             onChange({ field: v, equals: parseConditionValue(target, firstValue) });
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder="Tanpa kondisi" />
           </SelectTrigger>
           <SelectContent>
@@ -102,7 +103,7 @@ function ConditionEditor({
             value={String(field.visibleWhen.equals)}
             onValueChange={(v) => onChange({ field: source.key, equals: parseConditionValue(source, v) })}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -179,13 +180,14 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
       toast.error(res.error);
       return;
     }
-    toast.success(`FormVersion v${res.version.version} dipublish`);
+    toast.success(`Versi v${res.version.version} diterbitkan`);
   }
 
   const fieldsPanel = (
     <div className="flex flex-col gap-3">
         {fields.map((field, i) => (
           <Card
+            variant="surface"
             key={field.uid}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -195,7 +197,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
             }}
             className={dragIndex === i ? "opacity-50" : undefined}
           >
-            <CardContent className="flex flex-col gap-3">
+            <CardContent className="flex flex-col gap-4 p-4 sm:p-6">
               <button
                 type="button"
                 draggable
@@ -210,7 +212,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                 <div className="flex flex-col gap-1.5">
                   <Label>Tipe</Label>
                   <Select value={field.type} onValueChange={(v) => update(i, { type: v as FieldType })}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -266,7 +268,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                     value={field.areaLevel ?? "SLS"}
                     onValueChange={(v) => update(i, { areaLevel: v as FieldConfig["areaLevel"] })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -313,7 +315,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                     disabled={i === 0}
                     aria-label="Pindah ke atas"
                   >
-                    <ArrowUp className="size-4" />
+                    <ArrowUp />
                   </Button>
                   <Button
                     type="button"
@@ -323,7 +325,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                     disabled={i === fields.length - 1}
                     aria-label="Pindah ke bawah"
                   >
-                    <ArrowDown className="size-4" />
+                    <ArrowDown />
                   </Button>
                   <Button
                     type="button"
@@ -333,7 +335,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                     disabled={fields.length === 1}
                     aria-label="Hapus field"
                   >
-                    <Trash2 className="size-4 text-destructive" />
+                    <Trash2 />
                   </Button>
                 </div>
               </div>
@@ -342,26 +344,20 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
         ))}
 
         <Button type="button" variant="outline" onClick={() => setFields((prev) => [...prev, emptyField()])}>
-          <Plus className="size-4" />
+          <Plus />
           Tambah Field
         </Button>
 
-        <Button type="button" onClick={onPublish} disabled={publishing} className="mt-2">
-          {publishing && <Loader2 className="size-4 animate-spin" />}
-          Publish Versi Baru
+        <Button type="button" onClick={onPublish} loading={publishing} className="mt-2">
+          Terbitkan Versi Baru
         </Button>
     </div>
   );
 
   const previewPanel = (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Preview</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <FormRenderer schema={schema} uiSchema={uiSchema} onSubmit={() => toast.info("Ini preview — tidak tersimpan")} />
-      </CardContent>
-    </Card>
+    <SectionCard title="Pratinjau" className="self-start">
+        <FormRenderer schema={schema} uiSchema={uiSchema} onSubmit={() => toast.info("Ini pratinjau, isian tidak disimpan")} />
+      </SectionCard>
   );
 
   return (
@@ -369,8 +365,8 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
       <div className="lg:hidden">
         <Tabs defaultValue="fields">
           <TabsList className="w-full">
-            <TabsTrigger value="fields" className="flex-1">Fields</TabsTrigger>
-            <TabsTrigger value="preview" className="flex-1">Preview</TabsTrigger>
+            <TabsTrigger value="fields" className="flex-1">Field</TabsTrigger>
+            <TabsTrigger value="preview" className="flex-1">Pratinjau</TabsTrigger>
           </TabsList>
           <TabsContent value="fields">{fieldsPanel}</TabsContent>
           <TabsContent value="preview">{previewPanel}</TabsContent>
@@ -387,8 +383,8 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
             <AlertDialogTitle>Hapus field ini?</AlertDialogTitle>
             <AlertDialogDescription>
               {deleteIndex !== null && fields[deleteIndex]?.label
-                ? `Field "${fields[deleteIndex].label}" akan dihapus dari form. Perubahan baru berlaku setelah kamu publish versi baru.`
-                : "Field akan dihapus dari form. Perubahan baru berlaku setelah kamu publish versi baru."}
+                ? `Field "${fields[deleteIndex].label}" akan dihapus dari form. Perubahan baru berlaku setelah versi baru diterbitkan.`
+                : "Field akan dihapus dari form. Perubahan baru berlaku setelah versi baru diterbitkan."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

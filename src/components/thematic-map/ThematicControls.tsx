@@ -1,6 +1,9 @@
 "use client";
 
-import { ChevronRight, Home, Info } from "lucide-react";
+import { ChevronRight, Home } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
@@ -10,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { useThematicMapStore, MASTER_DATASET_ID, type Basemap } from "@/modules/thematic/store";
 import type { AreaLevel, useDatasets, useMasterColumns, useVersions } from "@/lib/gis-client";
+import { statusEntry } from "@/lib/labels";
 import { LEVEL_LABEL } from "./map-style";
 
 type Dataset = NonNullable<ReturnType<typeof useDatasets>["data"]>[number];
@@ -28,17 +32,17 @@ export function ThematicSelectors({ versions, datasets, masterColumns, dataset, 
         useThematicMapStore();
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border p-3">
+        <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Versi wilkerstat</span>
+                <Label htmlFor="tema-versi">Versi wilkerstat</Label>
                 <Select value={versionCode ?? ""} onValueChange={setVersionCode}>
-                    <SelectTrigger>
+                    <SelectTrigger id="tema-versi" className="w-full">
                         <SelectValue placeholder="Versi wilkerstat" />
                     </SelectTrigger>
                     <SelectContent>
                         {versions?.map((v) => (
                             <SelectItem key={v.id} value={v.code}>
-                                {v.code} {v.status === "ACTIVE" ? "● aktif" : `(${v.status.toLowerCase()})`}
+                                {v.code} ({statusEntry("versi", v.status).label})
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -46,9 +50,9 @@ export function ThematicSelectors({ versions, datasets, masterColumns, dataset, 
             </div>
 
             <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Dataset tematik</span>
+                <Label htmlFor="tema-dataset">Dataset tematik</Label>
                 <Select value={datasetId ?? ""} onValueChange={setDatasetId} disabled={!versionCode}>
-                    <SelectTrigger>
+                    <SelectTrigger id="tema-dataset" className="w-full">
                         <SelectValue placeholder="Pilih dataset" />
                     </SelectTrigger>
                     <SelectContent>
@@ -63,13 +67,13 @@ export function ThematicSelectors({ versions, datasets, masterColumns, dataset, 
             </div>
 
             <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Indikator</span>
+                <Label htmlFor="tema-indikator">Indikator</Label>
                 <Select
                     value={columnKey ?? ""}
                     onValueChange={setColumnKey}
                     disabled={isMaster ? !masterColumns?.length : !dataset}
                 >
-                    <SelectTrigger>
+                    <SelectTrigger id="tema-indikator" className="w-full">
                         <SelectValue
                             placeholder={
                                 isMaster && masterColumns?.length === 0
@@ -98,15 +102,15 @@ export function ThematicSelectors({ versions, datasets, masterColumns, dataset, 
             </div>
 
             <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Basemap</span>
+                <Label htmlFor="tema-basemap">Peta dasar</Label>
                 <Select value={basemap} onValueChange={(v) => setBasemap(v as Basemap)}>
-                    <SelectTrigger>
+                    <SelectTrigger id="tema-basemap" className="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                        <SelectItem value="peta">Peta</SelectItem>
                         <SelectItem value="polos">Polos</SelectItem>
                         <SelectItem value="osm">OpenStreetMap</SelectItem>
-                        <SelectItem value="carto">Terang</SelectItem>
                         <SelectItem value="esri">Satelit</SelectItem>
                     </SelectContent>
                 </Select>
@@ -128,11 +132,11 @@ export function DrillBreadcrumb({ level, nameByCode, lockedBy }: DrillBreadcrumb
 
     return (
         <>
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border p-3 text-sm text-muted-foreground">
+            <nav aria-label="Jejak wilayah" className="flex flex-wrap items-center gap-1 border-t pt-4 text-sm text-muted-foreground">
                 <button
                     type="button"
                     onClick={() => jumpToDepth(0)}
-                    className="flex items-center gap-1 rounded px-1 hover:text-foreground"
+                    className="flex items-center gap-1 px-1 py-1 hover:text-foreground"
                 >
                     <Home className="h-3.5 w-3.5" />
                     {LEVEL_LABEL.KABUPATEN}
@@ -143,21 +147,22 @@ export function DrillBreadcrumb({ level, nameByCode, lockedBy }: DrillBreadcrumb
                         <button
                             type="button"
                             onClick={() => jumpToDepth(i + 1)}
-                            className="rounded px-1 hover:text-foreground"
+                            className="px-1 py-1 hover:text-foreground"
                         >
                             {nameByCode.get(code) ?? code}
                         </button>
                     </span>
                 ))}
-                <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs">Level: {LEVEL_LABEL[level]}</span>
-            </div>
+                <Badge variant="outline" className="ml-1">Level: {LEVEL_LABEL[level]}</Badge>
+            </nav>
 
             {lockedBy && (
-                <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-                    <Info className="h-4 w-4 shrink-0" />
-                    Drill-down berhenti di level {LEVEL_LABEL[lockedBy.level]} — level terdalam dataset
+                <Alert variant="info">
+                    <AlertDescription>
+                        Drill-down berhenti di level {LEVEL_LABEL[lockedBy.level]}, level terdalam dataset
                     &quot;{lockedBy.name}&quot;.
-                </div>
+                    </AlertDescription>
+                </Alert>
             )}
         </>
     );

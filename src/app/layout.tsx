@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/layout/Header";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { MobileNav } from "@/components/layout/MobileNav";
+import { AppFrame } from "@/components/layout/AppFrame";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { VersionChecker } from "@/components/VersionChecker";
 import { LegacyDatabaseCleanup } from "@/components/LegacyDatabaseCleanup";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const plexSans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-ibm-plex-sans" });
+const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-ibm-plex-mono" });
+const archivo = Archivo({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-archivo" });
 
 export const metadata: Metadata = {
   title: "SIGURA - Platform Pengumpulan Data Spasial",
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F7F8FA" },
-    { media: "(prefers-color-scheme: dark)", color: "#0E1721" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C0E0B" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -36,25 +36,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html
+      lang="id"
+      data-ds-theme="teknis"
+      className={`${plexSans.variable} ${plexMono.variable} ${archivo.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className={`${figtree.className} ${figtree.variable} antialiased`}>
+      <body className="antialiased">
         <ThemeProvider>
           <SessionProvider>
             <VersionChecker />
             <LegacyDatabaseCleanup />
-            <div className="flex h-screen w-full bg-background overflow-hidden">
-              <Sidebar />
-              <div className="flex flex-col flex-1 h-full w-full relative overflow-hidden">
-                <Header />
-                <main className="flex-1 relative w-full h-full overflow-y-auto overflow-x-hidden">
-                  {children}
-                </main>
-              </div>
-              <MobileNav />
-            </div>
+            <AppFrame>{children}</AppFrame>
             <Toaster />
           </SessionProvider>
         </ThemeProvider>

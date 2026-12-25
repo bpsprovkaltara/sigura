@@ -12,7 +12,7 @@ Purpose `any` PNGs in `public/` use `icon-SIZExSIZE.png` at 72, 96, 128, 144, 15
 2. Derive sizes from an adequately resolved source, preserving the logo palette in DESIGN and appropriate transparency.
 3. Inspect any/maskable icons on test devices and both themes.
 4. Check the manifest, service-worker registration/cache and install on a production build over test HTTPS. Development disables next-pwa and is not install evidence.
-5. Review manifest color changes separately. Current `theme_color` `#FE6D00` differs from the CSS amber token; this document records the drift without changing assets.
+5. Review manifest color changes separately. `theme_color` and `background_color` match the light canvas `#F8F9F6` in `src/app/layout.tsx`.
 
 ## References
 

@@ -33,7 +33,7 @@ export function PageBreadcrumb({ labelOverrides }: PageBreadcrumbProps) {
   const home = homeForRole(session?.user?.role);
 
   return (
-    <Breadcrumb>
+    <Breadcrumb className="border-b px-4 py-2.5 sm:px-6">
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
@@ -43,7 +43,7 @@ export function PageBreadcrumb({ labelOverrides }: PageBreadcrumbProps) {
         {segments.map((seg, i) => {
           const isLast = i === segments.length - 1;
           return (
-            <Fragment key={seg.href}>
+            <Fragment key={i}>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 {isLast ? (

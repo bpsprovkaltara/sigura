@@ -5,8 +5,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowUpDown, Download, Loader2, Pencil, Trash2, Inbox } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowUpDown, Download, Pencil, Table2, Trash2, Inbox } from "lucide-react";
+import { DataTableCard } from "@/components/patterns/data-table-card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -169,7 +170,7 @@ export function ThematicDataTable() {
 
     // Kelola dataset (rename/hapus) — level dataset, bukan level baris; disembunyikan untuk Master Wilkerstat.
     const datasetActionBar = !isMaster && dataset && (
-        <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+        <div className="flex items-center gap-2 border border-input bg-card py-2 pr-2 pl-4 text-sm">
             <span className="flex-1 truncate font-medium">{dataset.name}</span>
             <Button
                 size="sm"
@@ -180,13 +181,13 @@ export function ThematicDataTable() {
                     setEditing(true);
                 }}
             >
-                <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                <Pencil />
                 Ubah
             </Button>
             <AlertDialog>
                 <AlertDialogTrigger asChild>
-                    <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive">
-                        <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                    <Button size="sm" variant="ghost">
+                        <Trash2 />
                         Hapus
                     </Button>
                 </AlertDialogTrigger>
@@ -199,7 +200,7 @@ export function ThematicDataTable() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Batal</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => deleteMut.mutate()}>Hapus</AlertDialogAction>
+                        <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={() => deleteMut.mutate()}>Hapus</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -207,7 +208,7 @@ export function ThematicDataTable() {
             <Dialog open={editing} onOpenChange={setEditing}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Edit Dataset</DialogTitle>
+                        <DialogTitle>Ubah Dataset</DialogTitle>
                     </DialogHeader>
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-col gap-1.5">
@@ -220,8 +221,7 @@ export function ThematicDataTable() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button disabled={!editName || renameMut.isPending} onClick={() => renameMut.mutate()}>
-                            {renameMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        <Button loading={renameMut.isPending} disabled={!editName} onClick={() => renameMut.mutate()}>
                             Simpan
                         </Button>
                     </DialogFooter>
@@ -232,36 +232,35 @@ export function ThematicDataTable() {
 
     if (!columnKey) {
         return (
-            <div className="flex h-full flex-col gap-3">
+            <div className="flex flex-col gap-4">
                 {datasetActionBar}
-                <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-                    Pilih dataset dan indikator untuk melihat tabel.
-                </div>
+                <EmptyState icon={Table2} title="Pilih dataset dan indikator untuk melihat tabel" />
             </div>
         );
     }
 
     return (
-        <div className="flex h-full flex-col gap-3">
+        <div className="flex flex-col gap-4">
             {datasetActionBar}
             <div className="flex flex-wrap items-center gap-2">
                 <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama/kode wilayah"
+                    aria-label="Cari wilayah"
                     className="max-w-xs"
                 />
-                <Button variant="outline" size="sm" onClick={exportCsv} disabled={filtered.length === 0}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Export CSV
+                <Button variant="outline" onClick={exportCsv} disabled={filtered.length === 0}>
+                    <Download />
+                    Ekspor CSV
                 </Button>
-                <span className="text-sm text-muted-foreground">{filtered.length} wilayah</span>
+                <span className="text-sm text-muted-foreground">{nf.format(filtered.length)} wilayah</span>
             </div>
-            <div className="flex-1 overflow-auto rounded-lg border">
+            <DataTableCard>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Kode</TableHead>
+                            <TableHead className="pl-6">Kode</TableHead>
                             <TableHead>Nama Wilayah</TableHead>
                             <TableHead>
                                 <button
@@ -270,7 +269,7 @@ export function ThematicDataTable() {
                                     onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
                                 >
                                     {columnLabel}
-                                    <ArrowUpDown className="h-3.5 w-3.5" />
+                                    <ArrowUpDown className="size-3.5" />
                                 </button>
                             </TableHead>
                         </TableRow>
@@ -290,22 +289,22 @@ export function ThematicDataTable() {
                         {!isLoading && filtered.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={3}>
-                                    <EmptyState icon={Inbox} title="Tidak ada data" className="border-none" />
+                                    <EmptyState icon={Inbox} title="Tidak ada data" className="border-0" />
                                 </TableCell>
                             </TableRow>
                         )}
                         {filtered.map((r) => (
                             <TableRow key={r.code}>
-                                <TableCell className="font-mono text-xs">{r.code}</TableCell>
+                                <TableCell className="pl-6 font-mono text-xs">{r.code}</TableCell>
                                 <TableCell>{r.name}</TableCell>
-                                <TableCell>
+                                <TableCell className="pr-6 tabular-nums">
                                     {typeof r.value === "number" ? nf.format(r.value) : (String(r.value ?? "—"))}
                                 </TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
-            </div>
+            </DataTableCard>
         </div>
     );
 }

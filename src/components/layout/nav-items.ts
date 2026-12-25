@@ -1,5 +1,5 @@
 import {
-  Map as MapIcon,
+  LayoutDashboard,
   Users,
   User,
   Globe2,
@@ -16,17 +16,13 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   roles: string[];
-  /** Subset ditampilkan di bottom-bar mobile (MobileNav); Sidebar & drawer selalu render semua. */
+  /** Tampil juga di bilah bawah ponsel (MobileNav); sidebar selalu memuat semua. */
   primary?: boolean;
-  /**
-   * Submenu. Hanya dirender Sidebar (desktop) dan drawer Header; MobileNav
-   * memfilter `primary` sehingga bottom-bar tidak terpengaruh. Parent tetap
-   * punya href sendiri dan tetap bisa diklik.
-   */
+  /** Submenu sidebar. Induknya membuka submenu, bukan tautan, jadi halaman induk ada di anak pertama. */
   children?: NavItem[];
 }
 
-/** Satu sumber nav untuk Sidebar (desktop), MobileNav (bottom-bar), dan drawer Header mobile. */
+/** Satu sumber nav untuk AppFrame (sidebar, laci ponsel) dan MobileNav (bilah bawah). */
 export const navItems: NavItem[] = [
   {
     title: "Profil",
@@ -35,7 +31,7 @@ export const navItems: NavItem[] = [
     roles: ["SUPERVISOR", "ENUMERATOR"], // Non-admin only
   },
   {
-    title: "Users",
+    title: "Pengguna",
     href: "/users",
     icon: Users,
     roles: ["ADMIN"],
@@ -54,6 +50,7 @@ export const navItems: NavItem[] = [
     icon: Globe2,
     roles: ["ADMIN"],
     children: [
+      { title: "Ringkasan", href: "/wilkerstat", icon: LayoutDashboard, roles: ["ADMIN"] },
       { title: "Master File Desa", href: "/wilkerstat/mfd", icon: FileSpreadsheet, roles: ["ADMIN"] },
       { title: "Master Sub SLS", href: "/wilkerstat/msubsls", icon: FileSpreadsheet, roles: ["ADMIN"] },
       { title: "Master BS 2020", href: "/wilkerstat/mbs-bs2020", icon: FileSpreadsheet, roles: ["ADMIN"] },
@@ -78,5 +75,3 @@ export const navItems: NavItem[] = [
     primary: true,
   },
 ];
-
-export { MapIcon };

@@ -31,14 +31,14 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { ROLE_LABEL } from "@/lib/labels";
 
 const createUserSchema = z.object({
     name: z.string().min(1, "Nama harus diisi"),
     email: z.string().email("Email tidak valid"),
     password: z.string().min(6, "Password minimal 6 karakter"),
     role: z.enum(["ADMIN", "SUPERVISOR", "ENUMERATOR"], {
-        message: "Role harus dipilih",
+        message: "Peran harus dipilih",
     }),
     phone: z.string().optional(),
     nip: z.string().optional(),
@@ -89,7 +89,7 @@ export function CreateUserForm({
             }
 
             toast.success("Pengguna Berhasil Dibuat", {
-                description: `${data.name} telah ditambahkan sebagai ${data.role}.`,
+                description: `${data.name} telah ditambahkan sebagai ${ROLE_LABEL[data.role]}.`,
             });
 
             form.reset();
@@ -106,7 +106,7 @@ export function CreateUserForm({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle>Tambah Pengguna Baru</DialogTitle>
                     <DialogDescription>
@@ -123,7 +123,7 @@ export function CreateUserForm({
                                 <FormItem>
                                     <FormLabel>Nama Lengkap</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="John Doe" {...field} />
+                                        <Input {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -139,7 +139,7 @@ export function CreateUserForm({
                                     <FormControl>
                                         <Input
                                             type="email"
-                                            placeholder="john@example.com"
+                                            placeholder="nama@email.com"
                                             {...field}
                                         />
                                     </FormControl>
@@ -171,14 +171,14 @@ export function CreateUserForm({
                             name="role"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Role</FormLabel>
+                                    <FormLabel>Peran</FormLabel>
                                     <Select
                                         onValueChange={field.onChange}
                                         defaultValue={field.value}
                                     >
                                         <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Pilih role" />
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue placeholder="Pilih peran" />
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
@@ -202,7 +202,7 @@ export function CreateUserForm({
                                 <FormItem>
                                     <FormLabel>NIP (Opsional)</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="123456789" {...field} />
+                                        <Input {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -232,10 +232,7 @@ export function CreateUserForm({
                             >
                                 Batal
                             </Button>
-                            <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting && (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                )}
+                            <Button type="submit" loading={isSubmitting}>
                                 Simpan
                             </Button>
                         </DialogFooter>

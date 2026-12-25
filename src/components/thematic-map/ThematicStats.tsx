@@ -45,37 +45,34 @@ export function computeStats(
 
 export function ThematicStats({ stats, label, unit }: { stats: ThematicStatsData; label: string; unit?: string }) {
     return (
-        <div className="flex flex-col gap-2 rounded-lg border p-3">
-            <span className="text-xs font-medium text-muted-foreground">
+        <section className="flex flex-col gap-3 border-t pt-4">
+            <h2 className="mb-0 text-sm font-semibold">
                 Statistik {label}
                 {unit ? ` (${unit})` : ""}
-            </span>
+            </h2>
             {stats.kind === "numeric" ? (
                 <>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="rounded bg-muted px-2 py-1.5">
-                            <div className="text-muted-foreground">Min</div>
-                            <div className="font-medium">{nf.format(stats.min)}</div>
-                        </div>
-                        <div className="rounded bg-muted px-2 py-1.5">
-                            <div className="text-muted-foreground">Maks</div>
-                            <div className="font-medium">{nf.format(stats.max)}</div>
-                        </div>
-                        <div className="rounded bg-muted px-2 py-1.5">
-                            <div className="text-muted-foreground">Rata-rata</div>
-                            <div className="font-medium">{nf.format(stats.avg)}</div>
-                        </div>
-                        <div className="rounded bg-muted px-2 py-1.5">
-                            <div className="text-muted-foreground">Total</div>
-                            <div className="font-medium">{nf.format(stats.total)}</div>
-                        </div>
-                    </div>
+                    <dl className="grid grid-cols-2 gap-px border bg-border text-xs">
+                        {(
+                            [
+                                ["Minimum", stats.min],
+                                ["Maksimum", stats.max],
+                                ["Rata-rata", stats.avg],
+                                ["Total", stats.total],
+                            ] as const
+                        ).map(([name, value]) => (
+                            <div key={name} className="bg-card px-3 py-2">
+                                <dt className="text-muted-foreground">{name}</dt>
+                                <dd className="mt-0.5 font-display text-base font-bold">{nf.format(value)}</dd>
+                            </div>
+                        ))}
+                    </dl>
                     <div className="flex flex-col gap-1 text-xs">
-                        <span className="text-muted-foreground">Top 5</span>
+                        <span className="text-muted-foreground">Lima tertinggi</span>
                         {stats.top5.map((t, i) => (
                             <div key={t.code} className="flex items-center justify-between gap-2">
                                 <span className="truncate">{i + 1}. {t.name}</span>
-                                <span className="font-medium">{nf.format(t.value)}</span>
+                                <span className="font-medium tabular-nums">{nf.format(t.value)}</span>
                             </div>
                         ))}
                     </div>
@@ -84,13 +81,13 @@ export function ThematicStats({ stats, label, unit }: { stats: ThematicStatsData
                 <div className="flex flex-col gap-1 text-xs">
                     {stats.counts.map(({ category, count, color }) => (
                         <div key={category} className="flex items-center gap-2">
-                            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
+                            <span className="inline-block h-2.5 w-2.5 shrink-0" style={{ backgroundColor: color }} />
                             <span className="flex-1 truncate">{category}</span>
                             <span className="font-medium">{count}</span>
                         </div>
                     ))}
                 </div>
             )}
-        </div>
+        </section>
     );
 }

@@ -1,40 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn, isActiveRoute } from "@/lib/utils";
-import { handleSignOut } from "@/lib/auth-utils";
 import { navItems } from "@/components/layout/nav-items";
+import { isActiveRoute } from "@/lib/breadcrumb";
+import { cn } from "@/lib/utils";
 
-export function MobileNav() {
+const ITEM = "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 px-1 text-xs";
+const IDLE = "border-transparent text-muted-foreground hover:text-foreground";
+
+export function MobileNav({ onSignOut }: { onSignOut: () => void }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { data: session } = useSession();
-
-  if (pathname === "/login" || pathname.startsWith("/isi/") || pathname.startsWith("/lapangan")) return null;
-
-  const role = session?.user?.role;
+  const role = useSession().data?.user?.role;
   const items = navItems.filter((item) => item.primary && (!role || item.roles.includes(role)));
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 px-4 pb-safe backdrop-blur md:hidden" aria-label="Navigasi utama">
-      <div className="mx-auto flex max-w-md items-center justify-around py-2">
-        {items.map((item) => {
-          const active = isActiveRoute(pathname, item.href);
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-safe lg:hidden"
+      aria-label="Navigasi cepat"
+    >
+      <div className="mx-auto flex max-w-lg">
+        {items.map(({ href, title, icon: Icon }) => {
+          const active = isActiveRoute(pathname, href);
           return (
-            <Link key={item.href} href={item.href} className={cn("flex min-w-16 flex-col items-center gap-1 rounded-xl p-2 text-xs", active ? "text-primary" : "text-muted-foreground")}>
-              <item.icon className="h-5 w-5" />
-              {item.title}
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(ITEM, active ? "border-accent font-semibold text-foreground" : IDLE)}
+            >
+              <Icon className="size-5" />
+              <span className="max-w-full truncate">{title}</span>
             </Link>
           );
         })}
-        <Button variant="ghost" onClick={() => void handleSignOut(router.replace)} className="flex h-auto min-w-16 flex-col gap-1 p-2 text-xs text-muted-foreground hover:text-destructive">
-          <LogOut className="h-5 w-5" />
+        <button type="button" onClick={onSignOut} className={cn(ITEM, IDLE)}>
+          <LogOut className="size-5" />
           Keluar
-        </Button>
+        </button>
       </div>
     </nav>
   );

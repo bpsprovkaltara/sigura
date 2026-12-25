@@ -47,12 +47,14 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { DataTableCard } from "@/components/patterns/data-table-card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Pencil, UserX, Loader2, Users } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { buttonVariants } from "@/components/ui/button";
+import { ROLE_LABEL } from "@/lib/labels";
 
 interface User {
     id: string;
@@ -144,31 +146,6 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
         }
     };
 
-    const getRoleBadgeVariant = (role: string) => {
-        switch (role) {
-            case "ADMIN":
-                return "destructive";
-            case "SUPERVISOR":
-                return "default";
-            case "ENUMERATOR":
-                return "secondary";
-            default:
-                return "outline";
-        }
-    };
-
-    const getRoleLabel = (role: string) => {
-        switch (role) {
-            case "ADMIN":
-                return "Admin";
-            case "SUPERVISOR":
-                return "Supervisor";
-            case "ENUMERATOR":
-                return "Enumerator";
-            default:
-                return role;
-        }
-    };
 
     if (data.length === 0) {
         return <EmptyState icon={Users} title="Belum ada pengguna terdaftar" />;
@@ -176,49 +153,41 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
 
     return (
         <>
-            <div className="rounded-lg border border-border bg-card overflow-hidden shadow-sm">
+            <DataTableCard>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Nama</TableHead>
+                            <TableHead className="pl-6">Nama</TableHead>
                             <TableHead>Email</TableHead>
-                            <TableHead>Role</TableHead>
+                            <TableHead>Peran</TableHead>
                             <TableHead>NIP</TableHead>
                             <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Aksi</TableHead>
+                            <TableHead className="pr-6 text-right">Aksi</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {data.map((user) => (
                             <TableRow key={user.id}>
-                                <TableCell className="font-medium">{user.name}</TableCell>
+                                <TableCell className="pl-6 font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
                                 <TableCell>
-                                    <Badge variant={getRoleBadgeVariant(user.role)}>
-                                        {getRoleLabel(user.role)}
-                                    </Badge>
+                                    <Badge variant="outline">{ROLE_LABEL[user.role]}</Badge>
                                 </TableCell>
-                                <TableCell>{user.nip || "-"}</TableCell>
+                                <TableCell className="font-mono text-xs">{user.nip || "-"}</TableCell>
                                 <TableCell>
-                                    {user.isActive ? (
-                                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 dark:bg-green-500/15 dark:text-green-400 dark:border-green-500/30">
-                                            Aktif
-                                        </Badge>
-                                    ) : (
-                                        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30">
-                                            Nonaktif
-                                        </Badge>
-                                    )}
+                                    <StatusBadge variant={user.isActive ? "approved" : "draft"}>
+                                        {user.isActive ? "Aktif" : "Nonaktif"}
+                                    </StatusBadge>
                                 </TableCell>
-                                <TableCell className="text-right">
-                                    <div className="flex justify-end gap-2">
+                                <TableCell className="pr-6 text-right">
+                                    <div className="flex justify-end gap-1">
                                         <Button
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => handleEdit(user)}
-                                            aria-label="Edit pengguna"
+                                            aria-label={`Ubah ${user.name}`}
                                         >
-                                            <Pencil className="h-4 w-4" />
+                                            <Pencil />
                                         </Button>
                                         <Button
                                             variant="ghost"
@@ -227,9 +196,9 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                                 e.stopPropagation();
                                                 setUserToDelete(user);
                                             }}
-                                            aria-label="Nonaktifkan pengguna"
+                                            aria-label={`Nonaktifkan ${user.name}`}
                                         >
-                                            <UserX className="h-4 w-4 text-amber-600" />
+                                            <UserX />
                                         </Button>
                                     </div>
                                 </TableCell>
@@ -237,20 +206,20 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                         ))}
                     </TableBody>
                 </Table>
-            </div>
+            </DataTableCard>
 
             {/* Edit User Sheet */}
             <Sheet open={!!selectedUser} onOpenChange={(open) => !open && setSelectedUser(null)}>
-                <SheetContent className="sm:max-w-[500px]">
+                <SheetContent className="w-full overflow-y-auto sm:max-w-[500px]">
                     <SheetHeader>
-                        <SheetTitle>Edit Pengguna</SheetTitle>
+                        <SheetTitle>Ubah Pengguna</SheetTitle>
                         <SheetDescription>
                             Perbarui informasi pengguna {selectedUser?.name}
                         </SheetDescription>
                     </SheetHeader>
 
                     <Form {...form}>
-                        <form onSubmit={form.handleSubmit(handleUpdate)} className="space-y-4 mt-6">
+                        <form onSubmit={form.handleSubmit(handleUpdate)} className="space-y-4 px-4 pb-6">
                             <FormField
                                 control={form.control}
                                 name="name"
@@ -284,13 +253,13 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                 name="role"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Role</FormLabel>
+                                        <FormLabel>Peran</FormLabel>
                                         <Select
                                             onValueChange={field.onChange}
                                             defaultValue={field.value}
                                         >
                                             <FormControl>
-                                                <SelectTrigger>
+                                                <SelectTrigger className="w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                             </FormControl>
@@ -337,9 +306,9 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                 control={form.control}
                                 name="isActive"
                                 render={({ field }) => (
-                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                                    <FormItem className="flex flex-row items-center justify-between border p-4">
                                         <div className="space-y-0.5">
-                                            <FormLabel className="text-base">Status Aktif</FormLabel>
+                                            <FormLabel>Status Aktif</FormLabel>
                                             <FormDescription>
                                                 Nonaktifkan untuk melarang login pengguna
                                             </FormDescription>
@@ -364,10 +333,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                                 >
                                     Batal
                                 </Button>
-                                <Button type="submit" disabled={isUpdating} className="flex-1">
-                                    {isUpdating && (
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    )}
+                                <Button type="submit" loading={isUpdating} className="flex-1">
                                     Simpan
                                 </Button>
                             </div>
@@ -393,7 +359,7 @@ export function UserList({ data, onDelete, onUpdate, onDeleteSuccess }: UserList
                             disabled={isDeleting}
                             className={buttonVariants({ variant: "destructive" })}
                         >
-                            {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {isDeleting && <Loader2 className="animate-spin" />}
                             Nonaktifkan
                         </AlertDialogAction>
                     </AlertDialogFooter>

@@ -25,7 +25,7 @@ export function VersionChecker() {
     };
 
     return (
-        <div className="fixed top-0 left-0 right-0 z-[9999] bg-primary text-white px-4 py-2 shadow-lg">
+        <div className="fixed top-0 left-0 right-0 z-[9999] bg-primary px-4 py-2 text-primary-foreground">
             <div className="flex items-center justify-between max-w-2xl mx-auto">
                 <div className="flex items-center gap-2 text-sm">
                     <RefreshCw className="h-4 w-4" />
@@ -36,14 +36,14 @@ export function VersionChecker() {
                         size="sm"
                         variant="secondary"
                         onClick={handleRefresh}
-                        disabled={isRefreshing}
+                        loading={isRefreshing}
                         className="h-7 text-xs"
                     >
                         {isRefreshing ? "Memperbarui..." : "Perbarui Sekarang"}
                     </Button>
                     <button
                         onClick={() => setDismissed(true)}
-                        className="p-1 hover:bg-primary-foreground/20 rounded"
+                        className="p-1 hover:bg-primary-foreground/20"
                         aria-label="Tutup"
                     >
                         <X className="h-4 w-4" />

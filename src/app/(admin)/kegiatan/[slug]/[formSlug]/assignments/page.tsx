@@ -20,15 +20,11 @@ export default async function AssignmentsPage({
 
   return (
     <PageContainer
+      title={`Assignment ${form.name}`}
+      description="Enumerator hanya bisa mengisi form ini di wilayah yang ditugaskan."
       width="form"
       breadcrumbOverrides={{ [slug]: form.project.name, [formSlug]: form.name }}
     >
-      <div>
-        <h1 className="text-2xl font-bold">Assignment — {form.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {form.project.name} · enumerator hanya bisa isi form ini di wilayah yang ditugaskan.
-        </p>
-      </div>
       <AssignmentsList formId={form.id} enumerators={enumerators} assignments={form.assignments} />
     </PageContainer>
   );

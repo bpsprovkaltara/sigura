@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { Download, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { Download, RefreshCw, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertDialog,
@@ -35,7 +35,7 @@ export function OutboxStatus({ userId }: { userId: string }) {
 
     if (result.synced > 0) toast.success(`${result.synced} data terkirim`);
     if (result.failed > 0) toast.error(`${result.failed} gagal — ${result.errors[0]}`);
-    if (result.synced === 0 && result.failed === 0) toast.info("Tidak ada data untuk disinkron");
+    if (result.synced === 0 && result.failed === 0) toast.info("Tidak ada data untuk dikirim");
   }
 
   function exportBlocked() {
@@ -56,34 +56,34 @@ export function OutboxStatus({ userId }: { userId: string }) {
   }
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3">
+    <Card variant="surface">
+      <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex gap-4 text-sm">
+          <div className="flex items-center gap-3 text-sm">
           <span>
-            <span className="font-semibold">{pending}</span> menunggu sync
+            <span className="font-semibold">{pending}</span> menunggu dikirim
           </span>
           {errors > 0 && (
-            <Badge variant="destructive">{errors} gagal</Badge>
+            <StatusBadge variant="destructive">{errors} gagal</StatusBadge>
           )}
           </div>
-          <Button size="sm" onClick={onSync} disabled={syncing || (pending === 0 && errors === 0)}>
-            {syncing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-            Sync
-          </Button>
+                    <Button size="lg" onClick={onSync} loading={syncing} disabled={pending === 0 && errors === 0}>
+                        {!syncing && <RefreshCw />}
+                        Kirim
+                    </Button>
         </div>
         {blockedRows.length > 0 && (
-          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+          <div className="border border-destructive bg-feedback-danger-bg p-3 text-sm">
             <p className="font-medium">{blockedRows.length} data lama tertahan</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Versi kuesioner tidak terekam. Data tidak akan dikirim atau dihapus otomatis.
             </p>
             <div className="mt-3 flex gap-2">
               <Button size="sm" variant="outline" onClick={exportBlocked}>
-                <Download className="size-4" /> Ekspor JSON
+                <Download /> Ekspor JSON
               </Button>
               <Button size="sm" variant="destructive" onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="size-4" /> Hapus
+                <Trash2 /> Hapus
               </Button>
             </div>
           </div>

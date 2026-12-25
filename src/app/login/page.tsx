@@ -3,11 +3,12 @@
 import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Image from "next/image";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { SiguraMark } from "@/components/layout/SiguraMark";
 import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { homeForRole } from "@/lib/role-home";
 
@@ -50,63 +51,29 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-background flex items-center justify-center p-4 relative overflow-hidden font-sans">
-      {/* Decorative Background Elements - Adjusted for responsiveness */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <Image
-          className="absolute -bottom-10 -left-10 w-40 md:w-56 lg:w-72 opacity-80"
-          src="/images/login/image-place1.png"
-          alt=""
-          width={288}
-          height={288}
-        />
-        <Image
-          className="absolute -top-10 -left-10 w-32 md:w-48 lg:w-64 opacity-80"
-          src="/images/login/image-place2.png"
-          alt=""
-          width={256}
-          height={256}
-        />
-        <Image
-          className="absolute top-0 right-0 w-40 md:w-64 lg:w-80 hidden sm:block opacity-80"
-          src="/images/login/image-place3.png"
-          alt=""
-          width={320}
-          height={320}
-        />
-        <Image
-          className="absolute bottom-0 right-0 w-36 md:w-56 lg:w-72 hidden md:block opacity-80"
-          src="/images/login/image-place4.png"
-          alt=""
-          width={288}
-          height={288}
-        />
-      </div>
-
-      {/* Main Card Container */}
-      <div className="w-full max-w-md relative z-10">
-        <div className="bg-card/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-border/50 p-6 sm:p-8 md:p-10">
-
-          {/* Header Section */}
-          <div className="text-center mb-8">
-            <SiguraMark className="mx-auto mb-4 h-20 w-20" />
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-1 tracking-tight">SIGURA</h1>
-            <p className="text-muted-foreground text-sm sm:text-base font-semibold mb-2">Platform Pengumpulan Data Spasial</p>
-            <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-              Kalimantan Utara
+    <div className="bg-blueprint flex min-h-full flex-col items-center justify-center gap-6 p-4">
+      <Card variant="surface" className="w-full max-w-md">
+        <CardContent className="p-6 sm:p-10">
+          <div className="mb-8 flex items-center gap-4">
+            <SiguraMark className="size-16" />
+            <div>
+              <h1 className="mb-0 font-display text-2xl font-bold">SIGURA</h1>
+              <p className="mt-0 text-sm text-muted-foreground">
+                Platform Pengumpulan Data Spasial Kalimantan Utara
+              </p>
             </div>
           </div>
 
-          {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="pl-1 text-sm font-semibold text-foreground">Email</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="rounded-xl h-12 px-4 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                className="h-11"
                 placeholder="nama@email.com"
                 required
                 disabled={isLoading}
@@ -114,63 +81,48 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="pl-1 text-sm font-semibold text-foreground">Password</Label>
+              <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={passwordVisible ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="rounded-xl h-12 px-4 pr-12 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
-                  placeholder="••••••••"
+                  className="h-11 pr-12"
                   required
                   disabled={isLoading}
                 />
                 <Button
-                  type="button"
                   variant="ghost"
                   size="icon"
+                  type="button"
                   onClick={() => setPasswordVisible(!passwordVisible)}
                   disabled={isLoading}
-                  className="absolute top-1 right-1 h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-transparent disabled:opacity-50"
+                  className="absolute top-1 right-1"
                 >
                   <span className="sr-only">{passwordVisible ? "Sembunyikan password" : "Tampilkan password"}</span>
-                  {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {passwordVisible ? <EyeOff /> : <Eye />}
                 </Button>
               </div>
             </div>
 
             {error && (
-              <div className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive flex items-start gap-3 border border-destructive/20 animate-in fade-in slide-in-from-top-2">
-                <div className="h-2 w-2 mt-1.5 rounded-full bg-destructive shrink-0" />
-                <p>{error}</p>
-              </div>
+              <Alert variant="danger">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
 
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-12 text-base font-semibold text-white shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 rounded-xl transition-all duration-200 hover:scale-[1.01] active:scale-[0.98]"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Memproses...
-                </>
-              ) : (
-                "Masuk Aplikasi"
-              )}
+            <Button type="submit" size="lg" loading={isLoading} className="w-full">
+              {isLoading ? "Memproses..." : "Masuk Aplikasi"}
             </Button>
           </form>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Footer */}
-        <div className="mt-8 text-center">
-          <p className="text-xs text-muted-foreground font-medium">
-            &copy; 2026 Badan Pusat Statistik<br className="sm:hidden" /> Provinsi Kalimantan Utara
-          </p>
-        </div>
-      </div>
+      <p className="text-center text-xs text-muted-foreground">
+        &copy; 2026 Badan Pusat Statistik Provinsi Kalimantan Utara
+      </p>
     </div>
   );
 }

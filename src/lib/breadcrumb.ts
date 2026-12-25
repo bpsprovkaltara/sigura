@@ -8,9 +8,9 @@ export interface BreadcrumbSegment {
 const SEGMENT_LABELS: Record<string, string> = {
   kegiatan: "Kegiatan",
   "peta-tematik": "Peta Tematik",
-  wilkerstat: "Wilkerstat",
-  master: "Master Wilkerstat",
-  users: "Users",
+  wilkerstat: "Master Wilkerstat",
+  master: "Snapshot Area",
+  users: "Pengguna",
   profile: "Profil",
   lapangan: "Lapangan",
   data: "Data",
@@ -33,9 +33,18 @@ export function buildBreadcrumb(
 ): BreadcrumbSegment[] {
   const segments = pathname.split("/").filter(Boolean);
   let href = "";
-  return segments.map((segment) => {
+  return segments.map((segment, i) => {
     href += `/${segment}`;
     const label = labelOverrides[segment] ?? SEGMENT_LABELS[segment] ?? humanize(segment);
-    return { label, href };
+    // Form tidak punya halaman sendiri; halaman utamanya adalah builder.
+    const isForm = ["builder", "assignments"].includes(segments[i + 1]);
+    return { label, href: isForm ? `${href}/builder` : href };
   });
+}
+
+/** Nav item aktif kalau pathname persis sama atau nested di bawahnya
+ *  (mis. `/kegiatan` aktif juga saat di `/kegiatan/123/builder`).
+ *  Satu sumber logika untuk AppFrame dan MobileNav. */
+export function isActiveRoute(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`)
 }

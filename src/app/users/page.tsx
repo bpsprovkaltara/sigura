@@ -121,27 +121,21 @@ export default function UsersPage() {
     }
 
     return (
-        <PageContainer width="data">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold text-primary tracking-tight">Daftar Pengguna</h1>
-                    <p className="text-muted-foreground mt-1">
-                        Kelola akun pengguna aplikasi
-                    </p>
-                </div>
-                <Button
-                    onClick={() => setShowCreateForm(true)}
-                    className="bg-primary hover:bg-accent hover:text-primary-foreground rounded-full h-12 px-6 font-medium shadow-lg"
-                >
-                    <Plus className="h-5 w-5 mr-2" />
+        <PageContainer
+            title="Daftar Pengguna"
+            description="Kelola akun pengguna aplikasi"
+            action={
+                <Button onClick={() => setShowCreateForm(true)}>
+                    <Plus />
                     Tambah Pengguna
                 </Button>
-            </div>
+            }
+        >
 
             {isLoading ? (
                 <div className="flex flex-col gap-2">
                     {Array.from({ length: 5 }).map((_, i) => (
-                        <Skeleton key={i} className="h-12 w-full rounded-md" />
+                        <Skeleton key={i} className="h-12 w-full" />
                     ))}
                 </div>
             ) : (

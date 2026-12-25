@@ -62,21 +62,21 @@ export function HeaderSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative flex w-full max-w-sm items-center gap-2 rounded-full border border-border bg-muted px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-background"
+        className="relative flex w-full max-w-sm items-center gap-2 border border-input bg-background px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <Search className="h-4 w-4" />
+        <Search className="size-4" />
         <span className="flex-1 text-left">Cari kegiatan atau form...</span>
-        <kbd className="hidden rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block">
+        <kbd className="hidden border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block">
           ⌘K
         </kbd>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogHeader className="sr-only">
-          <DialogTitle>Cari</DialogTitle>
-          <DialogDescription>Cari kegiatan atau form</DialogDescription>
-        </DialogHeader>
         <DialogContent className="overflow-hidden p-0" showCloseButton={false}>
+            <DialogHeader className="sr-only">
+              <DialogTitle>Cari</DialogTitle>
+              <DialogDescription>Cari kegiatan atau form</DialogDescription>
+            </DialogHeader>
           <Command shouldFilter={false}>
             <CommandInput placeholder="Cari kegiatan atau form..." value={query} onValueChange={setQuery} />
             <CommandList>

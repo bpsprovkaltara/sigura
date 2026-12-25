@@ -1,13 +1,24 @@
-import * as React from "react"
+'use client'
 
-import { cn } from "@/lib/utils"
+import * as React from 'react'
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+import { cn } from '@/lib/utils'
+
+export type TextareaProps = React.ComponentProps<'textarea'>
+
+function Textarea({ className, ...props }: TextareaProps) {
   return (
     <textarea
       data-slot="textarea"
       className={cn(
-        "border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        'field-sizing-content flex min-h-[80px] w-full rounded-md border border-input bg-transparent',
+        'px-3 py-2 text-body-sm text-content-primary shadow-xs transition-colors outline-none',
+        'placeholder:text-content-tertiary',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-surface-sunken',
+        'read-only:bg-surface-sunken read-only:text-content-secondary',
+        'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
+        'resize-y',
         className
       )}
       {...props}

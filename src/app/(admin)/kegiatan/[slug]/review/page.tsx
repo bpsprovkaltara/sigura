@@ -17,11 +17,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
   const submissions = await submissionService().pending(actor, project.id);
 
   return (
-    <PageContainer width="form" breadcrumbOverrides={{ [project.slug]: project.name }}>
-      <div>
-        <h1 className="text-2xl font-bold">Review — {project.name}</h1>
-        <p className="text-sm text-muted-foreground">{submissions.length} submission menunggu review.</p>
-      </div>
+    <PageContainer
+      title={`Review ${project.name}`}
+      description={`${submissions.length.toLocaleString("id-ID")} submission menunggu review.`}
+      width="form"
+      breadcrumbOverrides={{ [project.slug]: project.name }}
+    >
 
       <ProjectTabs projectSlug={project.slug} active="review" pendingCount={submissions.length} />
       <ReviewQueue
