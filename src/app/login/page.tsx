@@ -4,7 +4,8 @@ import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
-import { MapPin, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { SiguraMark } from "@/components/layout/SiguraMark";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -88,9 +89,7 @@ export default function LoginPage() {
 
           {/* Header Section */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary mb-4 shadow-inner">
-              <MapPin className="w-8 h-8 drop-shadow-sm" />
-            </div>
+            <SiguraMark className="mx-auto mb-4 h-20 w-20" />
             <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-1 tracking-tight">SIGURA</h1>
             <p className="text-muted-foreground text-sm sm:text-base font-semibold mb-2">Platform Pengumpulan Data Spasial</p>
             <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">

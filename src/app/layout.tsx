@@ -39,7 +39,6 @@ export default function RootLayout({
     <html lang="id" suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="icon" type="image/png" href="/favicon.png" />
       </head>
       <body className={`${figtree.className} ${figtree.variable} antialiased`}>
         <ThemeProvider>

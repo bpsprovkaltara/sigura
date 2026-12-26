@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn, isActiveRoute } from "@/lib/utils";
-import { Map as MapIcon, LogOut, ChevronLeft, Loader2 } from "lucide-react";
+import { LogOut, ChevronLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { handleSignOut } from "@/lib/auth-utils";
 import { toast } from "sonner";
 import { navItems } from "@/components/layout/nav-items";
+import { SiguraMark } from "@/components/layout/SiguraMark";
 
 type SidebarProps = React.HTMLAttributes<HTMLDivElement>;
 
@@ -95,9 +96,7 @@ function SidebarContent({
                 <div
                     className="flex items-center gap-2 font-heading text-2xl font-bold text-white tracking-tight cursor-default"
                 >
-                    <div className="rounded-lg bg-accent p-2 text-primary-foreground">
-                        <MapIcon className="h-6 w-6" />
-                    </div>
+                    <SiguraMark onDark className="h-10 w-10" />
                     {!isCollapsed && <span className="animate-in fade-in-0 duration-base ease-out">SIGURA</span>}
                 </div>
             </div>
