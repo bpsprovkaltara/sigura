@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readFile } from "fs/promises";
-import { existsSync } from "fs";
 import path from "path";
+import { readPhoto } from "@/modules/attachments/photo-storage";
 
 /**
  * GET /api/photos/[...path]
  *
- * Serve foto dari folder uploads.
- * Diperlukan untuk Docker standalone mode dimana static files
- * dari public/ tidak otomatis di-serve.
+ * Serve foto submission dari Garage, atau dari public/uploads/photos bila Garage tidak dikonfigurasi.
  *
  * Path examples:
- * - /api/photos/abc123.jpg -> serves public/uploads/photos/abc123.jpg
- * - /api/photos/photos/abc123.jpg -> serves public/uploads/photos/abc123.jpg
+ * - /api/photos/abc123.jpg -> foto abc123.jpg
+ * - /api/photos/photos/abc123.jpg -> foto abc123.jpg
  */
 export async function GET(
     req: NextRequest,
@@ -39,31 +36,16 @@ export async function GET(
         // Sanitize path to prevent directory traversal
         const sanitizedPath = path.normalize(filePath).replace(/^(\.\.(\/|\\|$))+/, '');
 
-        // Construct full file path
-        const uploadDir = path.join(process.cwd(), "public", "uploads", "photos");
-        const fullPath = path.join(uploadDir, sanitizedPath);
-
-        // Security check: ensure path is within uploads directory
-        if (!fullPath.startsWith(uploadDir)) {
-            return NextResponse.json(
-                { error: "Invalid path" },
-                { status: 403 }
-            );
-        }
-
-        // Check if file exists
-        if (!existsSync(fullPath)) {
+        const photo = await readPhoto(sanitizedPath);
+        if (!photo) {
             return NextResponse.json(
                 { error: "File not found" },
                 { status: 404 }
             );
         }
 
-        // Read file
-        const fileBuffer = await readFile(fullPath);
-
         // Determine content type from extension
-        const ext = path.extname(fullPath).toLowerCase();
+        const ext = path.extname(sanitizedPath).toLowerCase();
         const contentTypeMap: Record<string, string> = {
             '.jpg': 'image/jpeg',
             '.jpeg': 'image/jpeg',
@@ -75,11 +57,11 @@ export async function GET(
         const contentType = contentTypeMap[ext] || 'application/octet-stream';
 
         // Return file with appropriate headers
-        return new NextResponse(fileBuffer, {
+        return new NextResponse(photo, {
             status: 200,
             headers: {
                 'Content-Type': contentType,
-                'Content-Length': fileBuffer.length.toString(),
+                'Content-Length': photo.length.toString(),
                 'Cache-Control': 'public, max-age=31536000, immutable', // Cache for 1 year
                 'X-Content-Type-Options': 'nosniff',
             },

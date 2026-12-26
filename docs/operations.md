@@ -18,12 +18,27 @@ Do not expose `.env` or credentials in logs. Names and examples appear in [.env.
 | `REDIS_URL` | Cache/rate limiting; Compose `redis:6379` |
 | `NEXTAUTH_URL` | Public web/session origin |
 | `NEXTAUTH_SECRET` | Session secret. Generate with `openssl rand -base64 32` |
+| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Garage bucket for submission photos; see [photo storage](#photo-storage). Region defaults to `garage` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Admin bootstrap, not default credentials |
 | `DATABASE_CONNECTION_LIMIT`, `DATABASE_POOL_TIMEOUT` | Compose app pool settings |
 | `PORT`, `NODE_ENV` | App port 3000 and production mode |
 | `TEST_DATABASE_URL`, `TEST_DATABASE_DISPOSABLE` | Disposable tests only; forbidden in production |
 
 Configure deployment credentials through workflow secrets. Keep database passwords, NextAuth secrets and admin credentials out of logs and Git.
+
+## Photo storage
+
+With `S3_BUCKET` set, `src/modules/attachments/photo-storage.ts` writes and reads submission photos in Garage under `photos/`, and `S3_ENDPOINT` is then required. Without it, photos go to `public/uploads/photos` inside the container; a deployment without a volume on that folder (Coolify) deletes them. Browsers never contact Garage: `/api/photos/...` streams the file, so URLs stored in answers do not change.
+
+Give SIGURA its own bucket and key, run on the Garage host:
+
+```bash
+docker exec <garage-container> /garage bucket create sigura-foto
+docker exec <garage-container> /garage key create sigura-app
+docker exec <garage-container> /garage bucket allow sigura-foto --read --write --key sigura-app
+```
+
+When Garage is unreachable, a submission with a photo fails with a server error and stays in the outbox for retry. Before switching an instance that already holds photos, copy `public/uploads/photos/*` to `photos/` in the bucket; there is no fallback to the old folder.
 
 ## Build and image
 
@@ -82,7 +97,7 @@ Monitor containers, entrypoint failures, NextAuth providers HTTP, DB/Redis conne
 
 ## Backup and restore
 
-Database and uploads must be restored together. The workflow retains five nonempty `backup_*.sql` files but does not test restoration. The operator maintains secure off-container/off-workspace storage, encryption and retention.
+Database and photos (Garage bucket or uploads volume) must be restored together. The workflow retains five nonempty `backup_*.sql` files but does not test restoration. The operator maintains secure off-container/off-workspace storage, encryption and retention.
 
 ```bash
 docker compose exec -T db pg_dump -U sigura sigura_production > backup.sql
@@ -107,7 +122,7 @@ Record the previous commit/image. Stop mutations and select a previous image com
 | GIS 401/403 | Verify the application session and required role in the GIS policy |
 | Submission conflict | Check pinned version and client UUID; never retarget or retry non-retryable conflicts |
 | Pending offline | Check active owner, network/5xx and cached snapshot; preserve/export other users' and blocked legacy rows |
-| Missing photos | Check uploads mount/path and restore matching backup |
+| Missing photos | Check `S3_*` and the Garage bucket, or the uploads mount, and restore matching backup |
 | HTTP works but data fails | Providers is only an auth HTTP probe; check DB, SQL/indexes, master and domain smoke |
 
 ## Recovery
