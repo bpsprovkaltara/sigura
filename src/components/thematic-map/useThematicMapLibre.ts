@@ -197,7 +197,8 @@ export function useThematicMapLibre({
         if (!src) return;
         src.setData(geojson as GeoJSON.FeatureCollection);
         const bounds = boundsOf(geojson);
-        if (bounds) map.current.fitBounds(bounds, { padding: 48, duration: 600 });
+        if (bounds) // 480ms = token motion "slower"; tanpa `essential`, MapLibre melewati animasi saat prefers-reduced-motion.
+        map.current.fitBounds(bounds, { padding: 48, duration: 480 });
     }, [mapReady, geojson]);
 
     // Basemap switcher: tampilkan hanya layer raster terpilih (background layer selalu di bawahnya).

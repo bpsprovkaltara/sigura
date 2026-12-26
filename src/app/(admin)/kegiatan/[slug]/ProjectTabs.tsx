@@ -29,17 +29,19 @@ export function ProjectTabs({
             key={tab.key}
             href={`/kegiatan/${projectSlug}${tab.suffix}`}
             className={cn(
-              "relative flex items-center gap-1.5 py-2 text-sm font-medium transition-colors",
+              "relative flex items-center gap-1.5 py-2 text-sm font-medium transition-colors duration-fast ease-out",
               isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {tab.label}
             {tab.key === "review" && !!pendingCount && (
-              <Badge variant="destructive" className="px-1.5">
+              <Badge variant="destructive" className="px-1.5 animate-in fade-in-0 zoom-in-50 duration-base ease-out">
                 {pendingCount}
               </Badge>
             )}
-            {isActive && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary" />}
+            {isActive && (
+              <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary animate-in fade-in-0 duration-base ease-out" />
+            )}
           </Link>
         );
       })}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn, isActiveRoute } from "@/lib/utils";
-import { Map as MapIcon, LogOut, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Map as MapIcon, LogOut, ChevronLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
@@ -32,7 +32,7 @@ export function Sidebar({ className }: SidebarProps) {
             {/* Desktop Sidebar ONLY - Mobile uses Bottom Nav */}
             <div
                 className={cn(
-                    "hidden md:flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border shadow-xl transition-all duration-300 relative",
+                    "hidden md:flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border shadow-xl transition-[width] duration-slow ease-in-out relative",
                     isCollapsed ? "w-[80px]" : "w-72",
                     className
                 )}
@@ -44,7 +44,9 @@ export function Sidebar({ className }: SidebarProps) {
                     className="absolute -right-3 top-6 z-40 h-6 w-6 rounded-full bg-accent border border-primary text-primary-foreground shadow-md hover:bg-accent/90"
                     aria-label={isCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
                 >
-                    {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                    <ChevronLeft
+                        className={cn("h-4 w-4 transition-transform duration-base ease-in-out", isCollapsed && "rotate-180")}
+                    />
                 </Button>
 
                 <SidebarContent pathname={pathname} isCollapsed={isCollapsed} userRole={userRole} />
@@ -96,7 +98,7 @@ function SidebarContent({
                     <div className="rounded-lg bg-accent p-2 text-primary-foreground">
                         <MapIcon className="h-6 w-6" />
                     </div>
-                    {!isCollapsed && <span>SIGURA</span>}
+                    {!isCollapsed && <span className="animate-in fade-in-0 duration-base ease-out">SIGURA</span>}
                 </div>
             </div>
 
@@ -111,7 +113,7 @@ function SidebarContent({
                                 href={item.href}
                                 onClick={() => setOpen?.(false)}
                                 className={cn(
-                                    "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-all duration-200 group relative",
+                                    "flex items-center gap-3 px-3 py-3 rounded-full text-base font-medium transition-[color,background-color] duration-fast ease-out group relative",
                                     isActive
                                         ? "bg-accent text-accent-foreground shadow-md"
                                         : "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white",
@@ -120,11 +122,11 @@ function SidebarContent({
                                 title={isCollapsed ? item.title : undefined}
                             >
                                 <item.icon className="h-5 w-5 min-w-[20px]" />
-                                {!isCollapsed && <span>{item.title}</span>}
+                                {!isCollapsed && <span className="animate-in fade-in-0 duration-base ease-out">{item.title}</span>}
 
                                 {/* Tooltip for collapsed state */}
                                 {isCollapsed && (
-                                    <div className="absolute left-full ml-2 hidden group-hover:block bg-primary text-primary-foreground text-xs px-2 py-1 rounded whitespace-nowrap z-50 border border-accent/30">
+                                    <div className="pointer-events-none invisible absolute left-full ml-2 opacity-0 transition-[opacity,visibility] duration-fast ease-out group-hover:visible group-hover:opacity-100 bg-primary text-primary-foreground text-xs px-2 py-1 rounded whitespace-nowrap z-50 border border-accent/30">
                                         {item.title}
                                     </div>
                                 )}
@@ -133,14 +135,14 @@ function SidebarContent({
                             {/* Submenu hanya saat parent aktif — sidebar ciut tidak
                                 punya ruang untuk label, jadi submenu disembunyikan. */}
                             {!isCollapsed && isActive && children && children.length > 0 && (
-                                <div className="ml-6 space-y-1 border-l border-sidebar-border pl-3">
+                                <div className="ml-6 space-y-1 border-l border-sidebar-border pl-3 animate-in fade-in-0 slide-in-from-top-1 duration-base ease-out">
                                     {children.map((child) => (
                                         <Link
                                             key={child.href}
                                             href={child.href}
                                             onClick={() => setOpen?.(false)}
                                             className={cn(
-                                                "flex items-center gap-2 px-3 py-2 rounded-full text-sm transition-colors",
+                                                "flex items-center gap-2 px-3 py-2 rounded-full text-sm transition-colors duration-fast ease-out",
                                                 isActiveRoute(pathname, child.href)
                                                     ? "bg-sidebar-primary text-white"
                                                     : "text-sidebar-foreground/70 hover:bg-sidebar-primary/60 hover:text-white"
@@ -164,7 +166,7 @@ function SidebarContent({
                     onClick={onSignOut}
                     disabled={isLoggingOut}
                     className={cn(
-                        "w-full rounded-full text-sidebar-foreground/80 hover:bg-destructive/10 hover:text-destructive transition-all group disabled:opacity-50",
+                        "w-full rounded-full text-sidebar-foreground/80 hover:bg-destructive/10 hover:text-destructive group disabled:opacity-50",
                         isCollapsed ? "justify-center px-0" : "justify-start gap-3 px-4"
                     )}
                     title={isCollapsed ? "Logout" : undefined}
@@ -174,7 +176,11 @@ function SidebarContent({
                     ) : (
                         <LogOut className="h-5 w-5 min-w-[20px]" />
                     )}
-                    {!isCollapsed && <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>}
+                    {!isCollapsed && (
+                        <span className="animate-in fade-in-0 duration-base ease-out">
+                            {isLoggingOut ? "Logging out..." : "Logout"}
+                        </span>
+                    )}
                 </Button>
             </div>
         </div >

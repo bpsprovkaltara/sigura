@@ -250,7 +250,7 @@ The 1px border uses `--border` or, in the sidebar, `#34506B`.
 - **Secondary:** `#5B6B7A` background, white text. Hover uses `bg-secondary/80`.
 - **Outline:** `--background` fill, `--border`, `shadow-xs`. Hover fills with `#FEBD26` and `#000000` text.
 - **Ghost:** transparent; hover matches outline, amber with black text. In the sidebar, ghost logout overrides this with `hover:bg-destructive/10`.
-- **Hover/focus:** `focus-visible` uses the `--ring` border and a 3px ring at 50% (`ring-ring/50`). The default transition is 150ms `cubic-bezier(0.4, 0, 0.2, 1)`. Disabled state: opacity 0.5, no pointer.
+- **Hover/focus:** `focus-visible` uses the `--ring` border and a 3px ring at 50% (`ring-ring/50`). Transitions run 120ms (`duration-fast`) on the DS ease-out curve, with `active:scale-[0.98]` press feedback (see Motion). Disabled state: opacity 0.5, no pointer.
 
 ### Cards and containers
 - **Radius:** `rounded-xl`.
@@ -272,11 +272,49 @@ Pills use `rounded-full`, `px-2.5 py-0.5` (10px × 2px), `text-xs font-semibold`
 
 ## Motion
 
-Button, input and navigation transitions use brief color/focus changes.
-Do not add hover elevation or growing shadows. Field staff need clear
-sync/offline status without decorative animation. An application-specific
-reduced-motion policy is not maintained yet; the operator must define it.
-tw-animate-css does not prove that every flow respects reduced motion.
+Motion follows the BPS Kaltara motion standard (tiers T1–T7) with the design
+system's own values, defined in [src/app/globals.css](src/app/globals.css):
+
+| Token | Value | Utility |
+|---|---|---|
+| `--motion-duration-instant` | 50ms | `duration-instant` |
+| `--motion-duration-fast` | 120ms | `duration-fast` |
+| `--motion-duration-base` | 200ms | `duration-base` |
+| `--motion-duration-slow` | 320ms | `duration-slow` |
+| `--motion-duration-slower` | 480ms | `duration-slower` |
+| `--motion-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | `ease-out` |
+| `--motion-ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | `ease-in-out` |
+
+The `duration-*` utilities drive both CSS transitions and tw-animate-css
+enter/exit animations; `ease-out` / `ease-in-out` use the DS curves.
+
+- **Micro (T1):** buttons, inputs, nav items, checkbox/radio/switch use
+  `duration-fast ease-out` with explicit transition properties (no
+  `transition-all`). Buttons, admin cards and bottom-bar links get press
+  feedback (`active:scale-[0.98]`, cards `0.99`). Hover only changes color:
+  no hover elevation, no hover scale, no growing shadows.
+- **Overlays (T2/T3):** dropdown and select fade + zoom-95 + 8px slide from
+  the trigger side (200ms in, 120ms out). Dialog and alert dialog fade +
+  zoom-95 in place (200ms in, 150ms out).
+- **Sheets (T4):** slide from the edge 320ms in, 200ms out, `ease-out`.
+- **Disclosure (T5):** sidebar width `duration-slow ease-in-out`, labels and
+  submenus fade in, the collapse chevron rotates. `animate-collapsible-down`
+  / `-up` are available for Radix Collapsible content.
+- **Navigation (T6):** route `template.tsx` files wrap page content only
+  (sidebar and header never animate). Admin, users and profile use
+  `animate-page-in` (fade + 8px rise, 200ms); nested templates
+  (`kegiatan`, `kegiatan/[slug]`, `wilkerstat`) fade only so motion never
+  stacks. There is no exit animation. Tab panels fade.
+- **Feedback (T7):** banners, empty states, validation messages, list rows and
+  state swaps fade in (200ms). Map camera fits use 480ms and stay
+  non-essential, so MapLibre skips them under reduced motion.
+- **Field flows (`src/app/(field)`):** fades only. No rise, slide, scale or
+  decorative motion; sync/offline counts change without animation so their
+  status stays clear.
+- **Reduced motion:** a global `prefers-reduced-motion: reduce` rule in
+  `globals.css` (copied from the DS) shortens every animation and transition
+  to 0.01ms, so nothing moves; state changes still apply. Looping spinners and
+  skeleton pulses stop under this setting.
 
 ## Aksesibilitas
 

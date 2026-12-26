@@ -25,7 +25,7 @@ export function VersionChecker() {
     };
 
     return (
-        <div className="fixed top-0 left-0 right-0 z-[9999] bg-primary text-white px-4 py-2 shadow-lg">
+        <div className="fixed top-0 left-0 right-0 z-[9999] bg-primary text-white px-4 py-2 shadow-lg animate-in fade-in-0 slide-in-from-top-2 duration-base ease-out">
             <div className="flex items-center justify-between max-w-2xl mx-auto">
                 <div className="flex items-center gap-2 text-sm">
                     <RefreshCw className="h-4 w-4" />
@@ -43,7 +43,7 @@ export function VersionChecker() {
                     </Button>
                     <button
                         onClick={() => setDismissed(true)}
-                        className="p-1 hover:bg-primary-foreground/20 rounded"
+                        className="p-1 hover:bg-primary-foreground/20 rounded transition-colors duration-fast ease-out"
                         aria-label="Tutup"
                     >
                         <X className="h-4 w-4" />

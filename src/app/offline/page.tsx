@@ -39,7 +39,7 @@ export default function OfflinePage() {
 
                 <button
                     onClick={() => window.location.reload()}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-full hover:bg-primary/90 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-full hover:bg-primary/90 transition-[background-color,transform,scale] duration-fast ease-out active:scale-[0.98]"
                 >
                     <svg
                         className="w-5 h-5"

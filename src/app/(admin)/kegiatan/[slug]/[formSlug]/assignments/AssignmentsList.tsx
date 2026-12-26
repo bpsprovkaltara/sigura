@@ -142,7 +142,7 @@ export function AssignmentsList({
       ) : (
       <div className="flex flex-col gap-2">
         {assignments.map((a) => (
-          <div key={a.id} className="flex items-center justify-between rounded-md border p-3">
+          <div key={a.id} className="flex items-center justify-between rounded-md border p-3 animate-in fade-in-0 duration-base ease-out">
             <div className="text-sm">
               <span className="font-medium">{a.user.name}</span>{" "}
               <span className="text-muted-foreground">({a.user.email})</span> — wilayah{" "}
