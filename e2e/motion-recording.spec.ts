@@ -14,10 +14,12 @@ async function pause(page: Page): Promise<void> {
     await page.waitForTimeout(PAUSE);
 }
 
+// Playwright menolak `video` di dalam describe (memaksa worker baru), jadi diatur sekali per berkas.
+test.use({ video: VIDEO });
+
 test.describe("motion recording — desktop", () => {
     test.use({
         storageState: storageStatePath("admin@test.local"),
-        video: VIDEO,
         viewport: { width: 1280, height: 720 },
     });
 
@@ -100,7 +102,6 @@ test.describe("motion recording — desktop", () => {
 test.describe("motion recording — ponsel", () => {
     test.use({
         storageState: storageStatePath("admin@test.local"),
-        video: VIDEO,
         viewport: { width: 390, height: 844 },
     });
 
