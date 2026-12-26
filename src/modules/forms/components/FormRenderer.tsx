@@ -85,7 +85,7 @@ export function FormRenderer({
       showErrorList={false}
     >
       {!disabled && (
-        <Button type="submit" className="w-full" disabled={submitting}>
+        <Button type="submit" size="lg" className="mt-6 w-full" loading={submitting}>
           {submitLabel}
         </Button>
       )}

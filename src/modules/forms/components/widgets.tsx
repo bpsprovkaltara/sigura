@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Camera, X } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AREA_CASCADE_LEVELS, type AreaLevelName } from "../palette";
 import { loadAreasDexie, loadAreasSession, type AreaDataset, type AreaRow } from "../areas";
@@ -154,7 +155,7 @@ export const PhotoWidget = ({ id, value, disabled, readonly, onChange }: WidgetP
       {preview ? (
         <div className="relative w-40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt="Foto" className="w-40 rounded-md border object-cover" />
+          <img src={preview} alt="Foto" className="w-40 border object-cover" />
           {!disabled && !readonly && (
             <Button
               type="button"
@@ -169,9 +170,9 @@ export const PhotoWidget = ({ id, value, disabled, readonly, onChange }: WidgetP
           )}
         </div>
       ) : (
-        <Button type="button" variant="outline" disabled={disabled || readonly} asChild>
+        <Button variant="outline" disabled={disabled || readonly} asChild>
           <label htmlFor={id} className="cursor-pointer">
-            <Camera className="size-4" />
+            <Camera />
             Ambil Foto
             <input
               id={id}
@@ -207,7 +208,7 @@ export const OutboxPhotoWidget = ({ id, value, disabled, readonly, onChange, reg
       {preview ? (
         <div className="relative w-40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt="Foto" className="w-40 rounded-md border object-cover" />
+          <img src={preview} alt="Foto" className="w-40 border object-cover" />
           {!disabled && !readonly && (
             <Button
               type="button"
@@ -223,9 +224,9 @@ export const OutboxPhotoWidget = ({ id, value, disabled, readonly, onChange, reg
         </div>
       ) : (
         <div className="space-y-1">
-          <Button type="button" variant="outline" disabled={disabled || readonly || !geoReady} asChild>
+          <Button variant="outline" disabled={disabled || readonly || !geoReady} asChild>
             <label htmlFor={id} className={geoReady ? "cursor-pointer" : "cursor-not-allowed"}>
-              <Camera className="size-4" />
+              <Camera />
               Ambil Foto
               <input
                 id={id}
@@ -241,7 +242,7 @@ export const OutboxPhotoWidget = ({ id, value, disabled, readonly, onChange, reg
               />
             </label>
           </Button>
-          {!geoReady && <p className="text-xs text-muted-foreground">Tunggu GPS aktif...</p>}
+          {!geoReady && <p className="text-xs text-muted-foreground">Menunggu GPS aktif...</p>}
         </div>
       )}
     </div>
@@ -333,9 +334,11 @@ function makeAreaWidget(loader: () => Promise<AreaDataset | null>) {
 
     if (cacheMissing) {
       return (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          Data wilayah belum tersedia offline. Hubungkan perangkat dan buka form ini sekali untuk mengunduh wilayah.
-        </p>
+        <Alert variant="warning">
+          <AlertDescription>
+            Data wilayah belum tersedia offline. Hubungkan perangkat dan buka form ini sekali untuk mengunduh wilayah.
+          </AlertDescription>
+        </Alert>
       );
     }
 

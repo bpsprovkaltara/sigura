@@ -14,10 +14,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Map as MapIconLucide, Table2, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useThematicMapStore, MASTER_DATASET_ID } from "@/modules/thematic/store";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
+import { useThematicMapStore, MASTER_DATASET_ID, type ThematicTab } from "@/modules/thematic/store";
 import {
     DRILL_LEVELS,
     useAreasGeoJSON,
@@ -127,75 +128,63 @@ export function ThematicMap() {
     const activeColumnUnit = !isMaster ? column?.unit : undefined;
 
     return (
-        <div className="flex h-full flex-col gap-3">
-            {/* Tab switcher — baris sejajar di atas, supaya sidebar & konten mulai di y yang sama */}
-            <div className="flex gap-1">
-                <Button variant={tab === "map" ? "default" : "outline"} size="sm" onClick={() => setTab("map")}>
-                    <MapIconLucide className="mr-2 h-4 w-4" />
-                    Peta
-                </Button>
-                <Button variant={tab === "table" ? "default" : "outline"} size="sm" onClick={() => setTab("table")}>
-                    <Table2 className="mr-2 h-4 w-4" />
-                    Tabel
-                </Button>
-                <Button variant={tab === "import" ? "default" : "outline"} size="sm" onClick={() => setTab("import")}>
-                    <Upload className="mr-2 h-4 w-4" />
-                    Import
-                </Button>
-            </div>
+        <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+            <aside
+                aria-label="Kontrol peta"
+                className="flex flex-col gap-5 border-b p-4 sm:p-6 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0"
+            >
+                <ToggleGroup
+                    type="single"
+                    aria-label="Tampilan"
+                    className="w-fit"
+                    value={tab}
+                    onValueChange={(value) => value && setTab(value as ThematicTab)}
+                >
+                    <ToggleGroupItem value="map">Peta</ToggleGroupItem>
+                    <ToggleGroupItem value="table">Tabel</ToggleGroupItem>
+                    <ToggleGroupItem value="import">Impor</ToggleGroupItem>
+                </ToggleGroup>
+                <ThematicSelectors
+                    versions={versions.data}
+                    datasets={datasets.data}
+                    masterColumns={masterColumnsQuery.data}
+                    dataset={dataset}
+                    isMaster={isMaster}
+                />
+                <DrillBreadcrumb level={level} nameByCode={nameByCode} lockedBy={drillLocked ? dataset : null} />
+                {stats && <ThematicStats stats={stats} label={activeColumnLabel} unit={activeColumnUnit} />}
+            </aside>
 
-            <div className="flex min-h-0 flex-1 gap-4">
-                {/* Sidebar kontrol */}
-                <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto">
-                    <ThematicSelectors
-                        versions={versions.data}
-                        datasets={datasets.data}
-                        masterColumns={masterColumnsQuery.data}
-                        dataset={dataset}
-                        isMaster={isMaster}
-                    />
-                    <DrillBreadcrumb level={level} nameByCode={nameByCode} lockedBy={drillLocked ? dataset : null} />
-                    {stats && <ThematicStats stats={stats} label={activeColumnLabel} unit={activeColumnUnit} />}
-                </aside>
-
-                {/* Konten utama: tab Peta / Tabel */}
-                <div className="min-w-0 flex-1">
-                    <div className="relative h-full min-h-[420px] overflow-hidden rounded-lg border">
-                        {/* Map tetap ter-mount di DOM (bukan unmount saat tab tabel) — hindari re-init MapLibre */}
-                        <div className={tab === "map" ? "h-full w-full animate-in fade-in-0 duration-base ease-out" : "hidden"}>
-                            <div ref={mapContainer} className="h-full w-full" />
-                            {!geojson.data && geojson.isLoading ? (
-                                <Skeleton className="absolute inset-0 h-full w-full rounded-none" />
-                            ) : (
-                                (geojson.isLoading || isChoroplethLoading) && (
-                                    <div className="absolute left-2 top-2 rounded bg-background/90 px-3 py-1 text-sm shadow">
-                                        Memuat…
-                                    </div>
-                                )
-                            )}
-                            {geojson.isError && (
-                                <div className="absolute left-2 top-2 rounded bg-destructive px-3 py-1 text-sm text-white shadow">
-                                    Gagal memuat boundary — cek GIS service ({(geojson.error as Error).message})
-                                </div>
-                            )}
-                            {activeNumeric && (
-                                <NumericLegend choropleth={activeNumeric} label={activeColumnLabel} unit={activeColumnUnit} />
-                            )}
-                            {activeCategorical && <CategoricalLegend choropleth={activeCategorical} label={activeColumnLabel} />}
+            {/* Map tetap ter-mount di DOM (bukan unmount saat tab tabel) — hindari re-init MapLibre */}
+            <div className={cn("relative min-h-[26rem] min-w-0 flex-1 animate-in fade-in-0 duration-base ease-out", tab !== "map" && "hidden")}>
+                {/* `!`: CSS MapLibre memaksa position relative pada kontainernya */}
+                <div ref={mapContainer} className="absolute! inset-0" />
+                {!geojson.data && geojson.isLoading ? (
+                    <Skeleton className="absolute inset-0 h-full w-full" />
+                ) : (
+                    (geojson.isLoading || isChoroplethLoading) && (
+                        <div className="absolute top-3 left-3 border border-foreground bg-card px-3 py-1.5 text-sm" role="status">
+                            Memuat...
                         </div>
-                        {tab === "table" && (
-                            <div className="h-full w-full overflow-hidden p-3 animate-in fade-in-0 duration-base ease-out">
-                                <ThematicDataTable />
-                            </div>
-                        )}
-                        {tab === "import" && (
-                            <div className="h-full w-full overflow-y-auto p-4 animate-in fade-in-0 duration-base ease-out">
-                                <ThematicImportPanel />
-                            </div>
-                        )}
-                    </div>
-                </div>
+                    )
+                )}
+                {geojson.isError && (
+                    <Alert variant="danger" className="absolute top-3 left-3 w-auto max-w-[calc(100%-5rem)]">
+                        <AlertDescription>
+                            Gagal memuat batas wilayah. Periksa layanan GIS ({(geojson.error as Error).message}).
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {activeNumeric && (
+                    <NumericLegend choropleth={activeNumeric} label={activeColumnLabel} unit={activeColumnUnit} />
+                )}
+                {activeCategorical && <CategoricalLegend choropleth={activeCategorical} label={activeColumnLabel} />}
             </div>
+            {tab !== "map" && (
+                <div key={tab} className="min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto animate-in fade-in-0 duration-base ease-out">
+                    {tab === "table" ? <ThematicDataTable /> : <ThematicImportPanel />}
+                </div>
+            )}
         </div>
     );
 }

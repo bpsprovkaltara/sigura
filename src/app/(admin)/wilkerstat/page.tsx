@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Globe2, Loader2, Minus, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, Globe2, Minus, Undo2, X } from "lucide-react";
+import { StatusLabel } from "@/components/StatusLabel";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +30,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { statusEntry } from "@/lib/labels";
 import {
     gisPost,
     MASTER_DATASETS,
@@ -38,13 +41,6 @@ import {
     type ReleaseResult,
     type SlotView,
 } from "@/lib/gis-client";
-
-const STATUS_VARIANT: Record<GisVersion["status"], "default" | "secondary" | "outline" | "destructive"> = {
-    ACTIVE: "default",
-    DRAFT: "outline",
-    ARCHIVED: "secondary",
-    CANCELLED: "destructive",
-};
 
 /** Slot master → halaman datasetnya. Polygon punya satu halaman untuk 5 paket. */
 const SLOT_HREF: Record<string, string> = {
@@ -63,20 +59,15 @@ export default function WilkerstatDashboardPage() {
     const code = selected ?? draft?.code ?? active?.code ?? versions.data?.[0]?.code ?? null;
 
     return (
-        <PageContainer>
-            <div className="space-y-6">
-                <header className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight">Master Wilkerstat</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Registry master wilayah per semester. Impor bertahap, cross-check otomatis,
-                        snapshot operasional dibangun saat rilis.
-                    </p>
-                </header>
+        <PageContainer
+            title="Master Wilkerstat"
+            description="Master wilayah per semester. Impor bertahap, pemeriksaan silang otomatis, snapshot operasional dibangun saat rilis."
+        >
 
                 <CreateVersionCard hasDraft={Boolean(draft)} draftCode={draft?.code ?? null} />
 
-                <Card>
-                    <CardHeader className="flex-row items-center justify-between gap-4 space-y-0">
+                <Card variant="surface">
+                    <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0">
                         <div>
                             <CardTitle>Versi</CardTitle>
                             <CardDescription>Pilih versi untuk melihat kelengkapannya.</CardDescription>
@@ -89,7 +80,7 @@ export default function WilkerstatDashboardPage() {
                                 <SelectContent>
                                     {versions.data.map((version) => (
                                         <SelectItem key={version.id} value={version.code}>
-                                            {version.code} — {version.status}
+                                            {version.code} ({statusEntry("versi", version.status).label})
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -112,7 +103,6 @@ export default function WilkerstatDashboardPage() {
                 </Card>
 
                 {code && <VersionDetail code={code} />}
-            </div>
         </PageContainer>
     );
 }
@@ -132,7 +122,7 @@ function CreateVersionCard({ hasDraft, draftCode }: { hasDraft: boolean; draftCo
     });
 
     return (
-        <Card>
+        <Card variant="surface">
             <CardHeader>
                 <CardTitle>Buat versi baru</CardTitle>
                 <CardDescription>
@@ -143,7 +133,7 @@ function CreateVersionCard({ hasDraft, draftCode }: { hasDraft: boolean; draftCo
             <CardContent>
                 {hasDraft ? (
                     <p className="text-sm text-muted-foreground">
-                        Versi <strong>{draftCode}</strong> masih DRAFT. Rilis atau batalkan dulu sebelum
+                        Versi <strong>{draftCode}</strong> masih berstatus draf. Rilis atau batalkan dulu sebelum
                         membuat versi berikutnya.
                     </p>
                 ) : (
@@ -164,8 +154,7 @@ function CreateVersionCard({ hasDraft, draftCode }: { hasDraft: boolean; draftCo
                                 className="w-40"
                             />
                         </div>
-                        <Button type="submit" disabled={create.isPending || !code.trim()}>
-                            {create.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        <Button type="submit" loading={create.isPending} disabled={!code.trim()}>
                             Buat versi
                         </Button>
                     </form>
@@ -189,7 +178,7 @@ function VersionTable({
             toast.success(`Versi ${version.code} diaktifkan kembali`);
             queryClient.invalidateQueries({ queryKey: ["gis"] });
         },
-        onError: (error: Error) => toast.error("Rollback gagal", { description: error.message }),
+        onError: (error: Error) => toast.error("Pengaktifan kembali gagal", { description: error.message }),
     });
 
     return (
@@ -214,7 +203,7 @@ function VersionTable({
                             )}
                         </TableCell>
                         <TableCell>
-                            <Badge variant={STATUS_VARIANT[version.status]}>{version.status}</Badge>
+                            <StatusLabel kind="versi" status={version.status} />
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                             {version.importedAt ? new Date(version.importedAt).toLocaleString("id-ID") : "—"}
@@ -230,7 +219,7 @@ function VersionTable({
                                         rollback.mutate(version.code);
                                     }}
                                 >
-                                    <Undo2 className="mr-2 h-4 w-4" />
+                                    <Undo2 />
                                     Aktifkan kembali
                                 </Button>
                             )}
@@ -286,12 +275,12 @@ function VersionDetail({ code }: { code: string }) {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+            <Card variant="surface">
+                <CardHeader className="flex-row flex-wrap items-start justify-between gap-4 space-y-0">
                     <div>
                         <CardTitle className="flex items-center gap-2">
                             Kelengkapan {version.code}
-                            <Badge variant={STATUS_VARIANT[version.status]}>{version.status}</Badge>
+                            <StatusLabel kind="versi" status={version.status} />
                         </CardTitle>
                         <CardDescription>
                             Polygon {polygonDone}/{polygonSlots.length} kabupaten
@@ -306,8 +295,7 @@ function VersionDetail({ code }: { code: string }) {
                             >
                                 Batalkan
                             </Button>
-                            <Button disabled={!releasable || release.isPending} onClick={() => release.mutate()}>
-                                {release.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            <Button loading={release.isPending} disabled={!releasable} onClick={() => release.mutate()}>
                                 Rilis
                             </Button>
                         </div>
@@ -319,13 +307,13 @@ function VersionDetail({ code }: { code: string }) {
 
                     {warnings.length > 0 && (
                         <div className="space-y-2">
-                            <h3 className="text-sm font-semibold">Catatan audit</h3>
+                            <h3 className="text-sm">Catatan audit</h3>
                             {warnings.map((warning) => (
                                 <p
                                     key={`${warning.scope}-${warning.kind}`}
                                     className="flex items-start gap-2 text-sm text-muted-foreground"
                                 >
-                                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                                     <span>
                                         <strong>{warning.scope}</strong> · {warning.kind} ({warning.count})
                                         {warning.sample.length > 0 && ` — contoh: ${warning.sample.slice(0, 5).join(", ")}`}
@@ -336,14 +324,16 @@ function VersionDetail({ code }: { code: string }) {
                     )}
 
                     {blockers.length > 0 && version.status === "DRAFT" && (
-                        <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-                            <h3 className="text-sm font-semibold text-destructive">Belum bisa dirilis</h3>
-                            <ul className="list-inside list-disc text-sm text-muted-foreground">
+                        <Alert variant="danger">
+                            <AlertTitle>Belum bisa dirilis</AlertTitle>
+                            <AlertDescription>
+                                <ul className="list-disc">
                                 {blockers.map((blocker) => (
                                     <li key={blocker}>{blocker}</li>
                                 ))}
                             </ul>
-                        </div>
+                            </AlertDescription>
+                        </Alert>
                     )}
                 </CardContent>
             </Card>
@@ -383,7 +373,7 @@ function SlotMatrix({ slots }: { slots: SlotView[] }) {
                         </TableCell>
                         <TableCell>
                             {slot.present ? (
-                                <span className="inline-flex items-center gap-1 text-sm text-emerald-600">
+                                <span className="inline-flex items-center gap-1 text-sm text-success">
                                     <Check className="h-4 w-4" /> Terisi
                                 </span>
                             ) : slot.locked ? (
@@ -413,12 +403,12 @@ function CheckList({ checks }: { checks: ReadinessCheck[] }) {
     if (checks.length === 0) return null;
     return (
         <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Cross-check</h3>
-            <ul className="space-y-1 text-sm">
+            <h3 className="text-sm">Pemeriksaan silang</h3>
+            <ul className="list-none space-y-1 p-0 text-sm">
                 {checks.map((check) => (
                     <li key={check.id} className="flex items-start gap-2">
                         {check.status === "PASS" ? (
-                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                         ) : check.status === "FAIL" ? (
                             <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                         ) : (

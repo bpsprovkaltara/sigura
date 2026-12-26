@@ -7,8 +7,11 @@
  */
 
 import { useState } from "react";
-import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Layers } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { DataTableCard } from "@/components/patterns/data-table-card";
+import { TablePagination } from "@/components/ui/table-pagination";
+import { statusEntry } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -81,8 +84,6 @@ export default function WilkerstatMasterPage() {
 
     const rows = useAreaList({ version: version || null, level, parent, q: q || undefined, page, pageSize: PAGE_SIZE });
 
-    const totalPages = rows.data ? Math.max(1, Math.ceil(rows.data.total / PAGE_SIZE)) : 1;
-
     function resetBelowVersion(v: string) {
         setVersion(v);
         setKabCode(ALL);
@@ -108,22 +109,14 @@ export default function WilkerstatMasterPage() {
     }
 
     return (
-        <PageContainer width="data">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Datatable Master Wilkerstat</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Jelajahi Area per versi, dengan filter berjenjang provinsi→kab→kec→desa dan level.
-                    </p>
-                </div>
-                <Button variant="outline" asChild>
-                    <Link href="/wilkerstat">Kembali ke Import</Link>
-                </Button>
-            </div>
+        <PageContainer
+            title="Snapshot Area"
+            description="Jelajahi area per versi dengan filter berjenjang kabupaten, kecamatan, desa, dan level."
+        >
 
             <div className="flex flex-wrap items-end gap-2">
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Versi</span>
+                    <span className="text-sm font-medium">Versi</span>
                     <Select value={version} onValueChange={resetBelowVersion}>
                         <SelectTrigger className="w-[160px]">
                             <SelectValue placeholder="Pilih versi" />
@@ -131,7 +124,7 @@ export default function WilkerstatMasterPage() {
                         <SelectContent>
                             {versions.data?.map((v) => (
                                 <SelectItem key={v.id} value={v.code}>
-                                    {v.code} ({v.status.toLowerCase()})
+                                    {v.code} ({statusEntry("versi", v.status).label})
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -139,7 +132,7 @@ export default function WilkerstatMasterPage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Kabupaten/Kota</span>
+                    <span className="text-sm font-medium">Kabupaten/Kota</span>
                     <Select value={kabCode} onValueChange={resetBelowKab} disabled={!version}>
                         <SelectTrigger className="w-[180px]">
                             <SelectValue placeholder="Semua" />
@@ -156,7 +149,7 @@ export default function WilkerstatMasterPage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Kecamatan</span>
+                    <span className="text-sm font-medium">Kecamatan</span>
                     <Select value={kecCode} onValueChange={resetBelowKec} disabled={kabCode === ALL}>
                         <SelectTrigger className="w-[180px]">
                             <SelectValue placeholder="Semua" />
@@ -173,7 +166,7 @@ export default function WilkerstatMasterPage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Desa/Kelurahan</span>
+                    <span className="text-sm font-medium">Desa/Kelurahan</span>
                     <Select
                         value={desaCode}
                         onValueChange={(v) => {
@@ -197,7 +190,7 @@ export default function WilkerstatMasterPage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Level</span>
+                    <span className="text-sm font-medium">Level</span>
                     <Select
                         value={level}
                         onValueChange={(v) => {
@@ -220,7 +213,7 @@ export default function WilkerstatMasterPage() {
                 </div>
 
                 <form onSubmit={onSearchSubmit} className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Cari nama</span>
+                    <span className="text-sm font-medium">Cari nama</span>
                     <div className="flex gap-2">
                         <Input
                             value={qInput}
@@ -235,86 +228,70 @@ export default function WilkerstatMasterPage() {
                 </form>
             </div>
 
-            {!version && <p className="text-sm text-muted-foreground">Pilih versi untuk mulai menjelajah.</p>}
+            {!version && <EmptyState icon={Layers} title="Pilih versi untuk mulai menjelajah" />}
 
             {version && (
-                <>
-                    <div className="rounded-lg border overflow-x-auto">
-                        <Table className="min-w-[720px]">
+                <DataTableCard
+                    footer={
+                        rows.data && (
+                            <TablePagination
+                                page={page}
+                                pageSize={PAGE_SIZE}
+                                total={rows.data.total}
+                                onPageChange={setPage}
+                                className="w-full pt-0"
+                            />
+                        )
+                    }
+                >
+                    <Table className="min-w-[720px]">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Kode</TableHead>
+                                    <TableHead className="pl-6">Kode</TableHead>
                                     <TableHead>Nama</TableHead>
                                     <TableHead>Level</TableHead>
-                                    <TableHead>Parent</TableHead>
-                                    <TableHead>Atribut</TableHead>
+                                    <TableHead>Induk</TableHead>
+                                    <TableHead className="pr-6">Atribut</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {rows.isLoading && (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-muted-foreground">
+                                        <TableCell colSpan={5} className="px-6 text-muted-foreground">
                                             Memuat…
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {rows.isError && (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-destructive">
+                                        <TableCell colSpan={5} className="px-6 text-destructive">
                                             Gagal memuat data ({(rows.error as Error).message})
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {rows.data?.rows.map((r) => (
                                     <TableRow key={r.code}>
-                                        <TableCell className="font-mono text-xs">{r.code}</TableCell>
+                                        <TableCell className="pl-6 font-mono text-xs">{r.code}</TableCell>
                                         <TableCell className="font-medium">{r.name}</TableCell>
-                                        <TableCell className="text-muted-foreground">{r.level}</TableCell>
+                                        <TableCell className="text-muted-foreground">{LEVEL_OPTIONS.find((o) => o.value === r.level)?.label ?? r.level}</TableCell>
                                         <TableCell className="font-mono text-xs text-muted-foreground">
                                             {r.parentCode ?? "—"}
                                         </TableCell>
-                                        <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
+                                        <TableCell className="max-w-xs truncate pr-6 font-mono text-xs text-muted-foreground">
                                             {r.attrs ? JSON.stringify(r.attrs) : "—"}
                                         </TableCell>
                                     </TableRow>
                                 ))}
                                 {rows.data?.rows.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-muted-foreground">
+                                        <TableCell colSpan={5} className="px-6 text-muted-foreground">
                                             Tidak ada baris untuk filter ini.
                                         </TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>
                         </Table>
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>
-                            {rows.data ? `${rows.data.total} baris · halaman ${page} dari ${totalPages}` : "—"}
-                        </span>
-                        <div className="flex gap-2">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={page <= 1}
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                            >
-                                <ChevronLeft className="h-4 w-4" />
-                                Sebelumnya
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={page >= totalPages}
-                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                            >
-                                Berikutnya
-                                <ChevronRight className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    </div>
-                </>
+                </DataTableCard>
             )}
         </PageContainer>
     );

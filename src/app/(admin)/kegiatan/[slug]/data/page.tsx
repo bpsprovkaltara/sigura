@@ -1,11 +1,10 @@
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { currentActorOrNull } from "@/application/composition/auth";
 import { projects } from "@/application/composition/projects";
 import { submissions } from "@/application/composition/submissions";
 import { formatAnswer } from "@/modules/submissions/format-answer";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -25,21 +24,16 @@ import {
 import { Download, Inbox } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { EmptyState } from "@/components/EmptyState";
-import { Pagination } from "@/components/Pagination";
+import { StatusLabel } from "@/components/StatusLabel";
+import { DataTableCard } from "@/components/patterns/data-table-card";
+import { Label } from "@/components/ui/label";
+import { TablePagination } from "@/components/ui/table-pagination";
+import { STATUS } from "@/lib/labels";
 import { ProjectTabs } from "../ProjectTabs";
 
 const PAGE_SIZE = 25;
 const ALL_FORMS = "__all__";
 const ALL_STATUS = "__all__";
-
-const STATUS_OPTIONS = ["PENDING", "APPROVED", "REJECTED", "REVISION", "DRAFT"];
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-  PENDING: "outline",
-  APPROVED: "default",
-  REJECTED: "destructive",
-  REVISION: "secondary",
-  DRAFT: "secondary",
-};
 
 export default async function DataPage({
   params,
@@ -67,7 +61,6 @@ export default async function DataPage({
     submissions().stats(actor, project.id),
     submissions().list(actor, project.id, { ...filters, page: Number(sp.page), pageSize: PAGE_SIZE }),
   ]);
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Ekspor memakai filter yang sama dengan tabel: sentinel "Semua ..." tidak ikut ke URL.
   const exportQuery = new URLSearchParams();
@@ -76,47 +69,32 @@ export default async function DataPage({
   if (filters.search) exportQuery.set("q", filters.search);
 
   return (
-    <PageContainer width="data" breadcrumbOverrides={{ [project.slug]: project.name }}>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Data — {project.name}</h1>
-          <p className="text-sm text-muted-foreground">{total} submission</p>
-        </div>
+    <PageContainer
+      title={`Data ${project.name}`}
+      description={`${total.toLocaleString("id-ID")} submission`}
+      breadcrumbOverrides={{ [project.slug]: project.name }}
+      action={
         <div className="flex gap-2">
-          <a href={`/api/kegiatan/${project.slug}/export?format=csv&${exportQuery.toString()}`}>
-            <Button variant="outline">
-              <Download className="size-4" />
-              CSV
+          {(["csv", "geojson"] as const).map((format) => (
+            <Button key={format} variant="outline" asChild>
+              <a href={`/api/kegiatan/${project.slug}/export?format=${format}&${exportQuery.toString()}`}>
+                <Download />
+                {format === "csv" ? "CSV" : "GeoJSON"}
+              </a>
             </Button>
-          </a>
-          <a href={`/api/kegiatan/${project.slug}/export?format=geojson&${exportQuery.toString()}`}>
-            <Button variant="outline">
-              <Download className="size-4" />
-              GeoJSON
-            </Button>
-          </a>
+          ))}
         </div>
-      </div>
-
+      }
+    >
       <ProjectTabs projectSlug={project.slug} active="data" pendingCount={stats.byStatus.PENDING} />
 
       <form className="flex flex-wrap items-end gap-3" method="get">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="q" className="text-sm font-medium">
-            Cari
-          </label>
-          <Input
-            id="q"
-            name="q"
-            defaultValue={sp.q}
-            placeholder="Cari jawaban..."
-            className="w-56"
-          />
+        <div className="flex w-full flex-col gap-1.5 sm:w-64">
+          <Label htmlFor="q">Cari</Label>
+          <Input id="q" name="q" type="search" defaultValue={sp.q} placeholder="Isi jawaban" />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="formId" className="text-sm font-medium">
-            Form
-          </label>
+          <Label htmlFor="formId">Form</Label>
           <Select name="formId" defaultValue={sp.formId || ALL_FORMS}>
             <SelectTrigger id="formId" className="w-48">
               <SelectValue />
@@ -132,78 +110,80 @@ export default async function DataPage({
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="status" className="text-sm font-medium">
-            Status
-          </label>
+          <Label htmlFor="status">Status</Label>
           <Select name="status" defaultValue={sp.status || ALL_STATUS}>
             <SelectTrigger id="status" className="w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL_STATUS}>Semua status</SelectItem>
-              {STATUS_OPTIONS.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
+              {Object.entries(STATUS.submission).map(([value, { label }]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <Button type="submit" variant="outline">
-          Filter
+          Terapkan
         </Button>
       </form>
 
-      <Card className="gap-0 overflow-hidden py-0">
-        <div className="overflow-x-auto">
-        <Table className="min-w-[720px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Form</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Wilayah</TableHead>
-              <TableHead>Tanggal</TableHead>
-              <TableHead>Ringkasan</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell className="whitespace-nowrap">
-                  {r.formName} <span className="text-muted-foreground">v{r.formVersion}</span>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={STATUS_VARIANT[r.status] ?? "outline"}>{r.status}</Badge>
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">{r.areaCode ?? "-"}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {new Date(r.createdAt).toLocaleString("id-ID")}
-                </TableCell>
-                <TableCell className="max-w-xs truncate text-muted-foreground">
-                  {Object.entries(r.data)
-                    .filter(([k]) => !k.startsWith("_"))
-                    .map(([, v]) => formatAnswer(v))
-                    .join(" · ")}
-                </TableCell>
-              </TableRow>
-            ))}
-            {rows.length === 0 && (
+      {rows.length === 0 ? (
+        <EmptyState icon={Inbox} title="Tidak ada data" />
+      ) : (
+        <DataTableCard
+          footer={
+            <TablePagination
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={total}
+              hrefForPage={(p) => `?${new URLSearchParams({ ...sp, page: String(p) } as Record<string, string>).toString()}`}
+              renderLink={({ href = "#", className, children, "aria-label": label, "aria-current": current }) => (
+                <Link href={href} className={className} aria-label={label} aria-current={current}>
+                  {children}
+                </Link>
+              )}
+              className="w-full pt-0"
+            />
+          }
+        >
+          <Table className="min-w-[720px]">
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5}>
-                  <EmptyState icon={Inbox} title="Tidak ada data" className="border-none" />
-                </TableCell>
+                <TableHead className="pl-6">Form</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Wilayah</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead className="pr-6">Ringkasan</TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-        </div>
-      </Card>
-
-      <Pagination
-        page={page}
-        totalPages={totalPages}
-        buildHref={(p) => `?${new URLSearchParams({ ...sp, page: String(p) } as Record<string, string>).toString()}`}
-      />
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap pl-6">
+                    {r.formName} <span className="font-mono text-xs text-muted-foreground">v{r.formVersion}</span>
+                  </TableCell>
+                  <TableCell>
+                    <StatusLabel kind="submission" status={r.status} />
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{r.areaCode ?? "-"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {new Date(r.createdAt).toLocaleString("id-ID")}
+                  </TableCell>
+                  <TableCell className="max-w-xs truncate pr-6 text-muted-foreground">
+                    {Object.entries(r.data)
+                      .filter(([k]) => !k.startsWith("_"))
+                      .map(([, v]) => formatAnswer(v))
+                      .join(" · ")}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DataTableCard>
+      )}
     </PageContainer>
   );
 }

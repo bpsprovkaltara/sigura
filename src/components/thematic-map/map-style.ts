@@ -9,19 +9,22 @@ export const CATEGORY_COLORS = [
     "#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F",
     "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F", "#BAB0AC",
 ];
-export const NO_DATA_COLOR = "#e2e8f0";
+/** Tembus pandang supaya terbaca di peta dasar terang dan gelap. */
+export const NO_DATA_COLOR = "rgba(125, 135, 118, 0.3)";
 
 export const SOURCE_ID = "thematic-areas";
 export const FILL_LAYER = "thematic-fill";
 export const LINE_LAYER = "thematic-line";
 
-/** fill-opacity choropleth: solid saat basemap "polos" (fokus data), tembus saat basemap raster
+/** fill-opacity choropleth: solid di peta vektor atau "polos" (fokus data), tembus saat basemap raster
  *  aktif — kalau tetap solid, basemap di baliknya tak akan pernah kelihatan. */
 export const FILL_OPACITY_SOLID = 0.75;
 export const FILL_OPACITY_TRANSPARENT = 0.45;
 
-/** Basemap raster gratis tanpa API key — semua layer dibuat sekali di init, ditoggle visibility. */
-export const BASEMAP_LAYERS: Record<Exclude<Basemap, "polos">, { source: string; tiles: string[]; attribution: string; maxzoom: number }> = {
+type RasterBasemap = Exclude<Basemap, "peta" | "polos">;
+
+/** Basemap raster gratis tanpa API key di atas peta dasar; ditoggle lewat visibility. */
+export const BASEMAP_LAYERS: Record<RasterBasemap, { source: string; tiles: string[]; attribution: string; maxzoom: number }> = {
     osm: {
         source: "osm",
         tiles: [
@@ -32,17 +35,6 @@ export const BASEMAP_LAYERS: Record<Exclude<Basemap, "polos">, { source: string;
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxzoom: 19,
     },
-    carto: {
-        source: "carto",
-        tiles: [
-            "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-            "https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-            "https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-            "https://d.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-        ],
-        attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a> &copy; OpenStreetMap contributors',
-        maxzoom: 20,
-    },
     esri: {
         source: "esri",
         tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
@@ -50,7 +42,7 @@ export const BASEMAP_LAYERS: Record<Exclude<Basemap, "polos">, { source: string;
         maxzoom: 19,
     },
 };
-export const BASEMAP_LAYER_IDS = Object.keys(BASEMAP_LAYERS) as Exclude<Basemap, "polos">[];
+export const BASEMAP_LAYER_IDS = Object.keys(BASEMAP_LAYERS) as RasterBasemap[];
 
 export const LEVEL_LABEL: Record<AreaLevel, string> = {
     PROVINSI: "Provinsi",

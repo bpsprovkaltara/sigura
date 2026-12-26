@@ -5,9 +5,10 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, Download, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,18 +97,18 @@ function TemplateCard({ versionCode }: { versionCode: string }) {
     }
 
     return (
-        <Card>
+        <Card variant="surface">
             <CardHeader>
                 <CardTitle className="text-base">Unduh Template</CardTitle>
                 <CardDescription>
                     Xlsx berisi kode &amp; nama wilayah dari master versi terpilih — tinggal isi kolom
-                    indikator. Kode dijamin cocok saat import.
+                    indikator. Kode dijamin cocok saat impor.
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="flex flex-wrap items-end gap-2">
                     <div className="flex flex-col gap-1.5">
-                        <span className="text-xs text-muted-foreground">Level</span>
+                        <span className="text-sm font-medium">Level</span>
                         <Select value={level} onValueChange={onLevelChange} disabled={!versionCode}>
                             <SelectTrigger className="w-[160px]">
                                 <SelectValue />
@@ -124,7 +125,7 @@ function TemplateCard({ versionCode }: { versionCode: string }) {
 
                     {(level === "KECAMATAN" || level === "DESA" || level === "SLS") && (
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs text-muted-foreground">Kabupaten/Kota</span>
+                            <span className="text-sm font-medium">Kabupaten/Kota</span>
                             <Select value={kab} onValueChange={(v) => { setKab(v); setKec(ALL); setDesa(ALL); }}>
                                 <SelectTrigger className="w-[180px]">
                                     <SelectValue placeholder="Semua" />
@@ -143,7 +144,7 @@ function TemplateCard({ versionCode }: { versionCode: string }) {
 
                     {(level === "DESA" || level === "SLS") && (
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs text-muted-foreground">Kecamatan</span>
+                            <span className="text-sm font-medium">Kecamatan</span>
                             <Select value={kec} onValueChange={(v) => { setKec(v); setDesa(ALL); }} disabled={kab === ALL}>
                                 <SelectTrigger className="w-[180px]">
                                     <SelectValue placeholder="Semua" />
@@ -162,7 +163,7 @@ function TemplateCard({ versionCode }: { versionCode: string }) {
 
                     {level === "SLS" && (
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs text-muted-foreground">Desa/Kelurahan</span>
+                            <span className="text-sm font-medium">Desa/Kelurahan</span>
                             <Select value={desa} onValueChange={setDesa} disabled={kec === ALL}>
                                 <SelectTrigger className="w-[200px]">
                                     <SelectValue placeholder="Semua" />
@@ -181,7 +182,7 @@ function TemplateCard({ versionCode }: { versionCode: string }) {
 
                     <Button asChild disabled={!versionCode} variant="outline">
                         <a href={versionCode ? thematicTemplateUrl(versionCode, level, parent) : "#"}>
-                            <Download className="mr-2 h-4 w-4" />
+                            <Download />
                             Unduh
                         </a>
                     </Button>
@@ -225,7 +226,7 @@ export function ThematicImportPanel() {
                 }))
             );
         },
-        onError: (e: Error) => toast.error(`Upload gagal: ${e.message}`),
+        onError: (e: Error) => toast.error(`Unggah gagal: ${e.message}`),
     });
 
     const commitMut = useMutation({
@@ -255,7 +256,7 @@ export function ThematicImportPanel() {
                     : `Dataset tersimpan — ${res.rowCount} baris`
             );
         },
-        onError: (e: Error) => toast.error(`Commit gagal: ${e.message}`),
+        onError: (e: Error) => toast.error(`Penyimpanan gagal: ${e.message}`),
     });
 
     function onUpload(e: React.FormEvent<HTMLFormElement>) {
@@ -304,20 +305,20 @@ export function ThematicImportPanel() {
     if (!versionCode) {
         return (
             <p className="text-sm text-muted-foreground">
-                Pilih versi wilkerstat di sidebar untuk mulai import.
+                Pilih versi wilkerstat di panel kontrol untuk mulai mengimpor.
             </p>
         );
     }
 
     return (
-        <div className="mx-auto flex max-w-4xl flex-col gap-6">
+        <div className="flex max-w-4xl flex-col gap-6">
             {!dryRun && !result && <TemplateCard versionCode={versionCode} />}
 
             {/* Langkah 1: upload */}
             {!dryRun && (
-                <Card>
+                <Card variant="surface">
                     <CardHeader>
-                        <CardTitle>Langkah 1 — Upload File</CardTitle>
+                        <CardTitle>Langkah 1: Unggah Berkas</CardTitle>
                         <CardDescription>
                             Baris = wilayah. Satu kolom kode wilayah (idsls/kode BPS) lengkap, atau
                             kolom terpisah per jenjang (kdkab, kdkec, ...) — otomatis digabung.
@@ -337,13 +338,9 @@ export function ThematicImportPanel() {
                                     />
                                 </div>
                             </div>
-                            <Button type="submit" disabled={dryRunMut.isPending} className="w-fit">
-                                {dryRunMut.isPending ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Upload className="mr-2 h-4 w-4" />
-                                )}
-                                Upload & Analisis
+                            <Button type="submit" loading={dryRunMut.isPending} className="w-fit">
+                                {!dryRunMut.isPending && <Upload />}
+                                Unggah & Analisis
                             </Button>
                         </form>
                     </CardContent>
@@ -353,13 +350,13 @@ export function ThematicImportPanel() {
             {/* Langkah 2: mapping */}
             {dryRun && !result && (
                 <>
-                    <Card>
+                    <Card variant="surface">
                         <CardHeader>
-                            <CardTitle>Langkah 2 — Mapping Kolom</CardTitle>
+                            <CardTitle>Langkah 2: Pemetaan Kolom</CardTitle>
                             <CardDescription>
                                 {dryRun.rowCount} baris terbaca.{" "}
                                 {dryRun.unmatchedCodes.length > 0 && (
-                                    <span className="text-amber-600 dark:text-amber-400">
+                                    <span className="text-warning">
                                         {dryRun.unmatchedCodes.length} kode tidak cocok (akan
                                         dilewati): {dryRun.unmatchedCodes.slice(0, 5).join(", ")}
                                         {dryRun.unmatchedCodes.length > 5 && "…"}
@@ -369,7 +366,7 @@ export function ThematicImportPanel() {
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <Label>Tujuan import</Label>
+                                <Label>Tujuan impor</Label>
                                 <RadioGroup
                                     value={mode}
                                     onValueChange={(v) => {
@@ -389,7 +386,7 @@ export function ThematicImportPanel() {
                                     <div className="flex items-center gap-2">
                                         <RadioGroupItem value="append" id="mode-append" />
                                         <Label htmlFor="mode-append" className="font-normal">
-                                            Tambahkan ke dataset existing
+                                            Tambahkan ke dataset yang ada
                                         </Label>
                                     </div>
                                 </RadioGroup>
@@ -399,7 +396,7 @@ export function ThematicImportPanel() {
                                 <div className="flex flex-col gap-1.5">
                                     <Label>Dataset target</Label>
                                     <Select value={targetDatasetId} onValueChange={selectTargetDataset}>
-                                        <SelectTrigger>
+                                        <SelectTrigger className="w-full">
                                             <SelectValue placeholder="Pilih dataset" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -442,7 +439,7 @@ export function ThematicImportPanel() {
                                 <div className="flex flex-col gap-1.5">
                                     <Label>Kolom kode wilayah (join)</Label>
                                     <Select value={joinColumn} onValueChange={setJoinColumn}>
-                                        <SelectTrigger>
+                                        <SelectTrigger className="w-full">
                                             <SelectValue placeholder="Pilih kolom" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -463,7 +460,7 @@ export function ThematicImportPanel() {
                                         onValueChange={(v) => setLevel(v as AreaLevel)}
                                         disabled={mode === "append"}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger className="w-full">
                                             <SelectValue placeholder="Pilih level" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -495,17 +492,17 @@ export function ThematicImportPanel() {
                                             .map((c) => (
                                                 <TableRow key={c.key}>
                                                     <TableCell>
-                                                        <input
-                                                            type="checkbox"
+                                                        <Checkbox
+                                                            aria-label={`Ikutkan ${c.key}`}
                                                             checked={c.include}
-                                                            onChange={(e) =>
+                                                            onCheckedChange={(checked) =>
                                                                 setColumns((cols) =>
                                                                     cols.map((x) =>
                                                                         x.key === c.key
                                                                             ? {
                                                                                   ...x,
                                                                                   include:
-                                                                                      e.target.checked,
+                                                                                      checked === true,
                                                                               }
                                                                             : x
                                                                     )
@@ -540,7 +537,7 @@ export function ThematicImportPanel() {
                                                             className="h-8 w-24"
                                                             value={c.unit}
                                                             disabled={!c.include || mode === "append"}
-                                                            placeholder="unit"
+                                                            placeholder="satuan"
                                                             onChange={(e) =>
                                                                 setColumns((cols) =>
                                                                     cols.map((x) =>
@@ -560,25 +557,23 @@ export function ThematicImportPanel() {
 
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={reset}>
-                                    <ArrowLeft className="mr-2 h-4 w-4" />
-                                    Ulangi upload
+                                    <ArrowLeft />
+                                    Ulangi unggah
                                 </Button>
                                 <Button
-                                    disabled={commitDisabled || commitMut.isPending}
+                                    loading={commitMut.isPending}
+                                    disabled={commitDisabled}
                                     onClick={() => commitMut.mutate()}
                                 >
-                                    {commitMut.isPending && (
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    )}
                                     Simpan Dataset
                                 </Button>
                             </div>
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card variant="surface">
                         <CardHeader>
-                            <CardTitle className="text-base">Preview ({Math.min(dryRun.preview.length, 20)} baris pertama)</CardTitle>
+                            <CardTitle className="text-base">Pratinjau ({Math.min(dryRun.preview.length, 20)} baris pertama)</CardTitle>
                         </CardHeader>
                         <CardContent className="overflow-x-auto">
                             <Table>
@@ -608,7 +603,7 @@ export function ThematicImportPanel() {
 
             {/* Selesai */}
             {result && (
-                <Card>
+                <Card variant="surface">
                     <CardHeader>
                         <CardTitle>Dataset Tersimpan</CardTitle>
                         <CardDescription>
@@ -622,7 +617,7 @@ export function ThematicImportPanel() {
                     <CardContent className="flex gap-2">
                         <Button onClick={() => setTab("map")}>Lihat di Peta</Button>
                         <Button variant="outline" onClick={reset}>
-                            Import lagi
+                            Impor lagi
                         </Button>
                     </CardContent>
                 </Card>

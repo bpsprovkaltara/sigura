@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, X, Loader2, MapPin } from "lucide-react";
+import { Check, ClipboardCheck, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/EmptyState";
+import { SectionCard } from "@/components/patterns/section-card";
 import { Badge } from "@/components/ui/badge";
 import { getPhotoUrl } from "@/lib/photo-utils";
 import { reviewSubmission } from "@/modules/submissions/actions";
@@ -40,29 +41,26 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
   }
 
   if (submissions.length === 0) {
-    return <p className="text-sm text-muted-foreground">Tidak ada submission menunggu review.</p>;
+    return <EmptyState icon={ClipboardCheck} title="Tidak ada submission menunggu review" />;
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {submissions.map((s) => (
-        <Card key={s.id} className="animate-in fade-in-0 duration-base ease-out">
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
-            <CardTitle className="text-sm font-medium">
-              {s.formVersion.form.name} <span className="text-muted-foreground">v{s.formVersion.version}</span>
-            </CardTitle>
-            <span className="text-xs text-muted-foreground">
-              {new Date(s.createdAt).toLocaleString("id-ID")}
-            </span>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+        <SectionCard
+          key={s.id}
+          className="animate-in fade-in-0 duration-base ease-out"
+          title={`${s.formVersion.form.name} v${s.formVersion.version}`}
+          description={new Date(s.createdAt).toLocaleString("id-ID")}
+          contentClassName="flex flex-col gap-4"
+        >
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
               {Object.entries(s.data)
                 .filter(([key]) => !key.startsWith("_"))
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt className="text-xs text-muted-foreground">{key}</dt>
-                    <dd className="truncate">{formatAnswer(value) || "-"}</dd>
+                    <dd className="break-words">{formatAnswer(value) || "-"}</dd>
                   </div>
                 ))}
             </dl>
@@ -71,7 +69,7 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                 <MapPin className="size-3.5" />
                 {s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}
-                {s.areaCode && <Badge variant="outline" className="ml-1">{s.areaCode}</Badge>}
+                {s.areaCode && <Badge variant="outline" className="ml-1 font-mono">{s.areaCode}</Badge>}
               </p>
             )}
 
@@ -83,7 +81,7 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
                     key={a.id}
                     src={getPhotoUrl(a.url)}
                     alt="Lampiran"
-                    className="h-16 w-16 rounded-md border object-cover"
+                    className="size-16 border object-cover"
                   />
                 ))}
               </div>
@@ -96,16 +94,15 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
                 disabled={pendingId === s.id}
                 onClick={() => decide(s.id, "REJECTED")}
               >
-                {pendingId === s.id ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}
+                <X />
                 Tolak
               </Button>
-              <Button size="sm" disabled={pendingId === s.id} onClick={() => decide(s.id, "APPROVED")}>
-                {pendingId === s.id ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+              <Button size="sm" loading={pendingId === s.id} onClick={() => decide(s.id, "APPROVED")}>
+                {pendingId !== s.id && <Check />}
                 Setujui
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </SectionCard>
       ))}
     </div>
   );

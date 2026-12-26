@@ -4,7 +4,7 @@ import { create } from "zustand";
 export const MASTER_DATASET_ID = "__master";
 
 export type ThematicTab = "map" | "table" | "import";
-export type Basemap = "polos" | "osm" | "carto" | "esri";
+export type Basemap = "peta" | "polos" | "osm" | "esri";
 
 interface ThematicMapStore {
     /** Kode versi wilkerstat terpilih, mis. "2024.1" */
@@ -35,7 +35,7 @@ export const useThematicMapStore = create<ThematicMapStore>((set) => ({
     columnKey: null,
     drillPath: [],
     tab: "map",
-    basemap: "polos",
+    basemap: "peta",
 
     // Ganti versi = ganti semesta wilayah → reset dataset & drill
     setVersionCode: (code) =>

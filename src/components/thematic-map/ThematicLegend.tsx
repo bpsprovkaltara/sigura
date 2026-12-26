@@ -1,12 +1,11 @@
 "use client";
 
-import { Layers } from "lucide-react";
 import type { CategoricalChoropleth } from "@/lib/gis-client";
 import { CATEGORY_COLORS, COLORS, NO_DATA_COLOR, nf } from "./map-style";
 import type { NumericValues } from "./useThematicMapLibre";
 
 function Swatch({ color }: { color: string }) {
-    return <span className="inline-block h-3 w-5 rounded-sm border border-black/10" style={{ backgroundColor: color }} />;
+    return <span className="inline-block h-3 w-5 border border-foreground/20" style={{ backgroundColor: color }} />;
 }
 
 function NoDataRow() {
@@ -18,7 +17,10 @@ function NoDataRow() {
     );
 }
 
-const LEGEND_CLASS = "absolute bottom-3 left-3 rounded-md bg-background/95 p-3 text-xs shadow-md";
+// opacity-99: di layar 2x, kartu buram penuh membuat Chromium headless mengosongkan sebagian kanvas peta.
+// Di ponsel legenda di atas, karena atribusi peta memenuhi sisi bawah.
+const LEGEND_CLASS =
+    "absolute left-3 opacity-99 max-sm:top-3 sm:bottom-3 max-h-[60%] max-w-[70%] overflow-y-auto border border-foreground bg-card p-3 text-xs";
 
 export function NumericLegend({ choropleth, label, unit }: { choropleth: NumericValues; label: string; unit?: string }) {
     return (
@@ -43,8 +45,7 @@ export function NumericLegend({ choropleth, label, unit }: { choropleth: Numeric
 export function CategoricalLegend({ choropleth, label }: { choropleth: CategoricalChoropleth; label: string }) {
     return (
         <div className={LEGEND_CLASS}>
-            <div className="mb-1.5 flex items-center gap-1.5 font-medium">
-                <Layers className="h-3.5 w-3.5" />
+            <div className="mb-1.5 font-medium">
                 {label}
             </div>
             {choropleth.categories.map((cat, i) => (

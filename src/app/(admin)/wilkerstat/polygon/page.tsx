@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import maplibregl from "maplibre-gl";
 import { toast } from "sonner";
-import { Loader2, Lock, Shapes, Upload } from "lucide-react";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { Lock, Shapes, Upload } from "lucide-react";
+import { useBaseMap } from "@/hooks/useBaseMap";
+import { MAP_LABEL_LAYER } from "@/components/patterns/map-style";
+import { statusEntry } from "@/lib/labels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,31 +53,26 @@ export default function PolygonPage() {
     const isDraft = detail.data?.version.status === "DRAFT";
 
     return (
-        <PageContainer>
-            <div className="space-y-6">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="space-y-1">
-                        <h1 className="text-2xl font-bold tracking-tight">Polygon</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Satu paket per kabupaten/kota. Sub-SLS dan BS 2020 wajib, BS 2010 opsional.
-                            Sistem menggabungkannya secara logis — tidak perlu merge di QGIS.
-                        </p>
-                    </div>
-                    {versions.data && versions.data.length > 0 && (
-                        <Select value={version ?? undefined} onValueChange={setSelected}>
-                            <SelectTrigger className="w-48">
-                                <SelectValue placeholder="Pilih versi" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {versions.data.map((entry) => (
-                                    <SelectItem key={entry.id} value={entry.code}>
-                                        {entry.code} — {entry.status}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    )}
-                </header>
+        <PageContainer
+            title="Polygon"
+            description="Satu paket per kabupaten/kota. Sub-SLS dan BS 2020 wajib, BS 2010 opsional."
+            action={
+                versions.data && versions.data.length > 0 && (
+                    <Select value={version ?? undefined} onValueChange={setSelected}>
+                        <SelectTrigger className="w-48">
+                            <SelectValue placeholder="Pilih versi" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {versions.data.map((entry) => (
+                                <SelectItem key={entry.id} value={entry.code}>
+                                    {entry.code} ({statusEntry("versi", entry.status).label})
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )
+            }
+        >
 
                 {!version ? (
                     <EmptyState
@@ -99,7 +96,6 @@ export default function PolygonPage() {
                         ))}
                     </div>
                 )}
-            </div>
         </PageContainer>
     );
 }
@@ -133,13 +129,13 @@ function KabupatenCard({
             });
             queryClient.invalidateQueries({ queryKey: ["gis"] });
         },
-        onError: (error: Error) => toast.error(`Import ${kabName} gagal`, { description: error.message }),
+        onError: (error: Error) => toast.error(`Impor ${kabName} gagal`, { description: error.message }),
     });
 
     const layerStats = (slot?.stats as { layers?: Record<string, { count: number }> } | null)?.layers;
 
     return (
-        <Card>
+        <Card variant="surface">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     {kabCode} — {kabName}
@@ -147,7 +143,7 @@ function KabupatenCard({
                         <Badge variant="secondary">{slot.rowCount?.toLocaleString("id-ID")} feature</Badge>
                     ) : locked ? (
                         <Badge variant="outline">
-                            <Lock className="mr-1 h-3 w-3" />
+                            <Lock />
                             terkunci
                         </Badge>
                     ) : (
@@ -203,12 +199,8 @@ function KabupatenCard({
                                 <Input id={`bs2010-${kabCode}`} name="bs2010" type="file" accept=".geojson,.json" />
                             </div>
                         </div>
-                        <Button type="submit" size="sm" disabled={upload.isPending}>
-                            {upload.isPending ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                                <Upload className="mr-2 h-4 w-4" />
-                            )}
+                        <Button type="submit" size="sm" loading={upload.isPending}>
+                            {!upload.isPending && <Upload />}
                             {slot?.present ? "Impor ulang paket" : "Impor paket"}
                         </Button>
                     </form>
@@ -245,75 +237,50 @@ function PolygonPreview({
     kabCode: string;
     layer: PolygonLayer;
 }) {
-    const container = useRef<HTMLDivElement>(null);
-    const map = useRef<maplibregl.Map | null>(null);
+    const { container, map, loaded, palette } = useBaseMap({ center: [117.4, 3.6], zoom: 6 });
     const preview = usePolygonPreview(version, kabCode, layer);
 
+    // Bergantung pada `loaded`, bukan `map`: ganti tema membuang source dan lapisan.
     useEffect(() => {
-        if (!container.current || map.current) return;
-        const instance = new maplibregl.Map({
-            container: container.current,
-            style: {
-                version: 8,
-                sources: {},
-                layers: [
-                    { id: "background", type: "background", paint: { "background-color": "#f1f5f9" } },
-                ],
-            },
-            center: [117.4, 3.6],
-            zoom: 6,
-            attributionControl: false,
-        });
-        map.current = instance;
-        instance.addControl(new maplibregl.NavigationControl(), "top-right");
-        instance.on("load", () => {
-            instance.addSource(SOURCE_ID, {
-                type: "geojson",
-                data: { type: "FeatureCollection", features: [] },
-            });
-            instance.addLayer({
+        const data = preview.data;
+        if (!loaded || !data) return;
+        const source = loaded.map.getSource<maplibregl.GeoJSONSource>(SOURCE_ID);
+        if (source) {
+            source.setData(data);
+            return;
+        }
+        loaded.map.addSource(SOURCE_ID, { type: "geojson", data });
+        loaded.map.addLayer(
+            {
                 id: `${SOURCE_ID}-fill`,
                 type: "fill",
                 source: SOURCE_ID,
-                paint: { "fill-color": "#0ea5e9", "fill-opacity": 0.35 },
-            });
-            instance.addLayer({
+                paint: { "fill-color": palette.status.approved, "fill-opacity": 0.2 },
+            },
+            MAP_LABEL_LAYER
+        );
+        loaded.map.addLayer(
+            {
                 id: `${SOURCE_ID}-line`,
                 type: "line",
                 source: SOURCE_ID,
-                paint: { "line-color": "#0369a1", "line-width": 1 },
-            });
-        });
-
-        return () => {
-            instance.remove();
-            map.current = null;
-        };
-    }, []);
+                paint: { "line-color": palette.status.approved, "line-width": 1 },
+            },
+            MAP_LABEL_LAYER
+        );
+    }, [loaded, palette, preview.data]);
 
     useEffect(() => {
-        const instance = map.current;
-        const data = preview.data;
-        if (!instance || !data) return;
-
-        const apply = () => {
-            const source = instance.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
-            if (!source) return;
-            source.setData(data);
-            const bounds = boundsOf(data);
-            if (bounds) instance.fitBounds(bounds, { padding: 24, maxZoom: 13, duration: 0 });
-        };
-
-        if (instance.isStyleLoaded()) apply();
-        else instance.once("load", apply);
-    }, [preview.data]);
+        const bounds = preview.data && boundsOf(preview.data);
+        if (map && bounds) map.fitBounds(bounds, { padding: 24, maxZoom: 13, duration: 0 });
+    }, [map, preview.data]);
 
     return (
         <div className="space-y-2">
-            <div ref={container} className="h-64 w-full overflow-hidden rounded-lg border" />
+            <div ref={container} className="h-64 w-full border border-input" />
             {preview.error && (
                 <p className="text-xs text-muted-foreground">
-                    Preview tidak tersedia: {(preview.error as Error).message}
+                    Pratinjau tidak tersedia: {(preview.error as Error).message}
                 </p>
             )}
         </div>

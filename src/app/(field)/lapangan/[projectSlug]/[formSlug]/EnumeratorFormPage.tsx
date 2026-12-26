@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
-import { Loader2, MapPin, RefreshCw, CloudOff } from "lucide-react";
+import { Loader2, RefreshCw, CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { SectionCard } from "@/components/patterns/section-card";
+import { FieldPage } from "@/components/layout/FieldPage";
 import { FormRenderer } from "@/modules/forms/components/FormRenderer";
 import { OutboxAreaWidget, OutboxPhotoWidget } from "@/modules/forms/components/widgets";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -15,7 +17,7 @@ import { outboxDb } from "@/lib/outbox-db";
 
 const LocationPicker = dynamic(
   () => import("@/modules/submissions/components/LocationPicker").then((m) => m.LocationPicker),
-  { ssr: false, loading: () => <div className="h-64 w-full animate-pulse rounded-md bg-muted" /> }
+  { ssr: false, loading: () => <div className="h-64 w-full animate-pulse bg-muted" /> }
 );
 
 interface EnumeratorFormPageProps {
@@ -105,12 +107,12 @@ export function EnumeratorFormPage({
   if (done) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <Card className="max-w-sm text-center animate-in fade-in-0 duration-base ease-out">
+        <Card variant="surface" className="max-w-sm text-center animate-in fade-in-0 duration-base ease-out">
           <CardContent className="flex flex-col items-center gap-3 pt-6">
-            <CloudOff className="size-12 text-orange-500" />
+            <CloudOff className="size-10 text-warning" />
             <p className="font-semibold">Tersimpan offline</p>
             <p className="text-sm text-muted-foreground">
-              Data akan dikirim otomatis saat Anda tekan Sync di halaman lapangan.
+              Data dikirim setelah Anda menekan Kirim di halaman lapangan.
             </p>
             <Button variant="outline" onClick={() => router.push("/lapangan")}>
               Kembali ke Daftar Form
@@ -122,22 +124,10 @@ export function EnumeratorFormPage({
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-background">
-      <div className="mx-auto flex max-w-lg flex-col gap-4 p-4 pb-24">
-        <div>
-          <p className="text-sm text-muted-foreground">{projectName}</p>
-          <h1 className="text-xl font-bold">{formName}</h1>
-        </div>
+    <FieldPage title={formName} description={projectName}>
 
         {locationMode !== "none" && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                <MapPin className="size-4" />
-                Lokasi
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+          <SectionCard title="Lokasi" contentClassName="flex flex-col gap-3">
               {geo.status === "loading" && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground animate-in fade-in-0 duration-base ease-out">
                   <Loader2 className="size-4 animate-spin" />
@@ -151,7 +141,7 @@ export function EnumeratorFormPage({
                     {locationMode === "optional" && "Anda tetap bisa lanjut mengisi form."}
                   </p>
                   <Button type="button" variant="outline" size="sm" className="w-fit" onClick={geo.request}>
-                    <RefreshCw className="size-4" />
+                    <RefreshCw />
                     Coba lagi
                   </Button>
                 </div>
@@ -163,11 +153,10 @@ export function EnumeratorFormPage({
                   onChange={(newLat, newLng) => setManualCoords({ lat: newLat, lng: newLng })}
                 />
               )}
-            </CardContent>
-          </Card>
+            </SectionCard>
         )}
 
-        <Card>
+        <Card variant="surface">
           <CardContent className="pt-6">
             <FormRenderer
               schema={schema}
@@ -180,7 +169,6 @@ export function EnumeratorFormPage({
             />
           </CardContent>
         </Card>
-      </div>
-    </div>
-  );
+        </FieldPage>
+    );
 }

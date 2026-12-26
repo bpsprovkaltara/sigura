@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { toast } from "sonner";
+import { useBaseMap } from "@/hooks/useBaseMap";
+import { MAP_LABEL_LAYER } from "@/components/patterns/map-style";
 import type { Basemap } from "@/modules/thematic/store";
 import {
     DRILL_LEVELS,
@@ -44,7 +45,7 @@ interface ThematicMapLibreOptions {
 }
 
 /**
- * Siklus hidup peta MapLibre: init sekali, swap boundary per (versi, level, parent),
+ * Siklus hidup peta MapLibre: swap boundary per (versi, level, parent),
  * basemap, pewarnaan choropleth lewat feature-state, tooltip hover, dan klik drill-down.
  */
 export function useThematicMapLibre({
@@ -56,10 +57,7 @@ export function useThematicMapLibre({
     onDrill,
     onAreaClick,
 }: ThematicMapLibreOptions) {
-    const mapContainer = useRef<HTMLDivElement>(null);
-    const map = useRef<maplibregl.Map | null>(null);
-    const [mapReady, setMapReady] = useState(false);
-    const popupRef = useRef<maplibregl.Popup | null>(null);
+    const { container, map, loaded, palette } = useBaseMap({ center: [117.4, 3.6], zoom: 6.5 });
 
     // Konteks untuk click handler (terpasang sekali di init map)
     const clickCtx = useRef({ datasetLevelIdx, onDrill, onAreaClick });
@@ -68,98 +66,68 @@ export function useThematicMapLibre({
         clickCtx.current = { datasetLevelIdx, onDrill, onAreaClick };
     }, [datasetLevelIdx, onDrill, onAreaClick]);
 
-    // Inisialisasi peta tematik MapLibre.
+    // Lapisan data dan raster; dipasang ulang tiap gaya dimuat karena ganti tema membuangnya.
     useEffect(() => {
-        if (!mapContainer.current || map.current) return;
-
-        const m = new maplibregl.Map({
-            container: mapContainer.current,
-            style: {
-                version: 8,
-                sources: Object.fromEntries(
-                    BASEMAP_LAYER_IDS.map((id) => [
-                        id,
-                        {
-                            type: "raster" as const,
-                            tiles: BASEMAP_LAYERS[id].tiles,
-                            tileSize: 256,
-                            attribution: BASEMAP_LAYERS[id].attribution,
-                        },
-                    ])
-                ),
-                layers: [
-                    { id: "background", type: "background", paint: { "background-color": "#f1f5f9" } },
-                    ...BASEMAP_LAYER_IDS.map((id) => ({
-                        id,
-                        type: "raster" as const,
-                        source: id,
-                        minzoom: 0,
-                        maxzoom: BASEMAP_LAYERS[id].maxzoom,
-                        layout: { visibility: "none" as const },
-                    })),
-                ],
-            },
-            center: [117.4, 3.6],
-            zoom: 6.5,
-            attributionControl: false,
+        if (!loaded || loaded.map.getSource(SOURCE_ID)) return;
+        const m = loaded.map;
+        for (const id of BASEMAP_LAYER_IDS) {
+            const { tiles, attribution, maxzoom } = BASEMAP_LAYERS[id];
+            m.addSource(id, { type: "raster", tiles, tileSize: 256, attribution });
+            m.addLayer({ id, type: "raster", source: id, maxzoom, layout: { visibility: "none" } }, MAP_LABEL_LAYER);
+        }
+        m.addSource(SOURCE_ID, {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+            promoteId: "code", // feature id = kode area → setFeatureState by code
         });
-        map.current = m;
-        m.addControl(new maplibregl.NavigationControl(), "top-right");
+        m.addLayer(
+            { id: FILL_LAYER, type: "fill", source: SOURCE_ID, paint: { "fill-color": NO_DATA_COLOR } },
+            MAP_LABEL_LAYER
+        );
+        m.addLayer(
+            { id: LINE_LAYER, type: "line", source: SOURCE_ID, paint: { "line-color": palette.outline, "line-width": 1 } },
+            MAP_LABEL_LAYER
+        );
+    }, [loaded, palette]);
 
-        m.on("load", () => {
-            m.addSource(SOURCE_ID, {
-                type: "geojson",
-                data: { type: "FeatureCollection", features: [] },
-                promoteId: "code", // feature id = kode area → setFeatureState by code
-            });
-            m.addLayer({
-                id: FILL_LAYER,
-                type: "fill",
-                source: SOURCE_ID,
-                paint: { "fill-color": NO_DATA_COLOR, "fill-opacity": FILL_OPACITY_SOLID },
-            });
-            m.addLayer({
-                id: LINE_LAYER,
-                type: "line",
-                source: SOURCE_ID,
-                paint: { "line-color": "#475569", "line-width": 1 },
-            });
-
-            m.on("mouseenter", FILL_LAYER, () => (m.getCanvas().style.cursor = "pointer"));
+    // Interaksi; listener per-lapisan bertahan saat gaya diganti.
+    useEffect(() => {
+        const m = map;
+        if (!m) return;
+        const popup = new maplibregl.Popup({
+            closeButton: false,
+            closeOnClick: false,
+            // Tooltip tidak boleh menangkap mouse: klik drill-down akan terhalang.
+            offset: 12,
+            className: "[&>*]:pointer-events-none!",
+        });
+        const subscriptions = [
+            m.on("mouseenter", FILL_LAYER, () => {
+                m.getCanvas().style.cursor = "pointer";
+            }),
             m.on("mouseleave", FILL_LAYER, () => {
                 m.getCanvas().style.cursor = "";
-                popupRef.current?.remove();
-            });
-
+                popup.remove();
+            }),
             // Tooltip hover: nama wilayah + nilai indikator saat ini (dari feature-state).
             m.on("mousemove", FILL_LAYER, (e) => {
                 const f = e.features?.[0];
                 if (!f) return;
                 const props = f.properties as { code: string; name: string };
                 const state = m.getFeatureState({ source: SOURCE_ID, id: props.code }) as {
-                    value?: number;
+                    value?: number | null;
                     category?: string;
                 };
                 let valueText = "Tidak ada data";
                 if (state.category !== undefined) valueText = state.category;
-                else if (state.value !== undefined && state.value !== null) {
-                    valueText = nf.format(state.value);
-                }
+                else if (state.value !== undefined && state.value !== null) valueText = nf.format(state.value);
 
                 const el = document.createElement("div");
-                el.style.fontSize = "12px";
                 const strong = document.createElement("strong");
                 strong.textContent = props.name;
-                el.appendChild(strong);
-                el.appendChild(document.createElement("br"));
-                el.appendChild(document.createTextNode(valueText));
-
-                if (!popupRef.current) {
-                    popupRef.current = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
-                }
-                popupRef.current.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
-            });
-
+                el.append(strong, document.createElement("br"), valueText);
+                popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+            }),
             m.on("click", FILL_LAYER, (e) => {
                 const f = e.features?.[0];
                 if (!f) return;
@@ -179,47 +147,45 @@ export function useThematicMapLibre({
                     return;
                 }
                 drill(props.code);
-            });
-
-            setMapReady(true);
-        });
-
+            }),
+        ];
         return () => {
-            m.remove();
-            map.current = null;
+            popup.remove();
+            subscriptions.forEach((subscription) => subscription.unsubscribe());
         };
-    }, []);
+    }, [map]);
 
     // Swap data boundary saat (versi, level, parent) berubah
     useEffect(() => {
-        if (!mapReady || !geojson || !map.current) return;
-        const src = map.current.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
-        if (!src) return;
-        src.setData(geojson as GeoJSON.FeatureCollection);
-        const bounds = boundsOf(geojson);
-        if (bounds) // 480ms = token motion "slower"; tanpa `essential`, MapLibre melewati animasi saat prefers-reduced-motion.
-        map.current.fitBounds(bounds, { padding: 48, duration: 480 });
-    }, [mapReady, geojson]);
+        if (!loaded || !geojson) return;
+        loaded.map.getSource<maplibregl.GeoJSONSource>(SOURCE_ID)?.setData(geojson as GeoJSON.FeatureCollection);
+    }, [loaded, geojson]);
 
-    // Basemap switcher: tampilkan hanya layer raster terpilih (background layer selalu di bawahnya).
-    // fill-opacity ikut turun saat basemap raster aktif — solid 0.75 menutupi basemap sepenuhnya.
     useEffect(() => {
-        if (!mapReady || !map.current) return;
-        const m = map.current;
-        for (const id of BASEMAP_LAYER_IDS) {
-            m.setLayoutProperty(id, "visibility", basemap === id ? "visible" : "none");
+        const bounds = geojson && boundsOf(geojson);
+        if (map && bounds) map.fitBounds(bounds, { padding: 48, duration: 480 });
+    }, [map, geojson]);
+
+    // Satelit tetap memakai nama tempat; raster OSM sudah punya label sendiri.
+    // fill-opacity turun saat raster aktif — solid 0.75 menutupi basemap sepenuhnya.
+    useEffect(() => {
+        if (!loaded) return;
+        const m = loaded.map;
+        const show = (id: string, visible: boolean) =>
+            m.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+        for (const { id } of m.getStyle().layers) {
+            if (id === MAP_LABEL_LAYER) show(id, basemap === "peta" || basemap === "esri");
+            else if (id.startsWith("ds-") && id !== "ds-land") show(id, basemap === "peta");
         }
-        m.setPaintProperty(
-            FILL_LAYER,
-            "fill-opacity",
-            basemap === "polos" ? FILL_OPACITY_SOLID : FILL_OPACITY_TRANSPARENT
-        );
-    }, [mapReady, basemap]);
+        for (const id of BASEMAP_LAYER_IDS) show(id, basemap === id);
+        const raster = basemap === "osm" || basemap === "esri";
+        m.setPaintProperty(FILL_LAYER, "fill-opacity", raster ? FILL_OPACITY_TRANSPARENT : FILL_OPACITY_SOLID);
+    }, [loaded, basemap]);
 
     // Pewarnaan choropleth: nilai/kategori → feature-state, breaks/kategori → fill-color expression
     useEffect(() => {
-        if (!mapReady || !map.current) return;
-        const m = map.current;
+        if (!loaded) return;
+        const m = loaded.map;
         m.removeFeatureState({ source: SOURCE_ID });
         if (activeCategorical) {
             for (const [code, cat] of Object.entries(activeCategorical.values)) {
@@ -234,7 +200,7 @@ export function useThematicMapLibre({
         } else {
             m.setPaintProperty(FILL_LAYER, "fill-color", NO_DATA_COLOR);
         }
-    }, [mapReady, activeNumeric, activeCategorical, geojson]);
+    }, [loaded, activeNumeric, activeCategorical, geojson]);
 
-    return mapContainer;
+    return container;
 }

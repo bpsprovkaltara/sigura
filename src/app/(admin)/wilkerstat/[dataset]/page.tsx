@@ -4,7 +4,9 @@ import { use, useMemo, useState } from "react";
 import { notFound } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Upload } from "lucide-react";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +30,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { statusEntry } from "@/lib/labels";
 import {
     gisPost,
     KABUPATEN,
@@ -60,31 +63,27 @@ export default function MasterDatasetPage({ params }: { params: Promise<{ datase
         null;
 
     return (
-        <PageContainer>
-            <div className="space-y-6">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="space-y-1">
-                        <h1 className="text-2xl font-bold tracking-tight">{spec.label}</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Data mentah apa adanya dari file BPS. Tidak ada penyuntingan baris — koreksi
-                            dilakukan di hulu lalu diimpor ulang.
-                        </p>
-                    </div>
-                    {versions.data && versions.data.length > 0 && (
-                        <Select value={version ?? undefined} onValueChange={setSelected}>
-                            <SelectTrigger className="w-48">
-                                <SelectValue placeholder="Pilih versi" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {versions.data.map((entry) => (
-                                    <SelectItem key={entry.id} value={entry.code}>
-                                        {entry.code} — {entry.status}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    )}
-                </header>
+        <PageContainer
+            title={spec.label}
+            breadcrumbOverrides={{ [slug]: spec.label }}
+            description="Data mentah apa adanya dari file BPS. Koreksi dilakukan di hulu, lalu diimpor ulang."
+            action={
+                versions.data && versions.data.length > 0 && (
+                    <Select value={version ?? undefined} onValueChange={setSelected}>
+                        <SelectTrigger className="w-48">
+                            <SelectValue placeholder="Pilih versi" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {versions.data.map((entry) => (
+                                <SelectItem key={entry.id} value={entry.code}>
+                                    {entry.code} ({statusEntry("versi", entry.status).label})
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )
+            }
+        >
 
                 {version ? (
                     <>
@@ -99,7 +98,6 @@ export default function MasterDatasetPage({ params }: { params: Promise<{ datase
                         description="Buat versi di dashboard Master Wilkerstat lebih dulu."
                     />
                 )}
-            </div>
         </PageContainer>
     );
 }
@@ -127,11 +125,11 @@ function UploadCard({
             toast.success(`${label} diimpor`, { description: `${result.rowCount} baris` });
             queryClient.invalidateQueries({ queryKey: ["gis"] });
         },
-        onError: (error: Error) => toast.error(`Import ${label} gagal`, { description: error.message }),
+        onError: (error: Error) => toast.error(`Impor ${label} gagal`, { description: error.message }),
     });
 
     return (
-        <Card>
+        <Card variant="surface">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     Impor {label}
@@ -145,7 +143,7 @@ function UploadCard({
             <CardContent>
                 {!isDraft ? (
                     <p className="text-sm text-muted-foreground">
-                        Versi {version} berstatus {detail.data?.version.status ?? "—"} — hanya versi DRAFT
+                        Versi {version} berstatus {detail.data ? statusEntry("versi", detail.data.version.status).label : "—"}; hanya versi draf
                         yang bisa diimpor.
                     </p>
                 ) : (
@@ -164,14 +162,10 @@ function UploadCard({
                     >
                         <div className="space-y-1">
                             <Label htmlFor={`file-${slug}`}>File XLSX</Label>
-                            <Input id={`file-${slug}`} name="file" type="file" accept=".xlsx" className="w-72" />
+                            <Input id={`file-${slug}`} name="file" type="file" accept=".xlsx" className="w-full sm:w-80" />
                         </div>
-                        <Button type="submit" disabled={upload.isPending}>
-                            {upload.isPending ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                                <Upload className="mr-2 h-4 w-4" />
-                            )}
+                        <Button type="submit" loading={upload.isPending}>
+                            {!upload.isPending && <Upload />}
                             {slot?.present ? "Impor ulang" : "Impor"}
                         </Button>
                     </form>
@@ -209,10 +203,8 @@ function RowsCard({ version, slug }: { version: string; slug: string }) {
         return [...seen].sort(([a], [b]) => a.localeCompare(b));
     }, [rows.data, kdkab]);
 
-    const totalPages = rows.data ? Math.max(1, Math.ceil(rows.data.total / PAGE_SIZE)) : 1;
-
     return (
-        <Card>
+        <Card variant="surface">
             <CardHeader>
                 <CardTitle>Baris</CardTitle>
                 <CardDescription>
@@ -228,7 +220,7 @@ function RowsCard({ version, slug }: { version: string; slug: string }) {
                             setQ(event.target.value);
                             setPage(1);
                         }}
-                        className="w-64"
+                        className="w-full sm:w-64"
                     />
                     <Select
                         value={kdkab}
@@ -304,29 +296,7 @@ function RowsCard({ version, slug }: { version: string; slug: string }) {
                             </Table>
                         </div>
 
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm text-muted-foreground">
-                                Halaman {page} dari {totalPages}
-                            </span>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={page <= 1}
-                                    onClick={() => setPage((value) => value - 1)}
-                                >
-                                    Sebelumnya
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={page >= totalPages}
-                                    onClick={() => setPage((value) => value + 1)}
-                                >
-                                    Berikutnya
-                                </Button>
-                            </div>
-                        </div>
+                        <TablePagination page={page} pageSize={PAGE_SIZE} total={rows.data.total} onPageChange={setPage} />
                     </>
                 ) : (
                     <EmptyState icon={FileSpreadsheet} title="Tidak ada baris cocok" />
@@ -370,12 +340,12 @@ function BatchesCard({ version, slug }: { version: string; slug: string }) {
     const batches = useMasterBatches(version, slug);
 
     return (
-        <Card>
+        <Card variant="surface">
             <CardHeader>
                 <CardTitle>Riwayat impor</CardTitle>
                 <CardDescription>
-                    File sumber batch aktif tersimpan utuh. Batch yang disupersede menyisakan metadata dan
-                    sha256 untuk audit, tanpa binary.
+                    File sumber batch aktif tersimpan utuh. Batch yang digantikan menyisakan metadata dan
+                    sha256 untuk audit, tanpa berkas.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -399,9 +369,9 @@ function BatchesCard({ version, slug }: { version: string; slug: string }) {
                                         {batch.rowCount.toLocaleString("id-ID")}
                                     </TableCell>
                                     <TableCell>
-                                        <Badge variant={batch.current ? "default" : "secondary"}>
-                                            {batch.current ? "aktif" : "disupersede"}
-                                        </Badge>
+                                        <StatusBadge variant={batch.current ? "approved" : "draft"}>
+                                            {batch.current ? "Aktif" : "Digantikan"}
+                                        </StatusBadge>
                                     </TableCell>
                                     <TableCell>
                                         {batch.files.map((file) =>
@@ -416,7 +386,7 @@ function BatchesCard({ version, slug }: { version: string; slug: string }) {
                                                 </a>
                                             ) : (
                                                 <span key={file.id} className="text-sm text-muted-foreground">
-                                                    {file.originalName} (binary dilepas)
+                                                    {file.originalName} (berkas dilepas)
                                                 </span>
                                             )
                                         )}

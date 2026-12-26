@@ -3,12 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2, Users } from "lucide-react";
+import { Plus, Trash2, Users } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { DataTableCard } from "@/components/patterns/data-table-card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -95,14 +104,14 @@ export function AssignmentsList({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardContent>
+    <div className="flex flex-col gap-6">
+      <Card variant="surface">
+        <CardContent className="pt-6">
           <form onSubmit={onAdd} className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label>Enumerator</Label>
+              <Label htmlFor="enumerator">Enumerator</Label>
               <Select value={userId} onValueChange={setUserId}>
-                <SelectTrigger className="w-56">
+                <SelectTrigger id="enumerator" className="w-64">
                   <SelectValue placeholder="Pilih enumerator" />
                 </SelectTrigger>
                 <SelectContent>
@@ -121,12 +130,11 @@ export function AssignmentsList({
                 value={areaCode}
                 onChange={(e) => setAreaCode(e.target.value)}
                 placeholder="65010300020004"
-                className="w-56"
+                className="w-56 font-mono"
               />
             </div>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
-              <Plus className="size-4" />
+            <Button type="submit" loading={pending}>
+              {!pending && <Plus />}
               Tambah
             </Button>
           </form>
@@ -140,30 +148,41 @@ export function AssignmentsList({
           description="Tambahkan enumerator dan kode wilayah lewat form di atas."
         />
       ) : (
-      <div className="flex flex-col gap-2">
-        {assignments.map((a) => (
-          <div key={a.id} className="flex items-center justify-between rounded-md border p-3 animate-in fade-in-0 duration-base ease-out">
-            <div className="text-sm">
-              <span className="font-medium">{a.user.name}</span>{" "}
-              <span className="text-muted-foreground">({a.user.email})</span> — wilayah{" "}
-              <span className="font-mono">{a.areaCode}</span>
-            </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={deletingId === a.id}
-              onClick={() => setConfirmTarget(a)}
-              aria-label="Hapus assignment"
-            >
-              {deletingId === a.id ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Trash2 className="size-4 text-destructive" />
-              )}
-            </Button>
-          </div>
-        ))}
-      </div>
+        <DataTableCard>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-6">Enumerator</TableHead>
+                <TableHead>Wilayah</TableHead>
+                <TableHead className="pr-6">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {assignments.map((a) => (
+                <TableRow key={a.id} className="animate-in fade-in-0 duration-base ease-out">
+                  <TableCell className="pl-6">
+                    <span className="block font-medium">{a.user.name}</span>
+                    <span className="block text-xs text-muted-foreground">{a.user.email}</span>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{a.areaCode}</TableCell>
+                  <TableCell className="pr-6 text-right">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      loading={deletingId === a.id}
+                      onClick={() => setConfirmTarget(a)}
+                      aria-label={`Hapus assignment ${a.user.name} di ${a.areaCode}`}
+                    >
+                      {deletingId !== a.id && <Trash2 />}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DataTableCard>
       )}
 
       <AlertDialog open={!!confirmTarget} onOpenChange={(open) => !open && setConfirmTarget(null)}>

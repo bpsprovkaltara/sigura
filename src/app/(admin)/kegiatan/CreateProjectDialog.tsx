@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,7 +58,7 @@ export function CreateProjectDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Plus className="size-4" />
+          <Plus />
           Kegiatan Baru
         </Button>
       </DialogTrigger>
@@ -83,7 +83,7 @@ export function CreateProjectDialog() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="slug">Slug (URL)</Label>
+            <Label htmlFor="slug">Alamat singkat (URL)</Label>
             <Input
               id="slug"
               value={slug}
@@ -107,8 +107,7 @@ export function CreateProjectDialog() {
           </div>
 
           <DialogFooter>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
+            <Button type="submit" loading={pending}>
               Buat
             </Button>
           </DialogFooter>

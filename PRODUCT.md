@@ -48,9 +48,9 @@ remain retired. Legacy offline rows without identity are blocked and exportable.
 ## Brand Commitments
 
 Keep the SIGURA name and a formal, decisive, trustworthy voice. Interface copy
-is plain, functional and focused on statistical field work. The incumbent
-navy/amber identity and procedural workspace character are recorded in
-[DESIGN](DESIGN.md); this product context does not change the visual direction.
+is plain, functional and focused on statistical field work. The visual identity
+is the `teknis` theme of the BPS Kaltara design system, recorded in
+[DESIGN](DESIGN.md).
 
 ## Evidence on Hand
 

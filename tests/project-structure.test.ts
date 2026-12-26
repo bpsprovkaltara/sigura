@@ -22,10 +22,6 @@ const retiredPaths = [
 ];
 
 const requiredPaths = [
-  "public/images/login/image-place1.png",
-  "public/images/login/image-place2.png",
-  "public/images/login/image-place3.png",
-  "public/images/login/image-place4.png",
   "src/modules/forms/components/FormRenderer.tsx",
 ];
 

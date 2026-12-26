@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,7 +72,7 @@ export function CreateFormDialog({ projectId, projectSlug }: { projectId: string
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <Plus className="size-4" />
+          <Plus />
           Form Baru
         </Button>
       </DialogTrigger>
@@ -97,7 +97,7 @@ export function CreateFormDialog({ projectId, projectSlug }: { projectId: string
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fslug">Slug (URL)</Label>
+            <Label htmlFor="fslug">Alamat singkat (URL)</Label>
             <Input
               id="fslug"
               value={slug}
@@ -142,8 +142,7 @@ export function CreateFormDialog({ projectId, projectSlug }: { projectId: string
           </div>
 
           <DialogFooter>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
+            <Button type="submit" loading={pending}>
               Buat & Susun Field
             </Button>
           </DialogFooter>

@@ -6,7 +6,7 @@ import { forms } from "@/application/composition/forms";
 import { schemaToFieldConfigs, type FieldConfig } from "@/modules/forms/palette";
 import type { RJSFSchema, UiSchema } from "@rjsf/utils";
 import { Button } from "@/components/ui/button";
-import { Users } from "lucide-react";
+import { ExternalLink, Users } from "lucide-react";
 import { FormBuilder } from "./FormBuilder";
 import { PageContainer } from "@/components/layout/PageContainer";
 
@@ -34,33 +34,30 @@ export default async function FormBuilderPage({
 
   return (
     <PageContainer
-      width="data"
+      title={form.name}
+      description={latest ? `Versi aktif v${latest.version}` : "Belum pernah diterbitkan"}
       breadcrumbOverrides={{ [slug]: form.project.name, [formSlug]: form.name }}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{form.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {form.project.name} · {latest ? `versi aktif v${latest.version}` : "belum pernah dipublish"}
-          </p>
+      action={
+        <div className="flex flex-wrap gap-2">
           {publicUrl && (
-            <p className="mt-1 text-sm">
-              Link publik:{" "}
-              <a href={publicUrl} target="_blank" rel="noreferrer" className="text-primary underline">
-                {publicUrl}
+            <Button variant="outline" asChild>
+              <a href={publicUrl} target="_blank" rel="noreferrer">
+                <ExternalLink />
+                Buka Form Publik
               </a>
-            </p>
+            </Button>
+          )}
+          {modes.enumerator && (
+            <Button variant="outline" asChild>
+              <Link href={`/kegiatan/${form.project.slug}/${form.slug}/assignments`}>
+                <Users />
+                Assignment
+              </Link>
+            </Button>
           )}
         </div>
-        {modes.enumerator && (
-          <Link href={`/kegiatan/${form.project.slug}/${form.slug}/assignments`}>
-            <Button variant="outline">
-              <Users className="size-4" />
-              Assignment
-            </Button>
-          </Link>
-        )}
-      </div>
+      }
+    >
       <FormBuilder formId={form.id} initialFields={initialFields} />
     </PageContainer>
   );

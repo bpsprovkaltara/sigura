@@ -18,5 +18,7 @@
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
-  "registries": {}
+  "registries": {
+    "@bps": "https://design.kaltarastats.id/r/{name}.json"
+  }
 }

@@ -1,12 +1,16 @@
 import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { ClipboardList } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { projects } from "@/application/composition/projects";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/EmptyState";
+import { StatusLabel } from "@/components/StatusLabel";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { DataTableCard } from "@/components/patterns/data-table-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -14,17 +18,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { STATUS } from "@/lib/labels";
 import { CreateProjectDialog } from "./CreateProjectDialog";
-import { PageContainer } from "@/components/layout/PageContainer";
-import { EmptyState } from "@/components/EmptyState";
-import { ClipboardList } from "lucide-react";
-
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
-  ACTIVE: "default",
-  DRAFT: "outline",
-  CLOSED: "secondary",
-  ARCHIVED: "secondary",
-};
 
 const ALL_STATUS = "__all__";
 
@@ -41,50 +44,34 @@ export default async function KegiatanPage({
   const isFiltering = !!(sp.q || sp.status);
 
   return (
-    <PageContainer width="data">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Kegiatan</h1>
-          <p className="text-sm text-muted-foreground">
-            Project pengumpulan data — tiap kegiatan punya kuesioner (Form) versioned sendiri.
-          </p>
-        </div>
-        <CreateProjectDialog />
-      </div>
-
+    <PageContainer
+      title="Kegiatan"
+      description="Setiap kegiatan pengumpulan data memiliki form berversi sendiri."
+      action={<CreateProjectDialog />}
+    >
       <form className="flex flex-wrap items-end gap-3" method="get">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="q" className="text-sm font-medium">
-            Cari
-          </label>
-          <Input
-            id="q"
-            name="q"
-            defaultValue={sp.q}
-            placeholder="Cari nama kegiatan..."
-            className="w-56"
-          />
+        <div className="flex w-full flex-col gap-1.5 sm:w-64">
+          <Label htmlFor="q">Cari</Label>
+          <Input id="q" name="q" type="search" defaultValue={sp.q} placeholder="Nama kegiatan" />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="status" className="text-sm font-medium">
-            Status
-          </label>
+          <Label htmlFor="status">Status</Label>
           <Select name="status" defaultValue={sp.status || ALL_STATUS}>
-            <SelectTrigger id="status" className="w-40">
+            <SelectTrigger id="status" className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL_STATUS}>Semua status</SelectItem>
-              {Object.keys(STATUS_VARIANT).map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
+              {Object.entries(STATUS.kegiatan).map(([value, { label }]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <Button type="submit" variant="outline">
-          Filter
+          Terapkan
         </Button>
       </form>
 
@@ -99,23 +86,38 @@ export default async function KegiatanPage({
           }
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {projectList.map((p) => (
-            <Link key={p.id} href={`/kegiatan/${p.slug}`}>
-              <Card className="h-full transition-[background-color,transform,scale] duration-fast ease-out hover:bg-accent/50 active:scale-[0.99]">
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base">{p.name}</CardTitle>
-                    <Badge variant={STATUS_VARIANT[p.status]}>{p.status}</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  {p._count.forms} form · {p._count.submissions} submission · dibuat oleh {p.createdBy.name}
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
+        <DataTableCard>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-6">Kegiatan</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Form</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Submission</TableHead>
+                <TableHead className="hidden md:table-cell md:pl-8">Dibuat oleh</TableHead>
+                <TableHead className="pr-6">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {projectList.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell className="pl-6">
+                    <Link href={`/kegiatan/${p.slug}`} className="font-medium underline-offset-4 hover:underline">
+                      {p.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="numeric hidden md:table-cell">{p._count.forms.toLocaleString("id-ID")}</TableCell>
+                  <TableCell className="numeric hidden md:table-cell">
+                    {p._count.submissions.toLocaleString("id-ID")}
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell md:pl-8">{p.createdBy.name}</TableCell>
+                  <TableCell className="pr-6">
+                    <StatusLabel kind="kegiatan" status={p.status} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DataTableCard>
       )}
     </PageContainer>
   );
