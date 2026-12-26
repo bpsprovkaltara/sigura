@@ -30,7 +30,7 @@ No `/health`, `/livez` or `/metrics` route is maintained. The workflow probes `G
 | POST | /api/submissions/sync | Session; one enumerator envelope/request; replay 200, new 201, same ID/different version 409 |
 | GET | /api/kegiatan/[slug]/export | ADMIN; csv/default or geojson, status/formId/q filters |
 | GET | /api/search | ADMIN; q at least 2 characters, `{results:[]}` if empty/short |
-| GET | /api/photos/[...path] | Streams photo from public/uploads; handler currently has no session check; path normalized and checked |
+| GET | /api/photos/[...path] | Streams photo from the Garage bucket, or public/uploads when `S3_BUCKET` is unset; handler currently has no session check; path normalized and checked |
 | GET, POST | /api/users | GET ADMIN/SUPERVISOR; POST ADMIN, name/email/password and user attributes; valid email, password at least 6, role ADMIN/SUPERVISOR/ENUMERATOR (otherwise 400); blank `nip`/`phone` become null |
 | GET, PATCH, DELETE | /api/users/[id] | GET/PATCH ADMIN; invalid role returns 400; DELETE returns 405, deactivate through PATCH |
 | POST | /api/users/register | Retired: always 410 without reading body; create via POST /api/users |

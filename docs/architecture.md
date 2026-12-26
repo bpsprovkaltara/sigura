@@ -85,7 +85,7 @@ NextAuth uses HTTP-only cookies. GIS reads need an authenticated actor. Wilkerst
 
 ## External integrations
 
-Redis, PostgreSQL, uploads and the browser cache have separate failure modes. Surface errors explicitly. Release readiness requires an ACTIVE Wilkerstat version with areas.
+Redis, PostgreSQL, photo storage (Garage or the uploads folder) and the browser cache have separate failure modes. Surface errors explicitly. Release readiness requires an ACTIVE Wilkerstat version with areas.
 
 ## Lint contract
 
