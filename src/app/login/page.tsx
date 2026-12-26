@@ -107,7 +107,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="rounded-xl h-12 px-4 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                className="rounded-xl h-12 px-4 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-[color,background-color,border-color,box-shadow] duration-base ease-out"
                 placeholder="nama@email.com"
                 required
                 disabled={isLoading}
@@ -122,7 +122,7 @@ export default function LoginPage() {
                   type={passwordVisible ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="rounded-xl h-12 px-4 pr-12 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
+                  className="rounded-xl h-12 px-4 pr-12 border-input bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-[color,background-color,border-color,box-shadow] duration-base ease-out"
                   placeholder="••••••••"
                   required
                   disabled={isLoading}
@@ -142,7 +142,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive flex items-start gap-3 border border-destructive/20 animate-in fade-in slide-in-from-top-2">
+              <div className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive flex items-start gap-3 border border-destructive/20 animate-in fade-in slide-in-from-top-2 duration-base ease-out">
                 <div className="h-2 w-2 mt-1.5 rounded-full bg-destructive shrink-0" />
                 <p>{error}</p>
               </div>
@@ -151,7 +151,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full h-12 text-base font-semibold text-white shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 rounded-xl transition-all duration-200 hover:scale-[1.01] active:scale-[0.98]"
+              className="w-full h-12 text-base font-semibold text-white shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 rounded-xl"
             >
               {isLoading ? (
                 <>

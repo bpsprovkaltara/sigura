@@ -101,7 +101,7 @@ export function Header() {
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56" align="end" forceMount>
+          <DropdownMenuContent className="w-56" align="end">
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">{userName}</p>
@@ -139,7 +139,7 @@ export function Header() {
                     aria-label={opt.label}
                     onClick={() => setTheme(opt.value)}
                     className={cn(
-                      "rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground",
+                      "rounded-sm p-1.5 text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground",
                       mounted && theme === opt.value && "bg-muted text-foreground"
                     )}
                   >
@@ -185,7 +185,7 @@ export function Header() {
                     href={item.href}
                     onClick={() => setDrawerOpen(false)}
                     className={cn(
-                      "flex items-center gap-3 rounded-full px-3 py-3 text-base font-medium transition-colors",
+                      "flex items-center gap-3 rounded-full px-3 py-3 text-base font-medium transition-colors duration-fast ease-out",
                       isActive
                         ? "bg-accent text-accent-foreground shadow-md"
                         : "text-sidebar-foreground/80 hover:bg-sidebar-primary hover:text-white"
@@ -195,14 +195,14 @@ export function Header() {
                     {item.title}
                   </Link>
                   {isActive && children && children.length > 0 && (
-                    <div className="ml-6 space-y-1 border-l border-sidebar-border pl-3">
+                    <div className="ml-6 space-y-1 border-l border-sidebar-border pl-3 animate-in fade-in-0 slide-in-from-top-1 duration-base ease-out">
                       {children.map((child) => (
                         <Link
                           key={child.href}
                           href={child.href}
                           onClick={() => setDrawerOpen(false)}
                           className={cn(
-                            "flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors",
+                            "flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors duration-fast ease-out",
                             isActiveRoute(pathname, child.href)
                               ? "bg-sidebar-primary text-white"
                               : "text-sidebar-foreground/70 hover:bg-sidebar-primary/60 hover:text-white"

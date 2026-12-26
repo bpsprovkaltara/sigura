@@ -102,7 +102,7 @@ export default async function KegiatanPage({
         <div className="grid gap-3 sm:grid-cols-2">
           {projectList.map((p) => (
             <Link key={p.id} href={`/kegiatan/${p.slug}`}>
-              <Card className="h-full transition-colors hover:bg-accent/50">
+              <Card className="h-full transition-[background-color,transform,scale] duration-fast ease-out hover:bg-accent/50 active:scale-[0.99]">
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-base">{p.name}</CardTitle>

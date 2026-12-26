@@ -3,6 +3,53 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Motion tokens — values copied from the BPS Kaltara design system
+ * (tokens.css): durations 50/120/200/320/480ms, ease-out and in-out curves.
+ * See DESIGN.md § Motion for where each tier applies.
+ */
+@theme {
+  /* `ease-out` / `ease-in-out` utilities (and tw-animate-css enter/exit) use the DS curves. */
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-in-out);
+
+  /* `duration-instant|fast|base|slow|slower` drive both transitions and tw-animate-css. */
+  --transition-duration-instant: var(--motion-duration-instant);
+  --transition-duration-fast: var(--motion-duration-fast);
+  --transition-duration-base: var(--motion-duration-base);
+  --transition-duration-slow: var(--motion-duration-slow);
+  --transition-duration-slower: var(--motion-duration-slower);
+
+  /* Route content enter: fade + 8px rise (admin). No exit animation. */
+  --animate-page-in: page-in var(--motion-duration-base) var(--motion-ease-out);
+  /* Fade only: field (enumerator) flows and nested route content. */
+  --animate-fade-in: fade-in var(--motion-duration-base) var(--motion-ease-out);
+  /* Radix Collapsible content height (T5 disclosure); keyframes come from tw-animate-css. */
+  --animate-collapsible-down: collapsible-down var(--motion-duration-base) var(--motion-ease-in-out);
+  --animate-collapsible-up: collapsible-up var(--motion-duration-base) var(--motion-ease-in-out);
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -43,6 +90,13 @@
 }
 
 :root {
+  --motion-duration-instant: 50ms;
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 320ms;
+  --motion-duration-slower: 480ms;
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --radius: 0.625rem;
   --background: oklch(0.98 0.003 250);
   --foreground: oklch(0.145 0 0);
@@ -131,5 +185,21 @@
     /* MobileNav height (~70px) + safe spacing (30px) + extra buffer (20px) */
     /* Total: 120px base + safe-area-inset */
     bottom: calc(120px + env(safe-area-inset-bottom, 20px));
+  }
+}
+
+/*
+ * Reduced motion (unlayered so it wins over utilities): the DS global rule.
+ * Animations and transitions finish instantly, so nothing moves; state
+ * changes still happen.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

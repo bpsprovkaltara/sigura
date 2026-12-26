@@ -25,7 +25,7 @@ export function MobileNav() {
         {items.map((item) => {
           const active = isActiveRoute(pathname, item.href);
           return (
-            <Link key={item.href} href={item.href} className={cn("flex min-w-16 flex-col items-center gap-1 rounded-xl p-2 text-xs", active ? "text-primary" : "text-muted-foreground")}>
+            <Link key={item.href} href={item.href} className={cn("flex min-w-16 flex-col items-center gap-1 rounded-xl p-2 text-xs transition-[color,transform,scale] duration-fast ease-out active:scale-[0.98]", active ? "text-primary" : "text-muted-foreground")}>
               <item.icon className="h-5 w-5" />
               {item.title}
             </Link>
