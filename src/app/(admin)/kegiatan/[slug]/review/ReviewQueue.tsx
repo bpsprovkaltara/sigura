@@ -46,7 +46,7 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
   return (
     <div className="flex flex-col gap-3">
       {submissions.map((s) => (
-        <Card key={s.id}>
+        <Card key={s.id} className="animate-in fade-in-0 duration-base ease-out">
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
             <CardTitle className="text-sm font-medium">
               {s.formVersion.form.name} <span className="text-muted-foreground">v{s.formVersion.version}</span>

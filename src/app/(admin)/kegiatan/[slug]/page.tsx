@@ -70,7 +70,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <div className="flex flex-col gap-3">
           {project.forms.map((f) => (
             <Link key={f.id} href={`/kegiatan/${project.slug}/${f.slug}/builder`}>
-              <Card className="transition-colors hover:bg-accent/50">
+              <Card className="transition-[background-color,transform,scale] duration-fast ease-out hover:bg-accent/50 active:scale-[0.99]">
                 <CardHeader className="flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-base">{f.name}</CardTitle>
                   <div className="flex items-center gap-2">

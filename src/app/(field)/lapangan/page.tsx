@@ -28,7 +28,7 @@ export default async function LapanganPage() {
         <div className="flex flex-col gap-3">
           {assigned.map(({ form, areaCodes }) => (
             <Link key={form.id} href={`/lapangan/${form.project.slug}/${form.slug}`}>
-              <Card className="transition-colors hover:bg-accent/50">
+              <Card className="transition-colors duration-fast ease-out hover:bg-accent/50">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base">{form.name}</CardTitle>
                   <p className="text-sm text-muted-foreground">{form.project.name}</p>

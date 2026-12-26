@@ -97,7 +97,7 @@ export function PetaSubmission({
         if (geojson.features.length > 0) {
           const bounds = new maplibregl.LngLatBounds();
           geojson.features.forEach((f) => bounds.extend(f.geometry.coordinates));
-          map.fitBounds(bounds, { padding: 60, maxZoom: 15 });
+          map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 480 });
         }
       });
   }, [projectSlug, formId, status]);

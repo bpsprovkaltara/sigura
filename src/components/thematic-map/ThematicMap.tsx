@@ -162,7 +162,7 @@ export function ThematicMap() {
                 <div className="min-w-0 flex-1">
                     <div className="relative h-full min-h-[420px] overflow-hidden rounded-lg border">
                         {/* Map tetap ter-mount di DOM (bukan unmount saat tab tabel) — hindari re-init MapLibre */}
-                        <div className={tab === "map" ? "h-full w-full" : "hidden"}>
+                        <div className={tab === "map" ? "h-full w-full animate-in fade-in-0 duration-base ease-out" : "hidden"}>
                             <div ref={mapContainer} className="h-full w-full" />
                             {!geojson.data && geojson.isLoading ? (
                                 <Skeleton className="absolute inset-0 h-full w-full rounded-none" />
@@ -184,12 +184,12 @@ export function ThematicMap() {
                             {activeCategorical && <CategoricalLegend choropleth={activeCategorical} label={activeColumnLabel} />}
                         </div>
                         {tab === "table" && (
-                            <div className="h-full w-full overflow-hidden p-3">
+                            <div className="h-full w-full overflow-hidden p-3 animate-in fade-in-0 duration-base ease-out">
                                 <ThematicDataTable />
                             </div>
                         )}
                         {tab === "import" && (
-                            <div className="h-full w-full overflow-y-auto p-4">
+                            <div className="h-full w-full overflow-y-auto p-4 animate-in fade-in-0 duration-base ease-out">
                                 <ThematicImportPanel />
                             </div>
                         )}

@@ -132,7 +132,7 @@ export function DrillBreadcrumb({ level, nameByCode, lockedBy }: DrillBreadcrumb
                 <button
                     type="button"
                     onClick={() => jumpToDepth(0)}
-                    className="flex items-center gap-1 rounded px-1 hover:text-foreground"
+                    className="flex items-center gap-1 rounded px-1 transition-colors duration-fast ease-out hover:text-foreground"
                 >
                     <Home className="h-3.5 w-3.5" />
                     {LEVEL_LABEL.KABUPATEN}
@@ -143,7 +143,7 @@ export function DrillBreadcrumb({ level, nameByCode, lockedBy }: DrillBreadcrumb
                         <button
                             type="button"
                             onClick={() => jumpToDepth(i + 1)}
-                            className="rounded px-1 hover:text-foreground"
+                            className="rounded px-1 transition-colors duration-fast ease-out hover:text-foreground"
                         >
                             {nameByCode.get(code) ?? code}
                         </button>
