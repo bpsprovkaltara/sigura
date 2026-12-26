@@ -73,7 +73,7 @@ export function OutboxStatus({ userId }: { userId: string }) {
                     </Button>
         </div>
         {blockedRows.length > 0 && (
-          <div className="border border-destructive bg-feedback-danger-bg p-3 text-sm">
+          <div className="border border-destructive bg-feedback-danger-bg p-3 text-sm animate-in fade-in-0 duration-base ease-out">
             <p className="font-medium">{blockedRows.length} data lama tertahan</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Versi kuesioner tidak terekam. Data tidak akan dikirim atau dihapus otomatis.

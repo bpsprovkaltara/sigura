@@ -325,7 +325,7 @@ function RowItem({
             </TableRow>
             {expanded && (
                 <TableRow>
-                    <TableCell colSpan={4} className="bg-muted/40">
+                    <TableCell colSpan={4} className="bg-muted/40 animate-in fade-in-0 duration-base ease-out">
                         <pre className="max-h-64 overflow-auto text-xs">
                             {JSON.stringify(row.data, null, 2)}
                         </pre>

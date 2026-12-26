@@ -107,7 +107,7 @@ export function EnumeratorFormPage({
   if (done) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <Card variant="surface" className="max-w-sm text-center">
+        <Card variant="surface" className="max-w-sm text-center animate-in fade-in-0 duration-base ease-out">
           <CardContent className="flex flex-col items-center gap-3 pt-6">
             <CloudOff className="size-10 text-warning" />
             <p className="font-semibold">Tersimpan offline</p>
@@ -129,13 +129,13 @@ export function EnumeratorFormPage({
         {locationMode !== "none" && (
           <SectionCard title="Lokasi" contentClassName="flex flex-col gap-3">
               {geo.status === "loading" && (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <p className="flex items-center gap-2 text-sm text-muted-foreground animate-in fade-in-0 duration-base ease-out">
                   <Loader2 className="size-4 animate-spin" />
                   Mendapatkan lokasi GPS…
                 </p>
               )}
               {(geo.status === "denied" || geo.status === "error") && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 animate-in fade-in-0 duration-base ease-out">
                   <p className="text-sm text-destructive">
                     {geo.status === "denied" ? "Izin lokasi ditolak." : "Gagal mendapatkan lokasi."}{" "}
                     {locationMode === "optional" && "Anda tetap bisa lanjut mengisi form."}

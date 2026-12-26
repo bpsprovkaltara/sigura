@@ -161,7 +161,7 @@ export function AssignmentsList({
             </TableHeader>
             <TableBody>
               {assignments.map((a) => (
-                <TableRow key={a.id}>
+                <TableRow key={a.id} className="animate-in fade-in-0 duration-base ease-out">
                   <TableCell className="pl-6">
                     <span className="block font-medium">{a.user.name}</span>
                     <span className="block text-xs text-muted-foreground">{a.user.email}</span>

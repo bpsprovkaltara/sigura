@@ -163,7 +163,7 @@ export function useThematicMapLibre({
 
     useEffect(() => {
         const bounds = geojson && boundsOf(geojson);
-        if (map && bounds) map.fitBounds(bounds, { padding: 48, duration: 600 });
+        if (map && bounds) map.fitBounds(bounds, { padding: 48, duration: 480 });
     }, [map, geojson]);
 
     // Satelit tetap memakai nama tempat; raster OSM sudah punya label sendiri.

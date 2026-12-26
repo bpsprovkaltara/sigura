@@ -8,7 +8,7 @@ import { navItems } from "@/components/layout/nav-items";
 import { isActiveRoute } from "@/lib/breadcrumb";
 import { cn } from "@/lib/utils";
 
-const ITEM = "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 px-1 text-xs";
+const ITEM = "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 px-1 text-xs transition-[color,scale] duration-fast ease-out active:scale-[0.98]";
 const IDLE = "border-transparent text-muted-foreground hover:text-foreground";
 
 export function MobileNav({ onSignOut }: { onSignOut: () => void }) {

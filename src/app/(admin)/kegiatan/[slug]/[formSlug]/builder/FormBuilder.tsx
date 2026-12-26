@@ -38,6 +38,7 @@ import {
 import { FormRenderer } from "@/modules/forms/components/FormRenderer";
 import { publishFormVersion } from "@/modules/forms/actions";
 import { RESERVED_FIELD_KEYS } from "@/modules/submissions/export";
+import { cn } from "@/lib/utils";
 
 const OPTIONS_TYPES: FieldType[] = ["select", "radio", "multiselect"];
 // Field pengendali "Tampilkan hanya jika" dibatasi ke tipe bernilai diskrit — cegah
@@ -195,7 +196,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
               if (dragIndex !== null) reorder(dragIndex, i);
               setDragIndex(null);
             }}
-            className={dragIndex === i ? "opacity-50" : undefined}
+            className={cn("transition-opacity animate-in fade-in-0 duration-base ease-out", dragIndex === i && "opacity-50")}
           >
             <CardContent className="flex flex-col gap-4 p-4 sm:p-6">
               <button
@@ -203,7 +204,7 @@ export function FormBuilder({ formId, initialFields }: { formId: string; initial
                 draggable
                 onDragStart={() => setDragIndex(i)}
                 onDragEnd={() => setDragIndex(null)}
-                className="flex w-fit cursor-grab items-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+                className="flex w-fit cursor-grab items-center text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground active:cursor-grabbing"
                 aria-label="Seret untuk urutkan"
               >
                 <GripVertical className="size-4" />

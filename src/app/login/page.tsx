@@ -108,7 +108,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <Alert variant="danger">
+              <Alert variant="danger" className="animate-in fade-in-0 duration-base ease-out">
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}

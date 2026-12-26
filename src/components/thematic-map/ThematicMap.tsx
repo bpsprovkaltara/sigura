@@ -156,7 +156,7 @@ export function ThematicMap() {
             </aside>
 
             {/* Map tetap ter-mount di DOM (bukan unmount saat tab tabel) — hindari re-init MapLibre */}
-            <div className={cn("relative min-h-[26rem] min-w-0 flex-1", tab !== "map" && "hidden")}>
+            <div className={cn("relative min-h-[26rem] min-w-0 flex-1 animate-in fade-in-0 duration-base ease-out", tab !== "map" && "hidden")}>
                 {/* `!`: CSS MapLibre memaksa position relative pada kontainernya */}
                 <div ref={mapContainer} className="absolute! inset-0" />
                 {!geojson.data && geojson.isLoading ? (
@@ -181,7 +181,7 @@ export function ThematicMap() {
                 {activeCategorical && <CategoricalLegend choropleth={activeCategorical} label={activeColumnLabel} />}
             </div>
             {tab !== "map" && (
-                <div className="min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto">
+                <div key={tab} className="min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto animate-in fade-in-0 duration-base ease-out">
                     {tab === "table" ? <ThematicDataTable /> : <ThematicImportPanel />}
                 </div>
             )}

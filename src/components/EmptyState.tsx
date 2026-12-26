@@ -17,7 +17,7 @@ export function EmptyState({ icon: Icon, title, description, className }: EmptyS
       illustration={<Icon className="size-8 text-muted-foreground" strokeWidth={1.5} />}
       title={title}
       description={description}
-      className={cn("border border-dashed border-input py-14", className)}
+      className={cn("border border-dashed border-input py-14 animate-in fade-in-0 duration-base ease-out", className)}
     />
   );
 }

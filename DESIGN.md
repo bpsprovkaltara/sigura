@@ -79,6 +79,22 @@ The logo keeps its own palette: forest `#1F5B3F`, leaf `#4F9A5B` and gold
 - Buttons take `loading` instead of a hand-made spinner, and size their own icons.
 - Show an empty list through `EmptyState`.
 
+## Motion
+
+The motion tokens and the reduced-motion rule come from `bps-tokens.css`, and
+registry components bring their own motion. In this repository:
+
+- Route `template.tsx` files animate page content only; the sidebar and top bar
+  stay still. Admin, users and profile use `animate-page-in`. Nested templates
+  only fade, so motion never stacks. There is no exit animation.
+- Banners, empty states, list rows and state swaps fade in:
+  `animate-in fade-in-0 duration-base ease-out`.
+- Field flows (`src/app/(field)`) only fade. Sync and offline counts change
+  without animation so their status stays clear.
+- Map camera fits take 480ms and are not `essential`, so MapLibre skips them
+  under reduced motion.
+- Hover changes color only: no lift, scale or growing shadow.
+
 ## Maps
 
 `useBaseMap` loads the quiet vector base map and follows the theme. Changing the

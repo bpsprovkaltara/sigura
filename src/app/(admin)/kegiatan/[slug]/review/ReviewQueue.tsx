@@ -49,6 +49,7 @@ export function ReviewQueue({ submissions }: { submissions: ReviewSubmissionItem
       {submissions.map((s) => (
         <SectionCard
           key={s.id}
+          className="animate-in fade-in-0 duration-base ease-out"
           title={`${s.formVersion.form.name} v${s.formVersion.version}`}
           description={new Date(s.createdAt).toLocaleString("id-ID")}
           contentClassName="flex flex-col gap-4"

@@ -82,7 +82,7 @@ export function PetaSubmission({
     if (!map || !features?.length) return;
     const bounds = new maplibregl.LngLatBounds();
     features.forEach((f) => bounds.extend(f.geometry.coordinates));
-    map.fitBounds(bounds, { padding: 60, maxZoom: 15 });
+    map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 480 });
   }, [map, features]);
 
   useEffect(() => {

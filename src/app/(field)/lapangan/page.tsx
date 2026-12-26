@@ -24,7 +24,7 @@ export default async function LapanganPage() {
           <Link
             key={form.id}
             href={`/lapangan/${form.project.slug}/${form.slug}`}
-            className="flex items-center gap-3 border border-input bg-card p-4 transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-3 border border-input bg-card p-4 transition-colors duration-fast ease-out hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{form.name}</span>
