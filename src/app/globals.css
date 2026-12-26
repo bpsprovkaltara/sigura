@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "../styles/bps-tokens.css";
 
 /* Font dimuat next/font di layout.tsx; token desain sistem menunjuk ke variabelnya. */

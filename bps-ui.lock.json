@@ -13,9 +13,9 @@
       }
     },
     "app-sidebar": {
-      "hash": "20d26d2b7a543156",
+      "hash": "ecb062c915f3dccd",
       "files": {
-        "src/components/ui/app-sidebar.tsx": "20d26d2b7a543156"
+        "src/components/ui/app-sidebar.tsx": "ecb062c915f3dccd"
       }
     },
     "app-topbar": {
@@ -37,9 +37,9 @@
       }
     },
     "bps-tokens": {
-      "hash": "efc4ff681d383e36",
+      "hash": "c3a3039ac60302dd",
       "files": {
-        "src/styles/bps-tokens.css": "efc4ff681d383e36"
+        "src/styles/bps-tokens.css": "c3a3039ac60302dd"
       }
     },
     "bps-ui-sync": {
@@ -61,9 +61,9 @@
       }
     },
     "button-variants": {
-      "hash": "cb5b4a0d00aa4f71",
+      "hash": "06345b8abb459848",
       "files": {
-        "src/components/ui/button-variants.ts": "cb5b4a0d00aa4f71"
+        "src/components/ui/button-variants.ts": "06345b8abb459848"
       }
     },
     "card": {
@@ -73,9 +73,9 @@
       }
     },
     "checkbox": {
-      "hash": "a6be3380ad37fef4",
+      "hash": "c0c509fd6207f8e3",
       "files": {
-        "src/components/ui/checkbox.tsx": "a6be3380ad37fef4"
+        "src/components/ui/checkbox.tsx": "c0c509fd6207f8e3"
       }
     },
     "command": {
@@ -91,15 +91,15 @@
       }
     },
     "dialog": {
-      "hash": "dd9c3ecdaf083eef",
+      "hash": "89b990793e029a63",
       "files": {
-        "src/components/ui/dialog.tsx": "dd9c3ecdaf083eef"
+        "src/components/ui/dialog.tsx": "89b990793e029a63"
       }
     },
     "dropdown-menu": {
-      "hash": "8ecaaa83d4364864",
+      "hash": "4c296841003956f0",
       "files": {
-        "src/components/ui/dropdown-menu.tsx": "8ecaaa83d4364864"
+        "src/components/ui/dropdown-menu.tsx": "4c296841003956f0"
       }
     },
     "empty-state": {
@@ -115,15 +115,15 @@
       }
     },
     "input": {
-      "hash": "5c1c7d974f0aca6d",
+      "hash": "11505e562c93f38f",
       "files": {
-        "src/components/ui/input.tsx": "5c1c7d974f0aca6d"
+        "src/components/ui/input.tsx": "11505e562c93f38f"
       }
     },
     "kpi-card": {
-      "hash": "d0c652ca42659b83",
+      "hash": "a2b835ecea5da50d",
       "files": {
-        "src/components/ui/kpi-card.tsx": "d0c652ca42659b83"
+        "src/components/ui/kpi-card.tsx": "a2b835ecea5da50d"
       }
     },
     "label": {
@@ -151,9 +151,9 @@
       }
     },
     "radio-group": {
-      "hash": "a164ee3830a804b9",
+      "hash": "8ac0eed81b1925f6",
       "files": {
-        "src/components/ui/radio-group.tsx": "a164ee3830a804b9"
+        "src/components/ui/radio-group.tsx": "8ac0eed81b1925f6"
       }
     },
     "section-card": {
@@ -169,9 +169,9 @@
       }
     },
     "select": {
-      "hash": "049dd8f925435452",
+      "hash": "8c5c8d828e95f87b",
       "files": {
-        "src/components/ui/select.tsx": "049dd8f925435452"
+        "src/components/ui/select.tsx": "8c5c8d828e95f87b"
       }
     },
     "separator": {
@@ -181,9 +181,9 @@
       }
     },
     "sheet": {
-      "hash": "239f40888888ec0c",
+      "hash": "fa242808b51b0c8b",
       "files": {
-        "src/components/ui/sheet.tsx": "239f40888888ec0c"
+        "src/components/ui/sheet.tsx": "fa242808b51b0c8b"
       }
     },
     "skip-link": {
@@ -217,15 +217,15 @@
       }
     },
     "tabs": {
-      "hash": "7ce20b25d63143c0",
+      "hash": "7311b289f23d80a4",
       "files": {
-        "src/components/ui/tabs.tsx": "7ce20b25d63143c0"
+        "src/components/ui/tabs.tsx": "7311b289f23d80a4"
       }
     },
     "textarea": {
-      "hash": "3f0f97cfa3e6f293",
+      "hash": "dcfb34829ea13912",
       "files": {
-        "src/components/ui/textarea.tsx": "3f0f97cfa3e6f293"
+        "src/components/ui/textarea.tsx": "dcfb34829ea13912"
       }
     },
     "toggle": {
@@ -247,9 +247,9 @@
       }
     },
     "tooltip": {
-      "hash": "64ad03b95c1c5636",
+      "hash": "91d398b3b3c48edf",
       "files": {
-        "src/components/ui/tooltip.tsx": "64ad03b95c1c5636"
+        "src/components/ui/tooltip.tsx": "91d398b3b3c48edf"
       }
     },
     "utils": {
