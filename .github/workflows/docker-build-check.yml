@@ -22,8 +22,8 @@ concurrency:
 
 jobs:
   build-web:
-    # Gunakan GitHub-hosted untuk verifikasi PR migrasi Bun #76.
-    runs-on: ${{ fromJSON(github.event.pull_request.number == 76 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
+    # Repo publik: runner GitHub-hosted (gratis); runner kantor hanya untuk deploy manual.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

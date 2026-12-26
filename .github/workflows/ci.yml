@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   ci:
-    # Gunakan GitHub-hosted untuk verifikasi PR migrasi Bun #76.
-    runs-on: ${{ fromJSON(github.event.pull_request.number == 76 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
+    # Repo publik: runner GitHub-hosted (gratis); runner kantor hanya untuk deploy manual.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://sigura:sigura_ci@127.0.0.1:1/sigura_ci
@@ -69,7 +69,7 @@ jobs:
         run: bun run build
 
   integration:
-    runs-on: ${{ fromJSON(github.event.pull_request.number == 76 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:
@@ -136,7 +136,7 @@ jobs:
         run: bun run test:integration
 
   e2e-web:
-    runs-on: ${{ fromJSON(github.event.pull_request.number == 76 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
