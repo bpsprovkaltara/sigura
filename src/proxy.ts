@@ -38,6 +38,7 @@ export default async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|login|offline|isi|_next/static|_next/image|favicon.ico|images|icons|manifest.json|sw.js).*)",
+    // Berkas di akar public/ (ikon, manifest, sw.js, workbox-*.js, fallback-*.js) harus terbuka tanpa sesi.
+    "/((?!api|login|offline|isi|_next/static|_next/image|images|icons|[^/]+\\.(?:js|json|png|ico)$).*)",
   ],
 };

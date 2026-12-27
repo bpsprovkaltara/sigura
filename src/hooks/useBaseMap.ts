@@ -31,7 +31,19 @@ export function useBaseMap({ center, zoom, interactive = true }: BaseMapOptions)
 
   useEffect(() => {
     if (!container.current) return;
-    const map = new maplibregl.Map({ container: container.current, ...initial.current });
+    const element = container.current;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({ container: element, ...initial.current });
+    } catch {
+      // Tanpa WebGL MapLibre melempar galat, dan tanpa ini seluruh halaman ikut gagal.
+      const note = document.createElement("p");
+      note.className = "flex h-full items-center justify-center bg-muted p-6 text-center text-sm text-muted-foreground";
+      note.textContent =
+        "Peta tidak dapat ditampilkan karena akselerasi grafis (WebGL) tidak aktif di peramban ini. Aktifkan melalui pengaturan peramban, lalu muat ulang halaman.";
+      element.replaceChildren(note);
+      return () => element.replaceChildren();
+    }
     if (initial.current.interactive) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     mapRef.current = map;
     return () => {

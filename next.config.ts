@@ -5,8 +5,11 @@ import withPWAInit from "next-pwa";
 const withPWA = withPWAInit({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
-  register: true,
+  // Pendaftar bawaan next-pwa tidak dimuat App Router; lihat src/lib/offline-pages.ts.
+  register: false,
   skipWaiting: true,
+  cacheStartUrl: false,
+  dynamicStartUrl: false,
 
   // Force fresh SW on every deploy
   fallbacks: {
@@ -16,12 +19,30 @@ const withPWA = withPWAInit({
   // Revalidate cache setiap kali ada request
   runtimeCaching: [
     {
+      // start_url PWA: tanpa jaringan, langsung ke halaman lapangan. Isi "/" sendiri tidak disimpan,
+      // karena bagi pengguna yang sudah masuk isinya hanya pengalihan.
+      urlPattern: /^https?:\/\/[^/]+\/(?:\?.*)?$/,
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "start-url",
+        networkTimeoutSeconds: 5,
+        plugins: [
+          {
+            cacheWillUpdate: async () => null,
+            cachedResponseWillBeUsed: async () => Response.redirect("/lapangan", 302),
+          },
+        ],
+      },
+    },
+    {
       // Form enumerator yang pernah dibuka harus dapat diluncurkan kembali
       // setelah cold restart tanpa jaringan.
       urlPattern: /^https?:\/\/.*\/lapangan(?:\/.*)?$/i,
       handler: "NetworkFirst",
       options: {
         cacheName: "field-pages",
+        // Pengalihan ke login (status 0) tidak boleh menimpa salinan halaman.
+        cacheableResponse: { statuses: [200] },
         expiration: {
           maxEntries: 64,
           maxAgeSeconds: 60 * 60 * 24 * 30,

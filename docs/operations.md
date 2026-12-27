@@ -122,6 +122,7 @@ Record the previous commit/image. Stop mutations and select a previous image com
 | GIS 401/403 | Verify the application session and required role in the GIS policy |
 | Submission conflict | Check pinned version and client UUID; never retarget or retry non-retryable conflicts |
 | Pending offline | Check active owner, network/5xx and cached snapshot; preserve/export other users' and blocked legacy rows |
+| App does not open offline | The officer must open `/lapangan` online once; it registers the worker and saves their assigned forms (`src/lib/offline-pages.ts`). `/sw.js`, `/workbox-*.js` and `/fallback-*.js` must return 200 without a session |
 | Missing photos | Check `S3_*` and the Garage bucket, or the uploads mount, and restore matching backup |
 | HTTP works but data fails | Providers is only an auth HTTP probe; check DB, SQL/indexes, master and domain smoke |
 

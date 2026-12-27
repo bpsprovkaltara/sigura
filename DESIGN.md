@@ -65,8 +65,10 @@ The logo keeps its own palette: forest `#1F5B3F`, leaf `#4F9A5B` and gold
   Use `width="form"` for forms and `fill` for map pages. Without `title` it
   renders a placeholder, for `loading.tsx`.
 - `/` is the public landing page (`src/components/landing`): one map whose camera follows the
-  section being read. Signed-in users are redirected, and offline visitors go to
-  `/lapangan` because `/` is the PWA start URL. Its figures are samples and labelled so.
+  section being read. Signed-in users are redirected. `/` is also the PWA start URL,
+  so the service worker sends offline launches to `/lapangan`. Its figures are samples and labelled so.
+- Browsers can have WebGL turned off. `useBaseMap` then shows a short explanation in place of the map,
+  and the landing page draws the same scenes as SVG (`LandingPicture.tsx`).
 - `FieldPage` is the single-column frame for enumerators and public forms.
 - `pb-24` on content leaves room for `MobileNav`, which covers the bottom edge.
 

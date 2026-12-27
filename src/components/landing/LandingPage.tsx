@@ -12,9 +12,10 @@ import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import type { LandingStep, SampleStatus } from "./LandingMap";
+import type { LandingStep, SampleStatus } from "./landing-data";
 
 const LandingMap = dynamic(() => import("./LandingMap"), { ssr: false });
+const LandingPicture = dynamic(() => import("./LandingPicture"), { ssr: false });
 
 /** Indeks = titik pertama di kaltara.json; isian pertama adalah yang diikuti dari lapangan. */
 const QUEUE = ["Usaha Contoh 1", "Usaha Contoh 2", "Usaha Contoh 3"];
@@ -42,25 +43,20 @@ function Chapter({ id, title, text, children }: { id: string; title: string; tex
   );
 }
 
-/** Tanpa WebGL halaman tetap utuh, hanya tanpa peta. */
+/** Tanpa WebGL (akselerasi grafis mati) petanya digambar sebagai SVG. */
 const hasWebGL = () => Boolean(document.createElement("canvas").getContext("webgl2"));
 
 export function LandingPage() {
   const stage = useRef<HTMLDivElement>(null);
-  const [showMap, setShowMap] = useState(false);
+  const [Backdrop, setBackdrop] = useState<typeof LandingMap | null>(null);
   const [step, setStep] = useState<LandingStep>(0);
   const [online, setOnline] = useState(false);
   const [sent, setSent] = useState(false);
   const [decisions, setDecisions] = useState<Record<number, SampleStatus>>({});
 
   useEffect(() => {
-    // "/" adalah start_url PWA: petugas yang luring harus sampai ke formulirnya, bukan ke halaman ini.
-    if (!navigator.onLine) {
-      window.location.replace("/lapangan");
-      return;
-    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hanya diketahui di browser
-    setShowMap(hasWebGL());
+    setBackdrop(() => (hasWebGL() ? LandingMap : LandingPicture));
     const sections = [...stage.current!.querySelectorAll("[data-step]")];
     const observer = new IntersectionObserver(
       (entries) => {
@@ -88,7 +84,7 @@ export function LandingPage() {
       <div ref={stage} className="relative">
         {/* opacity-99: tanpa ini Chromium headless mengosongkan kanvas saat sebagian tergulir. */}
         <div className="sticky top-16 h-[calc(100dvh-4rem)] overflow-hidden bg-muted opacity-99">
-          {showMap && <LandingMap step={step} decisions={decisions} />}
+          {Backdrop && <Backdrop step={step} decisions={decisions} />}
           <span className="absolute top-4 right-4 border border-foreground bg-card px-2 py-1 text-xs">Data contoh</span>
         </div>
 
