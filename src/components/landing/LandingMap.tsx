@@ -5,7 +5,7 @@ import maplibregl from "maplibre-gl";
 import { MAP_LABEL_LAYER } from "@/components/patterns/map-style";
 import { useBaseMap } from "@/hooks/useBaseMap";
 import {
-  COLUMN_HEIGHT,
+  GROWTH_DURATION,
   LABEL_AT,
   LABEL_CLASS,
   LABEL_VALUE_CLASS,
@@ -14,6 +14,10 @@ import {
   PROVINCE_SPAN,
   TARAKAN,
   areas,
+  clamp,
+  columnHeight,
+  easeOut,
+  growthDelay,
   points,
   statusColor,
   summarize,
@@ -22,9 +26,6 @@ import {
 } from "./landing-data";
 
 type Expression = maplibregl.ExpressionSpecification;
-
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const easeOut = (value: number) => 1 - (1 - value) ** 4;
 
 const square = ([lng, lat]: [number, number], half: number) => [
   [lng - half, lat - half],
@@ -209,9 +210,7 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     const draw = () => {
       const { columns, slabs } = height.current;
       points.forEach(([lng], id) => {
-        // Tiang tumbuh bergelombang dari barat ke timur.
-        const delay = ((lng - 115) / 3) * 0.45;
-        m.setFeatureState({ source: "tiang", id }, { height: COLUMN_HEIGHT * easeOut(clamp((columns - delay) / 0.55)) });
+        m.setFeatureState({ source: "tiang", id }, { height: columnHeight(lng, columns) });
       });
       areas.features.forEach(({ id }, index) => {
         m.setFeatureState({ source: "wilayah", id: id! }, { height: summary[index].height * easeOut(slabs) });
@@ -245,9 +244,8 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     let frame = 0;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const started = performance.now();
-    const wait = step === 3 ? 1400 : 300;
     const tick = (now: number) => {
-      const progress = still ? 1 : clamp((now - started - wait) / 1800);
+      const progress = still ? 1 : clamp((now - started - growthDelay(step)) / GROWTH_DURATION);
       height.current = {
         columns: from.columns + (to.columns - from.columns) * progress,
         slabs: from.slabs + (to.slabs - from.slabs) * progress,

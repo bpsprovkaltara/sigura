@@ -13,7 +13,12 @@ test.beforeEach(async ({ page }) => {
 
 test("halaman depan tetap menggambar peta dan mengikuti keputusan", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("svg line")).not.toHaveCount(0);
+    // Tiang tumbuh, bukan gambar diam.
+    const column = page.locator("svg line").first();
+    await expect(column).toBeAttached();
+    const rise = () => column.evaluate((line: SVGLineElement) => line.y1.baseVal.value - line.y2.baseVal.value);
+    const short = await rise();
+    await expect.poll(rise).toBeGreaterThan(short + 3);
 
     await page.locator("#peta").scrollIntoViewIfNeeded();
     const tarakan = page.locator("div", { hasText: /^Kota Tarakan\d+$/ }).last();
