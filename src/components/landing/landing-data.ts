@@ -15,8 +15,8 @@ export interface LandingMapProps {
 export const TARAKAN: [number, number] = [117.6, 3.33];
 export const PROVINCE: [number, number] = [116.45, 2.85];
 export const PROVINCE_SPAN = 3.7;
-export const COLUMN_HEIGHT = 34_000;
-export const SLAB_HEIGHT = 45_000;
+const COLUMN_HEIGHT = 34_000;
+const SLAB_HEIGHT = 45_000;
 /** Letak label tiap kabupaten/kota, kira-kira di tengah wilayahnya. */
 export const LABEL_AT: Record<string, [number, number]> = {
   Malinau: [115.75, 2.4],
@@ -39,6 +39,15 @@ export const statusColor = ({ status }: MapPalette): Record<SampleStatus, string
   REJECTED: status.rejected,
   REVISION: status.revised,
 });
+
+export const clamp = (value: number) => Math.min(1, Math.max(0, value));
+export const easeOut = (value: number) => 1 - (1 - value) ** 4;
+/** Tiang tumbuh bergelombang dari barat ke timur. */
+export const columnHeight = (lng: number, progress: number) =>
+  COLUMN_HEIGHT * easeOut(clamp((progress - ((lng - 115) / 3) * 0.45) / 0.55));
+/** Jeda sebelum tinggi berubah (balok menunggu kamera hampir tiba) dan lamanya, dalam milidetik. */
+export const growthDelay = (step: LandingStep) => (step === 3 ? 1400 : 300);
+export const GROWTH_DURATION = 1800;
 
 /** Jumlah isian disetujui, tinggi balok (meter), dan warna tiap kabupaten/kota. */
 export function summarize(decisions: LandingMapProps["decisions"]) {
