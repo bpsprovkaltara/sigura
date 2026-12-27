@@ -1,4 +1,5 @@
 import { signOut } from "next-auth/react";
+import { clearSavedPages } from "@/lib/offline-pages";
 
 /**
  * Handle sign out dengan proper error handling.
@@ -15,6 +16,7 @@ export async function handleSignOut(navigate: (href: string) => void): Promise<v
     // Ini mencegah NextAuth melakukan redirect ke localhost yang kadang terjadi
     // jika NEXTAUTH_URL tidak dikonfigurasi dengan benar
     await signOut({ redirect: false });
+    await clearSavedPages();
 
     navigate("/login");
   } catch (error) {

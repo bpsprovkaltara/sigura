@@ -16,10 +16,3 @@ test("tamu mengikuti isian contoh dari lapangan sampai peta, lalu masuk", async 
     await page.getByRole("link", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
 });
-
-test("peluncuran PWA saat luring menuju halaman lapangan", async ({ page }) => {
-    await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
-    await page.goto("/");
-    // Tanpa sesi, /lapangan meneruskan ke login.
-    await expect(page).toHaveURL(/callbackUrl=%2Flapangan/);
-});

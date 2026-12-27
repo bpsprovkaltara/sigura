@@ -11,7 +11,8 @@ if (!process.env.TEST_DATABASE_URL) {
     throw new Error("E2E web butuh TEST_DATABASE_URL dan TEST_DATABASE_DISPOSABLE=1; lihat docs/testing.md.");
 }
 // DB E2E terpisah dari DB integrasi worktree yang sama, jadi keduanya bisa jalan bersamaan.
-process.env.TEST_DB_SLUG = `${worktreeSlug()}_e2e`;
+// Worker mewarisi env lalu memuat config ini lagi, jadi akhiran lama dibuang dulu.
+process.env.TEST_DB_SLUG = `${worktreeSlug().replace(/_e2e$/, "")}_e2e`;
 const databaseUrl = integrationDatabaseUrl();
 
 // Port dipilih sekali di proses utama; worker mewarisi lewat env.

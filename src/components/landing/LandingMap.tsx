@@ -3,38 +3,26 @@
 import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import { MAP_LABEL_LAYER } from "@/components/patterns/map-style";
-import { COLORS } from "@/components/thematic-map/map-style";
 import { useBaseMap } from "@/hooks/useBaseMap";
-import data from "./kaltara.json";
-
-/** 0 pembuka, 1 di lapangan, 2 pemeriksaan, 3 peta tematik. */
-export type LandingStep = 0 | 1 | 2 | 3;
-export type SampleStatus = "PENDING" | "APPROVED" | "REJECTED" | "REVISION";
-
-interface LandingMapProps {
-  step: LandingStep;
-  /** Status isian contoh yang diputuskan pengunjung, menurut indeks titik. */
-  decisions: Record<number, SampleStatus>;
-}
+import {
+  COLUMN_HEIGHT,
+  LABEL_AT,
+  LABEL_CLASS,
+  LABEL_VALUE_CLASS,
+  PIN_CLASS,
+  PROVINCE,
+  PROVINCE_SPAN,
+  TARAKAN,
+  areas,
+  points,
+  statusColor,
+  summarize,
+  type LandingMapProps,
+  type LandingStep,
+} from "./landing-data";
 
 type Expression = maplibregl.ExpressionSpecification;
 
-const TARAKAN: [number, number] = [117.6, 3.33];
-const PROVINCE: [number, number] = [116.45, 2.85];
-const PROVINCE_SPAN = 3.7;
-const COLUMN_HEIGHT = 34_000;
-const SLAB_HEIGHT = 45_000;
-/** Letak label tiap kabupaten/kota, kira-kira di tengah wilayahnya. */
-const LABEL_AT: Record<string, [number, number]> = {
-  Malinau: [115.75, 2.4],
-  Bulungan: [117.4, 2.3],
-  "Tana Tidung": [116.85, 3.5],
-  Nunukan: [116.1, 4.1],
-  "Kota Tarakan": [117.6, 3.33],
-};
-
-const points = data.points as [number, number, string, SampleStatus][];
-const areas = data.areas as unknown as GeoJSON.FeatureCollection<GeoJSON.MultiPolygon, { name: string }>;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const easeOut = (value: number) => 1 - (1 - value) ** 4;
 
@@ -196,18 +184,8 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
   useEffect(() => {
     if (!loaded) return;
     const m = loaded.map;
-    const statusOf = (id: number) => decisions[id] ?? points[id][3];
-    const color = {
-      APPROVED: palette.status.approved,
-      PENDING: palette.status.pending,
-      REJECTED: palette.status.rejected,
-      REVISION: palette.status.revised,
-    };
-    const totals = areas.features.map(
-      ({ properties }) => points.filter(([, , name], id) => name === properties.name && statusOf(id) === "APPROVED").length,
-    );
-    const most = Math.max(...totals);
-    const slabHeight = (index: number) => (totals[index] / most) * SLAB_HEIGHT;
+    const color = statusColor(palette);
+    const summary = summarize(decisions);
 
     const province = step === 0 || step === 3;
     m.setPaintProperty("wilayah-isi", "fill-opacity", province ? 1 : 0);
@@ -219,12 +197,11 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     m.setPaintProperty(MAP_LABEL_LAYER, "text-opacity", province ? 0 : 1);
 
     points.forEach((_, id) => {
-      m.setFeatureState({ source: "titik", id }, { color: color[statusOf(id)] });
+      m.setFeatureState({ source: "titik", id }, { color: color[decisions[id] ?? points[id][3]] });
       m.setFeatureState({ source: "tiang", id }, { color: palette.status.approved });
     });
     areas.features.forEach(({ id }, index) => {
-      const shade = COLORS[Math.min(COLORS.length - 1, Math.floor((totals[index] / most) * COLORS.length))];
-      m.setFeatureState({ source: "wilayah", id: id! }, { color: shade });
+      m.setFeatureState({ source: "wilayah", id: id! }, { color: summary[index].shade });
     });
 
     const from = { ...height.current };
@@ -237,7 +214,7 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
         m.setFeatureState({ source: "tiang", id }, { height: COLUMN_HEIGHT * easeOut(clamp((columns - delay) / 0.55)) });
       });
       areas.features.forEach(({ id }, index) => {
-        m.setFeatureState({ source: "wilayah", id: id! }, { height: slabHeight(index) * easeOut(slabs) });
+        m.setFeatureState({ source: "wilayah", id: id! }, { height: summary[index].height * easeOut(slabs) });
       });
     };
 
@@ -245,14 +222,14 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
       step === 3
         ? areas.features.map(({ properties: { name } }, index) => {
             const element = document.createElement("div");
-            element.className = "border border-foreground bg-card px-1 py-0.5 text-center font-sans text-[10px] leading-tight text-foreground sm:px-2 sm:py-1 sm:text-xs";
+            element.className = LABEL_CLASS;
             const value = document.createElement("strong");
-            value.className = "block font-display text-sm tabular-nums sm:text-base";
-            value.textContent = String(totals[index]);
+            value.className = LABEL_VALUE_CLASS;
+            value.textContent = String(summary[index].total);
             element.append(name, value);
             const target = camera(m, 3);
             const metresPerPixel = (40_075_017 * Math.cos((PROVINCE[1] * Math.PI) / 180)) / (512 * 2 ** target.zoom!);
-            const rise = (slabHeight(index) / metresPerPixel) * Math.sin((target.pitch! * Math.PI) / 180);
+            const rise = (summary[index].height / metresPerPixel) * Math.sin((target.pitch! * Math.PI) / 180);
             return new maplibregl.Marker({ element, offset: [0, -rise] }).setLngLat(LABEL_AT[name]).addTo(m);
           })
         : [];
@@ -260,7 +237,7 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
       const element = document.createElement("div");
       // Diputar di elemen dalam; MapLibre memakai transform elemen luar untuk posisinya.
       const pin = document.createElement("div");
-      pin.className = "size-6 rotate-45 border-4 border-background bg-primary outline-2 outline-primary";
+      pin.className = PIN_CLASS;
       element.append(pin);
       labels.push(new maplibregl.Marker({ element }).setLngLat([points[0][0], points[0][1]]).addTo(m));
     }

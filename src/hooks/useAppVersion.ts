@@ -38,14 +38,14 @@ export function useAppVersion() {
 
         const { storedVersion, needsUpdate } = state;
 
-        // Auto-update version on first visit or after update
-        if (!storedVersion || needsUpdate) {
+        if (!storedVersion) {
+            // Kunjungan pertama: belum ada yang usang untuk dibersihkan.
+            localStorage.setItem(VERSION_KEY, APP_VERSION);
+        } else if (needsUpdate) {
             // Perform cleanup
             clearOldCaches().then(() => {
                 localStorage.setItem(VERSION_KEY, APP_VERSION);
-                if (needsUpdate) {
-                    console.log(`[SIGURA] App updated: ${storedVersion} -> ${APP_VERSION}`);
-                }
+                console.log(`[SIGURA] App updated: ${storedVersion} -> ${APP_VERSION}`);
             });
         }
     }, [state]);
