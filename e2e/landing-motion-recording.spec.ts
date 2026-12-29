@@ -19,9 +19,9 @@ const shot = (page: Page, name: string) =>
 
 /**
  * Lompat langsung (tanpa gulir halus) agar gerak masuk bagian itu terekam dari awal. Halaman depan
- * bergulir di `<main>` dari AppFrame, bukan di window. `shift` positif menyisakan ruang di atas target.
+ * bergulir di `<main>` dari AppFrame, bukan di window. `shift` menyisakan ruang di bawah kepala halaman yang lengket.
  */
-const jumpTo = (target: Locator, shift = 48) =>
+const jumpTo = (target: Locator, shift = 96) =>
     target.evaluate((node, gap) => {
         const main = node.closest("main")!;
         const top = node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
