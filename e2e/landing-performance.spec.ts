@@ -72,7 +72,8 @@ async function run(page: Page, cdp: CDPSession) {
     );
 
     // Gulir dengan laju tetap sampai bawah, sambil mencatat jeda bingkai.
-    await page.mouse.move(640, 360);
+    const viewport = page.viewportSize()!;
+    await page.mouse.move(viewport.width / 2, viewport.height / 2);
     await page.evaluate(() => ((window as unknown as { __perf: { recording: boolean } }).__perf.recording = true));
     const beforeScroll = await cdpMetrics(cdp);
     for (let step = 0; step < 90; step++) {
@@ -87,6 +88,16 @@ async function run(page: Page, cdp: CDPSession) {
     await page.waitForTimeout(3_000);
     const idle = await page.evaluate(() => ({
         running: document.getAnimations().filter((animation) => animation.playState === "running").length,
+        runningWhat: document
+            .getAnimations()
+            .filter((animation) => animation.playState === "running")
+            .map((animation) => {
+                const target = (animation.effect as KeyframeEffect | null)?.target as Element | null;
+                const name = (animation as CSSAnimation).animationName ?? (animation as CSSTransition).transitionProperty ?? animation.id;
+                return `${animation.constructor.name}:${name}:${target?.tagName}.${String(target?.getAttribute("class")).slice(0, 60)}`;
+            })
+            .join(" | "),
+        scrolled: document.querySelector("main")?.scrollTop ?? 0,
         willChange: [...document.querySelectorAll("*")].filter((node) => getComputedStyle(node).willChange !== "auto").length,
     }));
     const end = await cdpMetrics(cdp);
@@ -118,7 +129,8 @@ function summarize(results: Awaited<ReturnType<typeof run>>[]) {
     for (const phase of ["load", "scroll", "idle"] as const) {
         out[phase] = {};
         for (const key of Object.keys(results[0][phase])) {
-            out[phase][key] = round(median(results.map((result) => (result[phase] as Record<string, number>)[key])));
+            const values = results.map((result) => (result[phase] as Record<string, unknown>)[key]);
+            if (typeof values[0] === "number") out[phase][key] = round(median(values as number[]));
         }
     }
     return out;
