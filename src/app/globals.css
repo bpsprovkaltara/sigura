@@ -18,3 +18,33 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/*
+ * Halaman depan: teks pembuka memudar dan naik sedikit saat halaman digulir ke peta.
+ * Digerakkan oleh gulir lewat CSS scroll-driven animation, jadi tidak ada kerja JS per bingkai.
+ * Rentang `exit`: dari tepi atas bagian pembuka menyentuh atas area gulir sampai bagian itu habis.
+ * Peramban tanpa dukungan dan pengguna yang mengurangi gerak: teks tetap diam dan tergulir biasa.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-hero {
+      view-timeline: --landing-hero block;
+    }
+
+    .landing-hero-text {
+      animation: landing-hero-exit linear both;
+      animation-timeline: --landing-hero;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes landing-hero-exit {
+  60% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -80px;
+  }
+}
