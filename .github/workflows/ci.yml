@@ -220,6 +220,23 @@ jobs:
           path: test-results/**/video.webm
           if-no-files-found: ignore
           retention-days: 7
+      - name: Upload landing screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: landing-screenshots
+          path: test-results/landing-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+      # SEMENTARA: cetak rekaman ke log untuk ditinjau; hapus setelah diambil.
+      - name: Print landing recordings (temporary)
+        if: always()
+        run: |
+          find test-results -type f \( -path '*landing-screenshots/*.png' -o -path '*landing-motion-recording*/video.webm' \) | sort | while read -r f; do
+            echo "=====BEGIN $f"
+            base64 -w 0 "$f"; echo
+            echo "=====END $f"
+          done
       - name: Upload failure trace
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
