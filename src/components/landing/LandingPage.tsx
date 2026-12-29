@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, Check, Send, WifiOff, X } from "lucide-react";
 import { useReducedMotion, useScroll, useTransform, type Variants } from "motion/react";
 import * as m from "motion/react-m";
@@ -75,9 +75,14 @@ export function LandingPage() {
     setDecisions((all) => (all[index] ? all : { ...all, [index]: status }));
 
   // Teks pembuka memudar dan sedikit naik saat digulir, memberi tempat pada peta.
+  // Halaman depan bergulir di <main> milik AppFrame, bukan di window. Diisi sebelum useScroll memasang pengamatnya.
   const hero = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    scroller.current = hero.current?.closest("main") ?? null;
+  }, []);
   const still = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: hero, offset: ["start start", "end start"] });
+  const { scrollYProgress } = useScroll({ container: scroller, target: hero, offset: ["start start", "end start"] });
   const heroOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
   const heroY = useTransform(scrollYProgress, [0, 1], [0, -80]);
 

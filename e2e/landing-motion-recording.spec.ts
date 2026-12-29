@@ -17,21 +17,24 @@ const wait = (page: Page, ms: number) => page.waitForTimeout(ms);
 const shot = (page: Page, name: string) =>
     page.screenshot({ path: `${OUT_DIR}/${name}.png`, animations: "allow", caret: "hide" });
 
-/** Lompat langsung (tanpa gulir halus) agar gerak masuk bagian itu terekam dari awal. */
-const jumpTo = (target: Locator, offset = 48) =>
-    target.evaluate(
-        (node, gap) => window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - gap, behavior: "instant" }),
-        offset,
-    );
+/**
+ * Lompat langsung (tanpa gulir halus) agar gerak masuk bagian itu terekam dari awal. Halaman depan
+ * bergulir di `<main>` dari AppFrame, bukan di window. `shift` positif menyisakan ruang di atas target.
+ */
+const jumpTo = (target: Locator, shift = 48) =>
+    target.evaluate((node, gap) => {
+        const main = node.closest("main")!;
+        const top = node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+        main.scrollTo({ top: top - gap, behavior: "instant" });
+    }, shift);
 
 /** Bab bergulir sampai kartunya di tengah layar dan petanya ikut berpindah (lihat `scroll-mt` di `Chapter`). */
 const jumpToChapter = (page: Page, id: string) =>
-    page.locator(`#${id}`).evaluate((node) =>
-        window.scrollTo({
-            top: node.getBoundingClientRect().top + window.scrollY + window.innerHeight * 0.25,
-            behavior: "instant",
-        }),
-    );
+    page.locator(`#${id}`).evaluate((node) => {
+        const main = node.closest("main")!;
+        const top = node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+        main.scrollTo({ top: top + main.clientHeight * 0.25, behavior: "instant" });
+    });
 
 /** Tombol hero muncul paling akhir; opacity ada di pembungkusnya, bukan di tautannya. */
 const heroButtons = (page: Page) => page.getByRole("link", { name: "Ikuti satu isian" }).locator("..");
@@ -105,7 +108,7 @@ test.describe("halaman depan desktop", () => {
         });
 
         await test.step("penutup", async () => {
-            await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+            await page.locator("main").evaluate((main) => main.scrollTo({ top: main.scrollHeight, behavior: "instant" }));
             await expect(page.getByRole("heading", { level: 2, name: "Titik berikutnya menunggu dicatat" })).toHaveCSS(
                 "opacity",
                 "1",
