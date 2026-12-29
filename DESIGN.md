@@ -96,15 +96,6 @@ registry components bring their own motion. In this repository:
 - Map camera fits take 480ms and are not `essential`, so MapLibre skips them
   under reduced motion.
 - Hover changes color only: no lift, scale or growing shadow.
-- The public landing page (`src/components/landing/`) is the one place with
-  longer, scroll-led motion, using Motion (`motion/react-m` inside
-  `MotionRoot`, which loads `domAnimation` lazily and sets
-  `reducedMotion="user"`). The title rises word by word, the hero text fades
-  as the page scrolls toward the map, chapter cards rise into view with their
-  content in turn, swapped states (sent badge, review decision, map caption)
-  cross-fade through `Swap`, and the role list draws its rules from the left.
-  Use the helpers in `landing/motion.tsx` instead of new curves; `EASE`
-  matches `--motion-ease-out`. Under reduced motion only opacity changes.
 
 ## Maps
 
