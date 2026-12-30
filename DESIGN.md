@@ -108,7 +108,7 @@ registry components bring their own motion. In this repository:
   the columns grow outward from it. Above the map, a three-stage marker
   (Lapangan, Pemeriksaan, Peta) shows which chapter is being read. Each role
   in "Satu aplikasi, empat cara bekerja" shows a real screenshot of its page
-  with sample data (`public/peran/*.webp`), swapped on hover or tap.
+  with sample data (`public/images/peran/*.webp`), swapped on hover or tap.
   Use the helpers in `landing/motion.tsx` instead of new curves; `EASE`
   matches `--motion-ease-out`. Under reduced motion only opacity changes.
 

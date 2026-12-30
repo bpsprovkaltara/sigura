@@ -25,27 +25,27 @@ const QUEUE = ["Usaha Contoh 1", "Usaha Contoh 2", "Usaha Contoh 3"];
 
 const TITLE = ["Dari", "satu", "titik", "menjadi", "peta"];
 
-/** Tangkapan layar asli tiap peran (data contoh), di `public/peran/`. Lebar/tinggi dalam piksel berkasnya. */
+/** Tangkapan layar asli tiap peran (data contoh), di `public/images/peran/`; folder `images` terbuka tanpa sesi (lihat matcher src/proxy.ts). Lebar/tinggi dalam piksel berkasnya. */
 const ROLES = [
   {
     name: "Admin",
     work: "Menyusun kegiatan dan formulir, membagi wilayah tugas, dan meninjau isian yang masuk.",
-    shot: { src: "/peran/admin.webp", path: "kegiatan", width: 2560, height: 1600 },
+    shot: { src: "/images/peran/admin.webp", path: "kegiatan", width: 2560, height: 1600 },
   },
   {
     name: "Enumerator",
     work: "Mengisi formulir di wilayah tugasnya dari ponsel, termasuk saat tidak ada sinyal.",
-    shot: { src: "/peran/enumerator.webp", path: "lapangan", width: 780, height: 1560 },
+    shot: { src: "/images/peran/enumerator.webp", path: "lapangan", width: 780, height: 1560 },
   },
   {
     name: "Supervisor",
     work: "Membaca peta tematik dan mengelola data indikator per wilayah.",
-    shot: { src: "/peran/supervisor.webp", path: "peta-tematik", width: 2560, height: 1600 },
+    shot: { src: "/images/peran/supervisor.webp", path: "peta-tematik", width: 2560, height: 1600 },
   },
   {
     name: "Responden",
     work: "Mengisi formulir publik lewat tautan, tanpa membuat akun.",
-    shot: { src: "/peran/responden.webp", path: "isi/…", width: 780, height: 1560 },
+    shot: { src: "/images/peran/responden.webp", path: "isi/…", width: 780, height: 1560 },
   },
 ];
 
