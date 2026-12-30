@@ -209,8 +209,8 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     const to = { columns: step === 0 ? 1 : 0, slabs: step === 3 ? 1 : 0 };
     const draw = () => {
       const { columns, slabs } = height.current;
-      points.forEach(([lng], id) => {
-        m.setFeatureState({ source: "tiang", id }, { height: columnHeight(lng, columns) });
+      points.forEach(([lng, lat], id) => {
+        m.setFeatureState({ source: "tiang", id }, { height: columnHeight(lng, lat, columns) });
       });
       areas.features.forEach(({ id }, index) => {
         m.setFeatureState({ source: "wilayah", id: id! }, { height: summary[index].height * easeOut(slabs) });
@@ -244,8 +244,15 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     let frame = 0;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const started = performance.now();
+    // Saat pertama dibuka: satu titik berdenyut di Tarakan, lalu tiang tumbuh menyebar dari sana.
+    const first = step === 0 && from.columns === 0;
+    if (first && !still) {
+      const element = document.createElement("div");
+      element.className = "landing-origin";
+      labels.push(new maplibregl.Marker({ element }).setLngLat(TARAKAN).addTo(m));
+    }
     const tick = (now: number) => {
-      const progress = still ? 1 : clamp((now - started - growthDelay(step)) / GROWTH_DURATION);
+      const progress = still ? 1 : clamp((now - started - growthDelay(step, first)) / GROWTH_DURATION);
       height.current = {
         columns: from.columns + (to.columns - from.columns) * progress,
         slabs: from.slabs + (to.slabs - from.slabs) * progress,

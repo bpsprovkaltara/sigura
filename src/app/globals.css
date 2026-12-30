@@ -48,3 +48,58 @@
     translate: 0 -80px;
   }
 }
+
+/*
+ * Halaman depan, saat pertama dibuka: satu titik di Kota Tarakan berdenyut sebelum tiang tumbuh
+ * menyebar dari sana. Hanya opacity dan transform, jadi dikerjakan compositor.
+ */
+.landing-origin {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  color: var(--color-primary);
+}
+
+.landing-origin::before,
+.landing-origin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid currentColor;
+  border-radius: 9999px;
+  animation: landing-origin-ring 1.2s ease-out 2 both;
+}
+
+.landing-origin::before {
+  background: currentColor;
+  animation: landing-origin-dot 1.8s ease-out both;
+}
+
+@keyframes landing-origin-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.6);
+  }
+}
+
+@keyframes landing-origin-dot {
+  0%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-origin {
+    display: none;
+  }
+}

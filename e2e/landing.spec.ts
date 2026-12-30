@@ -38,3 +38,24 @@ test.describe("teks pembuka saat digulir", () => {
         expect(await opacity(page)).toBe(1);
     });
 });
+
+test("penanda tahap mengikuti bagian yang sedang dibaca", async ({ page }) => {
+    await page.goto("/");
+    const current = page.getByRole("list", { name: "Tahap cerita" }).locator('[aria-current="step"]');
+    await expect(current).toHaveCount(0);
+    await page.locator("#pemeriksaan").evaluate((node) => {
+        const main = node.closest("main")!;
+        const top = node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+        main.scrollTo({ top: top + main.clientHeight * 0.25, behavior: "instant" });
+    });
+    await expect(current).toHaveText(/Pemeriksaan/);
+});
+
+test("daftar peran menampilkan tangkapan layar halaman peran yang dipilih", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Supervisor/ }).click();
+    await expect(page.getByRole("button", { name: /^Supervisor/ })).toHaveAttribute("aria-pressed", "true");
+    const image = page.getByRole("img", { name: /peta-tematik/ });
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
+});
