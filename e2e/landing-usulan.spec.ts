@@ -15,7 +15,7 @@ import { integrationDatabaseUrl } from "../tests/support/integration-database";
 import { logIn, storageStatePath } from "./steps";
 
 const PETUGAS = "petugas.contoh@test.local";
-const THEMATIC_VERSION = "2099.1";
+const THEMATIC_VERSION = "2026.2";
 const KAB: Record<string, string> = { Malinau: "6501", Bulungan: "6502", "Tana Tidung": "6503", Nunukan: "6504", "Kota Tarakan": "6571" };
 const USAHA: Record<string, number> = { "6501": 2140, "6502": 5870, "6503": 960, "6504": 6420, "6571": 11350 };
 
@@ -77,7 +77,7 @@ test.beforeAll(async () => {
     const version = await db.wilkerstatVersion.upsert({
         where: { code: THEMATIC_VERSION },
         update: {},
-        create: { code: THEMATIC_VERSION, year: 2099, semester: 1, status: "ACTIVE" },
+        create: { code: THEMATIC_VERSION, year: 2026, semester: 2, status: "ACTIVE" },
     });
     const { areas } = JSON.parse(readFileSync("src/components/landing/kaltara.json", "utf8")) as {
         areas: { features: { properties: { name: string }; geometry: object }[] };
