@@ -100,7 +100,8 @@ registry components bring their own motion. In this repository:
   longer, scroll-led motion, using Motion (`motion/react-m` inside
   `MotionRoot`, which loads `domAnimation` lazily and sets
   `reducedMotion="user"`). The title rises word by word, the hero text fades
-  as the page scrolls toward the map, chapter cards rise into view with their
+  as the page scrolls toward the map (a CSS scroll-driven animation in
+  `globals.css`, so scrolling runs no JavaScript per frame), chapter cards rise into view with their
   content in turn, swapped states (sent badge, review decision, map caption)
   cross-fade through `Swap`, and the role list draws its rules from the left.
   Use the helpers in `landing/motion.tsx` instead of new curves; `EASE`

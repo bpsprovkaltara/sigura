@@ -2,9 +2,9 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, Check, Send, WifiOff, X } from "lucide-react";
-import { useReducedMotion, useScroll, useTransform, type Variants } from "motion/react";
+import type { Variants } from "motion/react";
 import * as m from "motion/react-m";
 import { SiguraMark } from "@/components/layout/SiguraMark";
 import { StatusLabel } from "@/components/StatusLabel";
@@ -74,17 +74,6 @@ export function LandingPage() {
     // Tombol yang sedang memudar keluar masih bisa tersentuh; keputusan pertama yang berlaku.
     setDecisions((all) => (all[index] ? all : { ...all, [index]: status }));
 
-  // Teks pembuka memudar dan sedikit naik saat digulir, memberi tempat pada peta.
-  // Halaman depan bergulir di <main> milik AppFrame, bukan di window. Diisi sebelum useScroll memasang pengamatnya.
-  const hero = useRef<HTMLElement>(null);
-  const scroller = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    scroller.current = hero.current?.closest("main") ?? null;
-  }, []);
-  const still = useReducedMotion();
-  const { scrollYProgress } = useScroll({ container: scroller, target: hero, offset: ["start start", "end start"] });
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, -80]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hanya diketahui di browser
@@ -129,16 +118,11 @@ export function LandingPage() {
 
         <div className="pointer-events-none relative -mt-[calc(100dvh-4rem)]">
           <section
-            ref={hero}
             data-step
-            className="flex h-[calc(100dvh-4rem)] flex-col px-4 pt-14 sm:px-8 lg:justify-center lg:px-16 lg:pt-0"
+            className="landing-hero flex h-[calc(100dvh-4rem)] flex-col px-4 pt-14 sm:px-8 lg:justify-center lg:px-16 lg:pt-0"
           >
-            <m.div
-              initial="hidden"
-              animate="show"
-              variants={group(0.14, 0.15)}
-              style={{ opacity: heroOpacity, y: still ? 0 : heroY }}
-            >
+            {/* Memudar saat digulir lewat CSS scroll-driven animation (landing.css), di luar thread utama. */}
+            <m.div initial="hidden" animate="show" variants={group(0.14, 0.15)} className="landing-hero-text">
               <m.h1
                 variants={group(0.07)}
                 className="mb-0 max-w-[11ch] font-display text-[clamp(2.5rem,5.6vw,5.25rem)] leading-[1.02] font-bold tracking-tight text-balance"
