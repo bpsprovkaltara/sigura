@@ -6,8 +6,69 @@
  * Usulan 4 memakai tangkapan layar asli halaman aplikasi yang diambil lebih dulu
  * dengan akun uji, lalu disajikan ke `/landing-usulan/*.png` lewat `page.route`.
  */
+import { PrismaClient } from "@prisma/client";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { storageStatePath } from "./steps";
+import { TEST_PASSWORD } from "../prisma/test-accounts";
+import { fieldConfigsToSchema } from "../src/modules/forms/palette";
+import { integrationDatabaseUrl } from "../tests/support/integration-database";
+import { logIn, storageStatePath } from "./steps";
+
+const PETUGAS = "petugas.contoh@test.local";
+
+/** Data contoh supaya tangkapan layar aplikasi tidak kosong. Akun petugas sendiri, karena role-matrix mengandalkan akun seed tanpa tugas. */
+test.beforeAll(async () => {
+    const db = new PrismaClient({ datasources: { db: { url: integrationDatabaseUrl() } } });
+    const { password } = await db.user.findUniqueOrThrow({ where: { email: "enumerator@test.local" } });
+    const user = await db.user.upsert({
+        where: { email: PETUGAS },
+        update: {},
+        create: { email: PETUGAS, name: "Petugas Contoh", password, role: "ENUMERATOR" },
+    });
+    const kegiatan = [
+        {
+            name: "Pemutakhiran Usaha Kaltara 2027",
+            slug: "pemutakhiran-usaha-2027",
+            form: { name: "Daftar Usaha", slug: "daftar-usaha" },
+            fields: [
+                { key: "nama", type: "text", label: "Nama usaha", required: true },
+                { key: "jenis", type: "select", label: "Jenis usaha", required: true, options: ["Perdagangan", "Makanan dan minuman", "Jasa", "Industri pengolahan"] },
+                { key: "pekerja", type: "number", label: "Jumlah pekerja", required: true },
+                { key: "telepon", type: "telepon", label: "Nomor telepon pemilik" },
+            ],
+        },
+        {
+            name: "Survei Kepuasan Layanan 2027",
+            slug: "survei-kepuasan-2027",
+            form: { name: "Kuesioner Kepuasan", slug: "kuesioner-kepuasan" },
+            fields: [
+                { key: "layanan", type: "select", label: "Layanan yang digunakan", required: true, options: ["Perpustakaan", "Konsultasi statistik", "Penjualan publikasi"] },
+                { key: "nilai", type: "radio", label: "Seberapa puas Anda?", required: true, options: ["Sangat puas", "Puas", "Cukup", "Kurang"] },
+                { key: "saran", type: "textarea", label: "Saran untuk kami" },
+            ],
+        },
+    ] as const;
+    for (const item of kegiatan) {
+        const project = await db.project.upsert({
+            where: { slug: item.slug },
+            update: {},
+            create: { name: item.name, slug: item.slug, status: "ACTIVE", createdById: user.id },
+        });
+        if (await db.form.findFirst({ where: { projectId: project.id } })) continue;
+        const { schema, uiSchema } = fieldConfigsToSchema(item.fields as unknown as Parameters<typeof fieldConfigsToSchema>[0]);
+        await db.form.create({
+            data: {
+                projectId: project.id,
+                name: item.form.name,
+                slug: item.form.slug,
+                geoConfig: { location: "none", photos: { min: 0, max: 0 }, geotagPhoto: false },
+                modes: { enumerator: true, selfSubmission: true },
+                versions: { create: { version: 1, schema: schema as object, uiSchema: uiSchema as object, publishedById: user.id } },
+                assignments: { create: { userId: user.id, areaCode: "6501010001001" } },
+            },
+        });
+    }
+    await db.$disconnect();
+});
 
 const OUT = "test-results/landing-usulan";
 const shot = (page: Page, name: string) =>
@@ -36,16 +97,18 @@ test("ambil tangkapan layar aplikasi untuk usulan 4", async ({ browser }) => {
     test.setTimeout(120_000);
     const pages = [
         { name: "admin", account: "admin@test.local", path: "/kegiatan", viewport: { width: 1280, height: 800 } },
-        { name: "enumerator", account: "enumerator@test.local", path: "/lapangan", viewport: { width: 390, height: 780 } },
+        { name: "enumerator", account: PETUGAS, path: "/lapangan", viewport: { width: 390, height: 780 } },
         { name: "supervisor", account: "supervisor@test.local", path: "/peta-tematik", viewport: { width: 1280, height: 800 } },
-        { name: "responden", account: null, path: "/isi/contoh/survei-contoh", viewport: { width: 390, height: 780 } },
+        { name: "responden", account: null, path: "/isi/survei-kepuasan-2027/kuesioner-kepuasan", viewport: { width: 390, height: 780 } },
     ];
     for (const item of pages) {
-        const context = await browser.newContext({
-            viewport: item.viewport,
-            storageState: item.account ? storageStatePath(item.account) : { cookies: [], origins: [] },
-        });
+        const stored = item.account && item.account !== PETUGAS ? storageStatePath(item.account) : { cookies: [], origins: [] };
+        const context = await browser.newContext({ viewport: item.viewport, storageState: stored });
         const page = await context.newPage();
+        if (item.account === PETUGAS) {
+            await logIn(page, PETUGAS, TEST_PASSWORD);
+            await expect(page.getByRole("heading", { level: 1, name: "Lapangan" })).toBeVisible({ timeout: 15_000 });
+        }
         await page.goto(item.path);
         await page.waitForTimeout(3_000);
         appShots.set(item.name, await page.screenshot());
@@ -153,7 +216,8 @@ test.describe("ponsel 390px", () => {
         await jumpTo(page.getByRole("heading", { level: 2, name: "Satu aplikasi, empat cara bekerja" }));
         await page.waitForTimeout(1_600);
         await shot(page, "p-03-peran");
-        await page.getByRole("button", { name: /^Supervisor/ }).click();
+        await page.getByRole("button", { name: /^Responden/ }).click();
+        await page.mouse.move(195, 30);
         await page.locator("figure").scrollIntoViewIfNeeded();
         await page.waitForTimeout(900);
         await shot(page, "p-04-peran-gambar");
