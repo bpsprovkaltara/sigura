@@ -6,6 +6,7 @@
  * Usulan 4 memakai tangkapan layar asli halaman aplikasi yang diambil lebih dulu
  * dengan akun uji, lalu disajikan ke `/landing-usulan/*.png` lewat `page.route`.
  */
+import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { TEST_PASSWORD } from "../prisma/test-accounts";
@@ -14,6 +15,9 @@ import { integrationDatabaseUrl } from "../tests/support/integration-database";
 import { logIn, storageStatePath } from "./steps";
 
 const PETUGAS = "petugas.contoh@test.local";
+const THEMATIC_VERSION = "2099.1";
+const KAB: Record<string, string> = { Malinau: "6501", Bulungan: "6502", "Tana Tidung": "6503", Nunukan: "6504", "Kota Tarakan": "6571" };
+const USAHA: Record<string, number> = { "6501": 2140, "6502": 5870, "6503": 960, "6504": 6420, "6571": 11350 };
 
 /** Data contoh supaya tangkapan layar aplikasi tidak kosong. Akun petugas sendiri, karena role-matrix mengandalkan akun seed tanpa tugas. */
 test.beforeAll(async () => {
@@ -67,6 +71,53 @@ test.beforeAll(async () => {
             },
         });
     }
+    // Peta tematik contoh: lima kabupaten/kota Kaltara dari data halaman depan, dengan satu dataset.
+    // Dihapus lagi di afterAll supaya uji lain tidak melihat versi wilkerstat aktif.
+    const admin = await db.user.findUniqueOrThrow({ where: { email: "admin@test.local" } });
+    const version = await db.wilkerstatVersion.upsert({
+        where: { code: THEMATIC_VERSION },
+        update: {},
+        create: { code: THEMATIC_VERSION, year: 2099, semester: 1, status: "ACTIVE" },
+    });
+    const { areas } = JSON.parse(readFileSync("src/components/landing/kaltara.json", "utf8")) as {
+        areas: { features: { properties: { name: string }; geometry: object }[] };
+    };
+    for (const { properties, geometry } of areas.features) {
+        const code = KAB[properties.name];
+        const area = await db.area.upsert({
+            where: { versionId_level_code: { versionId: version.id, level: "KABUPATEN", code } },
+            update: {},
+            create: { versionId: version.id, level: "KABUPATEN", code, parentCode: "65", name: properties.name.toUpperCase() },
+        });
+        const json = JSON.stringify(geometry);
+        await db.$executeRaw`UPDATE "Area" SET geom = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${json}), 4326)), geom_simplified = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${json}), 4326)) WHERE id = ${area.id}`;
+    }
+    if (!(await db.thematicDataset.findFirst({ where: { versionId: version.id } }))) {
+        await db.thematicDataset.create({
+            data: {
+                name: "Usaha Mikro dan Kecil (contoh)",
+                source: "Data contoh",
+                versionId: version.id,
+                level: "KABUPATEN",
+                columns: [{ key: "usaha", label: "Jumlah usaha", type: "number", unit: "usaha" }],
+                createdById: admin.id,
+                rows: {
+                    create: Object.entries(USAHA).map(([code, usaha]) => ({ areaCode: code, data: { usaha } })),
+                },
+            },
+        });
+    }
+    await db.$disconnect();
+});
+
+test.afterAll(async () => {
+    const db = new PrismaClient({ datasources: { db: { url: integrationDatabaseUrl() } } });
+    const version = await db.wilkerstatVersion.findUnique({ where: { code: THEMATIC_VERSION } });
+    if (version) {
+        await db.thematicDataset.deleteMany({ where: { versionId: version.id } });
+        await db.area.deleteMany({ where: { versionId: version.id } });
+        await db.wilkerstatVersion.delete({ where: { id: version.id } });
+    }
     await db.$disconnect();
 });
 
@@ -103,7 +154,7 @@ test("ambil tangkapan layar aplikasi untuk usulan 4", async ({ browser }) => {
     ];
     for (const item of pages) {
         const stored = item.account && item.account !== PETUGAS ? storageStatePath(item.account) : { cookies: [], origins: [] };
-        const context = await browser.newContext({ viewport: item.viewport, storageState: stored });
+        const context = await browser.newContext({ viewport: item.viewport, storageState: stored, deviceScaleFactor: 2 });
         const page = await context.newPage();
         if (item.account === PETUGAS) {
             await logIn(page, PETUGAS, TEST_PASSWORD);
@@ -111,6 +162,17 @@ test("ambil tangkapan layar aplikasi untuk usulan 4", async ({ browser }) => {
         }
         await page.goto(item.path);
         await page.waitForTimeout(3_000);
+        if (item.name === "supervisor") {
+            await page.getByLabel("Dataset tematik").click();
+            await page.getByRole("option", { name: /Usaha Mikro/ }).click();
+            await page.waitForTimeout(500);
+            const indicator = page.getByLabel("Indikator");
+            if ((await indicator.textContent())?.includes("Pilih")) {
+                await indicator.click();
+                await page.getByRole("option", { name: /Jumlah usaha/ }).click();
+            }
+            await page.waitForTimeout(3_500);
+        }
         appShots.set(item.name, await page.screenshot());
         await page.screenshot({ path: `${OUT}/sumber-${item.name}.png` });
         await context.close();
