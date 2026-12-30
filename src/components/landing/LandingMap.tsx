@@ -19,6 +19,7 @@ import {
   easeOut,
   growthDelay,
   points,
+  rippleHeight,
   statusColor,
   summarize,
   type LandingMapProps,
@@ -52,11 +53,14 @@ function camera(map: maplibregl.Map, step: LandingStep): maplibregl.JumpToOption
 }
 
 /** Peta latar halaman depan: satu peta yang kameranya mengikuti bagian yang sedang dibaca. */
-export default function LandingMap({ step, decisions }: LandingMapProps) {
+export default function LandingMap({ step, decisions, usulan }: LandingMapProps) {
   const { container, map, loaded, palette } = useBaseMap({ center: PROVINCE, zoom: 6.4, interactive: false });
   // Tinggi terakhir disimpan supaya gerak berikutnya mulai dari keadaan sekarang.
   const height = useRef({ columns: 0, slabs: 0 });
   const arrived = useRef(false);
+  const ripple = usulan?.has(3) ?? false;
+  const pulse = usulan?.has(1) ?? false;
+  const decided = useRef<Record<number, string>>({});
 
   useEffect(() => {
     if (!loaded) return;
@@ -209,8 +213,9 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     const to = { columns: step === 0 ? 1 : 0, slabs: step === 3 ? 1 : 0 };
     const draw = () => {
       const { columns, slabs } = height.current;
-      points.forEach(([lng], id) => {
-        m.setFeatureState({ source: "tiang", id }, { height: columnHeight(lng, columns) });
+      points.forEach(([lng, lat], id) => {
+        const height = ripple ? rippleHeight(lng, lat, columns) : columnHeight(lng, columns);
+        m.setFeatureState({ source: "tiang", id }, { height });
       });
       areas.features.forEach(({ id }, index) => {
         m.setFeatureState({ source: "wilayah", id: id! }, { height: summary[index].height * easeOut(slabs) });
@@ -236,7 +241,8 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
       const element = document.createElement("div");
       // Diputar di elemen dalam; MapLibre memakai transform elemen luar untuk posisinya.
       const pin = document.createElement("div");
-      pin.className = PIN_CLASS;
+      pin.className = `${PIN_CLASS} relative`;
+      pin.dataset.landingPin = "";
       element.append(pin);
       labels.push(new maplibregl.Marker({ element }).setLngLat([points[0][0], points[0][1]]).addTo(m));
     }
@@ -244,8 +250,28 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
     let frame = 0;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const started = performance.now();
+    // PROTOTIPE usulan 3: satu titik berdenyut di Tarakan dulu, lalu tiang tumbuh menyebar dari sana.
+    const firstLook = ripple && step === 0 && from.columns === 0;
+    if (firstLook && !still) {
+      const element = document.createElement("div");
+      element.className = "landing-origin";
+      labels.push(new maplibregl.Marker({ element }).setLngLat(TARAKAN).addTo(m));
+    }
+    // PROTOTIPE usulan 1: keputusan baru membuat titiknya berdenyut dengan warna statusnya.
+    if (pulse && step === 2 && !still) {
+      Object.entries(decisions).forEach(([key, value]) => {
+        const id = Number(key);
+        if (decided.current[id] === value) return;
+        const element = document.createElement("div");
+        element.className = "landing-ring";
+        element.style.color = color[value];
+        labels.push(new maplibregl.Marker({ element }).setLngLat([points[id][0], points[id][1]]).addTo(m));
+      });
+    }
+    decided.current = { ...decisions };
+    const delay = firstLook ? 1600 : growthDelay(step);
     const tick = (now: number) => {
-      const progress = still ? 1 : clamp((now - started - growthDelay(step)) / GROWTH_DURATION);
+      const progress = still ? 1 : clamp((now - started - delay) / GROWTH_DURATION);
       height.current = {
         columns: from.columns + (to.columns - from.columns) * progress,
         slabs: from.slabs + (to.slabs - from.slabs) * progress,
@@ -258,7 +284,7 @@ export default function LandingMap({ step, decisions }: LandingMapProps) {
       cancelAnimationFrame(frame);
       labels.forEach((label) => label.remove());
     };
-  }, [loaded, palette, step, decisions]);
+  }, [loaded, palette, step, decisions, ripple, pulse]);
 
   return <div ref={container} className="absolute! inset-0" />;
 }

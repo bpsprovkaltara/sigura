@@ -10,6 +10,8 @@ export interface LandingMapProps {
   step: LandingStep;
   /** Status isian contoh yang diputuskan pengunjung, menurut indeks titik. */
   decisions: Record<number, SampleStatus>;
+  /** PROTOTIPE: nomor usulan tampilan yang dinyalakan lewat `?usulan=1,2,3,4`. */
+  usulan?: ReadonlySet<number>;
 }
 
 export const TARAKAN: [number, number] = [117.6, 3.33];
@@ -62,3 +64,9 @@ export function summarize(decisions: LandingMapProps["decisions"]) {
     shade: COLORS[Math.min(COLORS.length - 1, Math.floor((total / most) * COLORS.length))],
   }));
 }
+
+/** PROTOTIPE usulan 3: jarak tiap titik dari Tarakan (0 dekat, 1 terjauh), untuk tiang yang tumbuh menyebar dari sana. */
+const reach = (lng: number, lat: number) => Math.hypot(lng - TARAKAN[0], lat - TARAKAN[1]);
+const farthest = Math.max(...points.map(([lng, lat]) => reach(lng, lat)));
+export const rippleHeight = (lng: number, lat: number, progress: number) =>
+  columnHeight(115, (0.55 * (progress - (reach(lng, lat) / farthest) * 0.55)) / 0.45);
