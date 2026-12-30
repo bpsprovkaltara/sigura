@@ -13,10 +13,13 @@ test.beforeEach(async ({ page }) => {
 
 test("halaman depan tetap menggambar peta dan mengikuti keputusan", async ({ page }) => {
     await page.goto("/");
-    // Tiang tumbuh, bukan gambar diam.
-    const column = page.locator("svg line").first();
-    await expect(column).toBeAttached();
-    const rise = () => column.evaluate((line: SVGLineElement) => line.y1.baseVal.value - line.y2.baseVal.value);
+    // Tiang tumbuh, bukan gambar diam. Tiang dekat Tarakan naik lebih dulu dan yang jauh menyusul,
+    // jadi yang diukur jumlah tinggi semua tiang.
+    await expect(page.locator("svg line").first()).toBeAttached();
+    const rise = () =>
+        page.locator("svg line").evaluateAll((lines) =>
+            (lines as SVGLineElement[]).reduce((sum, line) => sum + line.y1.baseVal.value - line.y2.baseVal.value, 0),
+        );
     const short = await rise();
     await expect.poll(rise).toBeGreaterThan(short + 3);
 

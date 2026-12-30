@@ -94,12 +94,13 @@ export default function LandingPicture({ step, decisions }: LandingMapProps) {
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = latest.current;
-    const ease = from === OPENING ? easeOut : easeInOut;
+    const first = from === OPENING;
+    const ease = first ? easeOut : easeInOut;
     const started = performance.now();
     let frame = 0;
     const tick = (now: number) => {
       const travel = still ? 1 : clamp((now - started) / TRAVEL_DURATION);
-      const growth = still ? 1 : clamp((now - started - growthDelay(step)) / GROWTH_DURATION);
+      const growth = still ? 1 : clamp((now - started - growthDelay(step, first)) / GROWTH_DURATION);
       latest.current = between(from, SCENES[step], ease(travel), growth);
       setView(latest.current);
       if (travel < 1 || growth < 1) frame = requestAnimationFrame(tick);
@@ -165,7 +166,7 @@ export default function LandingPicture({ step, decisions }: LandingMapProps) {
           <g className={cn("transition-opacity duration-500", step !== 0 && "opacity-0")}>
             {view.columns > 0 &&
               points.map(([lng, lat], id) => {
-                const [[x1, y1], [x2, y2]] = [project([lng, lat]), project([lng, lat], columnHeight(lng, view.columns))];
+                const [[x1, y1], [x2, y2]] = [project([lng, lat]), project([lng, lat], columnHeight(lng, lat, view.columns))];
                 return <line key={id} {...{ x1, y1, x2, y2 }} stroke={palette.status.approved} strokeWidth={0.9} />;
               })}
           </g>
@@ -175,6 +176,11 @@ export default function LandingPicture({ step, decisions }: LandingMapProps) {
               return <circle key={id} {...{ cx, cy }} r={1.2} fill={color[decisions[id] ?? point[3]]} stroke={palette.ring} strokeWidth={0.3} />;
             })}
         </svg>
+        {step === 0 && view.columns === 0 && (
+          <div className="absolute -translate-1/2" style={at(TARAKAN)}>
+            <div className="landing-origin" />
+          </div>
+        )}
         {step === 1 && (
           <div className="absolute -translate-1/2" style={at([points[0][0], points[0][1]])}>
             <div className={PIN_CLASS} />

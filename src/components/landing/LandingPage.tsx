@@ -25,12 +25,31 @@ const QUEUE = ["Usaha Contoh 1", "Usaha Contoh 2", "Usaha Contoh 3"];
 
 const TITLE = ["Dari", "satu", "titik", "menjadi", "peta"];
 
+/** Tangkapan layar asli tiap peran (data contoh), di `public/images/peran/`; folder `images` terbuka tanpa sesi (lihat matcher src/proxy.ts). Lebar/tinggi dalam piksel berkasnya. */
 const ROLES = [
-  ["Admin", "Menyusun kegiatan dan formulir, membagi wilayah tugas, dan meninjau isian yang masuk."],
-  ["Enumerator", "Mengisi formulir di wilayah tugasnya dari ponsel, termasuk saat tidak ada sinyal."],
-  ["Supervisor", "Membaca peta tematik dan mengelola data indikator per wilayah."],
-  ["Responden", "Mengisi formulir publik lewat tautan, tanpa membuat akun."],
+  {
+    name: "Admin",
+    work: "Menyusun kegiatan dan formulir, membagi wilayah tugas, dan meninjau isian yang masuk.",
+    shot: { src: "/images/peran/admin.webp", path: "kegiatan", width: 2560, height: 1600 },
+  },
+  {
+    name: "Enumerator",
+    work: "Mengisi formulir di wilayah tugasnya dari ponsel, termasuk saat tidak ada sinyal.",
+    shot: { src: "/images/peran/enumerator.webp", path: "lapangan", width: 780, height: 1560 },
+  },
+  {
+    name: "Supervisor",
+    work: "Membaca peta tematik dan mengelola data indikator per wilayah.",
+    shot: { src: "/images/peran/supervisor.webp", path: "peta-tematik", width: 2560, height: 1600 },
+  },
+  {
+    name: "Responden",
+    work: "Mengisi formulir publik lewat tautan, tanpa membuat akun.",
+    shot: { src: "/images/peran/responden.webp", path: "isi/…", width: 780, height: 1560 },
+  },
 ];
+
+const STAGES = ["Lapangan", "Pemeriksaan", "Peta"];
 
 const card: Variants = {
   hidden: { opacity: 0, y: 48 },
@@ -55,6 +74,122 @@ function Chapter({ id, title, text, children }: { id: string; title: string; tex
             </CardContent>
           </Card>
         </m.div>
+      </div>
+    </section>
+  );
+}
+
+/** Penanda tiga tahap cerita di atas peta. Muncul setelah pembuka; garis di antaranya terisi mengikuti bagian yang dibaca. */
+function Stepper({ step }: { step: LandingStep }) {
+  return (
+    <ol
+      aria-label="Tahap cerita"
+      className={cn(
+        "absolute inset-x-4 top-14 m-0 flex list-none items-center gap-2 p-0 transition-opacity duration-500 sm:inset-x-auto sm:top-4 sm:left-1/2 sm:-translate-x-1/2 lg:left-[34rem] lg:translate-x-0",
+        step === 0 && "pointer-events-none opacity-0",
+      )}
+    >
+      {STAGES.map((name, index) => {
+        const at = index + 1;
+        const done = step > at;
+        return (
+          <li key={name} className="m-0 flex items-center gap-2">
+            {index > 0 && (
+              <span aria-hidden className="relative h-px w-6 bg-foreground/25 sm:w-12">
+                <span
+                  className={cn(
+                    "absolute inset-0 origin-left bg-foreground transition-transform duration-700 ease-out",
+                    step >= at ? "scale-x-100" : "scale-x-0",
+                  )}
+                />
+              </span>
+            )}
+            <span
+              aria-current={step === at ? "step" : undefined}
+              className={cn(
+                "flex items-center gap-1.5 border px-2 py-1 text-xs transition-colors duration-500 sm:text-sm",
+                step === at ? "border-foreground bg-foreground text-background" : "bg-card text-foreground",
+                done ? "border-foreground" : "border-foreground/30",
+              )}
+            >
+              <span className="font-mono tabular-nums">{done ? <Check className="size-3.5" aria-label="selesai" /> : at}</span>
+              {name}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Daftar peran dengan tangkapan layar asli halamannya; gambar berganti mengikuti peran yang dipilih. */
+function Roles() {
+  const [active, setActive] = useState(0);
+  const { name, shot } = ROLES[active];
+  const narrow = shot.width < shot.height;
+  return (
+    <section className="relative border-t bg-background px-4 py-20 sm:px-8 lg:px-16 lg:py-32">
+      <m.h2 {...inView(0.6)} variants={rise} className="mb-0 max-w-[18ch] font-display text-3xl font-bold text-balance sm:text-5xl">
+        Satu aplikasi, empat cara bekerja
+      </m.h2>
+      <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+        <m.ul {...inView(0.2)} variants={group(0.12)} className="relative m-0 list-none p-0">
+          <m.span aria-hidden variants={draw} className="absolute inset-x-0 top-0 h-px origin-left bg-border" />
+          {ROLES.map((role, index) => (
+            <m.li key={role.name} variants={nudge} className="relative m-0">
+              <button
+                type="button"
+                aria-pressed={index === active}
+                onClick={() => setActive(index)}
+                onPointerEnter={(event) => event.pointerType === "mouse" && setActive(index)}
+                className={cn(
+                  "relative grid w-full cursor-pointer gap-1 border-0 bg-transparent py-5 pl-5 text-left transition-colors duration-300",
+                  index === active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-y-4 left-0 w-1 origin-top bg-primary transition-transform duration-500 ease-out",
+                    index === active ? "scale-y-100" : "scale-y-0",
+                  )}
+                />
+                <span className="font-display text-xl font-bold sm:text-2xl">{role.name}</span>
+                <span className="sm:text-lg">{role.work}</span>
+              </button>
+              <m.span aria-hidden variants={draw} className="absolute inset-x-0 bottom-0 h-px origin-left bg-border" />
+            </m.li>
+          ))}
+        </m.ul>
+        <m.figure {...inView(0.2)} variants={rise} className="m-0 lg:sticky lg:top-24">
+          <div className="overflow-hidden border bg-card">
+            <div className="flex items-center gap-2 border-b bg-muted px-3 py-2">
+              <span className="flex gap-1.5" aria-hidden>
+                <span className="size-2.5 rounded-full bg-foreground/20" />
+                <span className="size-2.5 rounded-full bg-foreground/20" />
+                <span className="size-2.5 rounded-full bg-foreground/20" />
+              </span>
+              <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+                <Swap id={shot.path}>sigura/{shot.path}</Swap>
+              </span>
+            </div>
+            <div className="relative aspect-[16/10] bg-muted">
+              <Swap id={shot.src} className="absolute inset-0 place-items-center">
+                {/* eslint-disable-next-line @next/next/no-img-element -- berkas WebP sudah diperkecil; tanpa optimasi gambar server */}
+                <img
+                  src={shot.src}
+                  width={shot.width}
+                  height={shot.height}
+                  loading="lazy"
+                  decoding="async"
+                  alt={`Halaman ${shot.path} SIGURA yang dibuka ${name}, berisi data contoh`}
+                  className={cn("block object-cover object-top", narrow ? "h-full w-auto border-x" : "size-full")}
+                />
+              </Swap>
+            </div>
+          </div>
+          <figcaption className="mt-3 text-sm text-muted-foreground">Tampilan untuk {name}, dengan data contoh.</figcaption>
+        </m.figure>
       </div>
     </section>
   );
@@ -106,6 +241,7 @@ export function LandingPage() {
         {/* opacity-99: tanpa ini Chromium headless mengosongkan kanvas saat sebagian tergulir. */}
         <div className="sticky top-16 h-[calc(100dvh-4rem)] overflow-hidden bg-muted opacity-99">
           {Backdrop && <Backdrop step={step} decisions={decisions} />}
+          <Stepper step={step} />
           <m.span
             initial="hidden"
             animate="show"
@@ -234,26 +370,7 @@ export function LandingPage() {
         </div>
       </div>
 
-      <section className="relative border-t bg-background px-4 py-20 sm:px-8 lg:px-16 lg:py-32">
-        <m.h2 {...inView(0.6)} variants={rise} className="mb-0 max-w-[18ch] font-display text-3xl font-bold text-balance sm:text-5xl">
-          Satu aplikasi, empat cara bekerja
-        </m.h2>
-        {/* Setiap peran masuk bergiliran; garis di bawahnya ditarik dari kiri. */}
-        <m.dl {...inView(0.2)} variants={group(0.12)} className="relative mt-12">
-          <m.span aria-hidden variants={draw} className="absolute inset-x-0 top-0 h-px origin-left bg-border" />
-          {ROLES.map(([role, work]) => (
-            <m.div
-              key={role}
-              variants={nudge}
-              className="relative grid gap-2 py-6 lg:grid-cols-[2fr_3fr] lg:items-baseline lg:py-8"
-            >
-              <dt className="font-display text-xl font-bold sm:text-3xl">{role}</dt>
-              <dd className="m-0 max-w-[60ch] text-muted-foreground sm:text-lg">{work}</dd>
-              <m.span aria-hidden variants={draw} className="absolute inset-x-0 bottom-0 h-px origin-left bg-border" />
-            </m.div>
-          ))}
-        </m.dl>
-      </section>
+      <Roles />
 
       <footer className="relative bg-sidebar px-4 pt-20 pb-8 text-sidebar-foreground sm:px-8 lg:px-16 lg:pt-32">
         <m.div

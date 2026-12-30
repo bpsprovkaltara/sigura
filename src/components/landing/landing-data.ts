@@ -42,11 +42,15 @@ export const statusColor = ({ status }: MapPalette): Record<SampleStatus, string
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export const easeOut = (value: number) => 1 - (1 - value) ** 4;
-/** Tiang tumbuh bergelombang dari barat ke timur. */
-export const columnHeight = (lng: number, progress: number) =>
-  COLUMN_HEIGHT * easeOut(clamp((progress - ((lng - 115) / 3) * 0.45) / 0.55));
+const reach = (lng: number, lat: number) => Math.hypot(lng - TARAKAN[0], lat - TARAKAN[1]);
+const farthest = Math.max(...(data.points as [number, number][]).map(([lng, lat]) => reach(lng, lat)));
+/** Tiang tumbuh menyebar dari Kota Tarakan: makin jauh titiknya, makin akhir tiangnya naik. */
+export const columnHeight = (lng: number, lat: number, progress: number) =>
+  COLUMN_HEIGHT * easeOut(clamp((progress - (reach(lng, lat) / farthest) * 0.55) / 0.45));
+/** Lama titik di Tarakan berdenyut sendirian saat halaman pertama dibuka, sebelum tiang mulai tumbuh. */
+export const FIRST_LOOK = 1400;
 /** Jeda sebelum tinggi berubah (balok menunggu kamera hampir tiba) dan lamanya, dalam milidetik. */
-export const growthDelay = (step: LandingStep) => (step === 3 ? 1400 : 300);
+export const growthDelay = (step: LandingStep, first = false) => (step === 3 ? 1400 : first ? FIRST_LOOK : 300);
 export const GROWTH_DURATION = 1800;
 
 /** Jumlah isian disetujui, tinggi balok (meter), dan warna tiap kabupaten/kota. */

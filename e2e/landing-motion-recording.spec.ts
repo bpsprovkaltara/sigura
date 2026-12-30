@@ -105,6 +105,11 @@ test.describe("halaman depan desktop", () => {
             await shot(page, "landing-11-peran-bergerak");
             await wait(page, 1_400);
             await shot(page, "landing-12-peran");
+            await page.getByRole("button", { name: /^Supervisor/ }).hover();
+            await page.waitForTimeout(250);
+            await shot(page, "landing-12b-peran-ganti-bergerak");
+            await page.waitForTimeout(800);
+            await shot(page, "landing-12c-peran-supervisor");
         });
 
         await test.step("penutup", async () => {
